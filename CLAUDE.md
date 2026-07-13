@@ -1,9 +1,9 @@
 <!-- SPECKIT START -->
-Active Spec Kit feature: **004-reacting-moieties-test** — repurpose the verified
-conserved-and-reacting-moieties tutorial into a verifiedTests test covering seven
-untested moiety functions and asserting the L*N=0 conservation invariant (figures
-generated but not displayed). Plan: `specs/004-reacting-moieties-test/plan.md`.
-Status: planned; implementation is gated on an explicit `/speckit-implement`.
+Active Spec Kit feature: **005-fix-metaboreport-writepath** — repair the MetaboRePort
+tutorial's empty-`root` write-path bug (writes to `/` → Permission denied) in the
+tutorials submodule (opencobra/COBRA.tutorials), bump the pointer, push upstream.
+Plan: `specs/005-fix-metaboreport-writepath/plan.md`. Status: planned; implementation
+is gated on an explicit `/speckit-implement`.
 <!-- SPECKIT END -->
 
 <!-- Hand-maintained; keep OUTSIDE the SPECKIT markers (Spec Kit rewrites that block). -->
