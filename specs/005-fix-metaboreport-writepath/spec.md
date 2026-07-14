@@ -4,7 +4,9 @@
 
 **Created**: 2026-07-14
 
-**Status**: Draft
+**Status**: Deferred — investigated, NOT implemented. The tutorial is multiply broken
+(see [findings.md](./findings.md)); reviving it end-to-end is open-ended and out of
+proportion to a "write-path repair". Problems recorded for a future feature.
 
 **Input**: User description: "speckit MetaboRePort write-path repair"
 

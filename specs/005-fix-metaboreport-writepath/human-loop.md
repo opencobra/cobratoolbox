@@ -1,10 +1,10 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 1+2 complete — awaiting Gate 2
+- Status: CLOSED — deferred/documented at Gate 2 (2026-07-14); NOT implemented
 - Active feature directory: specs/005-fix-metaboreport-writepath
-- Last completed bundle: Bundle 2 (plan/tasks)
-- Source code modified by this workflow: no
+- Last completed bundle: Bundle 2 (plan/tasks) — implementation not started by choice
+- Source code modified by this workflow: no (findings recorded only)
 
 ## Core Command Ledger
 - constitution:   checked (v1.2.0; implement gate + receipt reconciliation applied)
@@ -20,6 +20,8 @@
 | Date (UTC) | Gate | Option chosen | Consequence |
 |---|---|---|---|
 | 2026-07-14 | Pre-spec scope | "Submodule fix + pointer bump" | fix lands in COBRA.tutorials; pointer bumped; upstream push |
+| 2026-07-14 | Gate 2 (clarify) | expand scope: run on ecoli_core from test/models/mat | feasibility revealed cascading bugs |
+| 2026-07-14 | Gate 2 (decision) | "record these problems and leave this feature" | 005 closed/deferred; findings.md written; no tutorial/submodule edit |
 
 ## Approved Implementation Scope
 - Approved: no (set at Gate 2)
