@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 3 done (T001-T018, committed locally, not pushed); waiting at Gate 3
+- Status: closed (Gate 3: accepted, merged into local develop as 81a62532b; not pushed)
 - Active feature directory: specs/20261114-195926-greedy-orthogonal-directions
 - Last completed bundle: 3 (approved implementation)
 - Source code modified by this workflow: yes (greedyExtremeRayBasis.m, two tests, one fixture)
@@ -24,6 +24,7 @@
 | 2026-11-14 | Gate 1 | continue (per the user's "run Bundle 1 remainder then Bundle 2") | Bundle 2 started |
 | 2026-11-14 | Gate 2 | Fix spec, approve all (Recommended) | I1, I2 and A1 fixed in spec; G1 and C1 noted in T010; T001-T018 approved; path /speckit-implement |
 | 2026-11-14 | implement (T011 blocker) | Design: "Fix + linear (Recommended)" | Zero-objective fallback (obj = h when u is all zero); schedule beta = f |
+| 2026-11-14 | Gate 3 | Accept, merge to develop (Recommended) | Merged into local develop (81a62532b); no push or PR |
 | 2026-11-14 | — | "Use speckit human loop": run Bundle 1 remainder then Bundle 2 to Gate 2 | Gate 1 treated as "continue" unless clarify raises blocking questions; commits deferred to one per bundle |
 
 
@@ -45,4 +46,4 @@
   - `testGreedyExtremeRayBasisResume.m` was edited (bias off is pinned for the iDopaNeuroC comparison);
   - `testHook.biasSchedule` was kept and documented.
 - Models above `maxElementsForSpectrum` run unbiased (follow-up).
-- Next recommended choice: Gate 3, "Accept and close". Push or PR only on explicit confirmation.
+- Closed. Push or PR only on explicit confirmation.
