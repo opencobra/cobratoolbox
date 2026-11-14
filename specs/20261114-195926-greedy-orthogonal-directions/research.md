@@ -111,6 +111,21 @@ reports 0 biased objectives with the reason (edge case "very large operative mat
 early, and is one of the measured schedules in effect); a user-tunable exponent (one more knob without a
 demonstrated need; it can be added later without breaking anything).
 
+**Outcome (T011, 2026-11-14; `measurements/schedule-choice.md`)**:
+- **As planned** (mixing only), the best schedule (step) cut the median tail LP solves from 81 to 41, a 49%
+  cut. That is just short of SC-001.
+- **Cause**: late in the search, the existing zeroing of covered metabolites removes every entry of `u`. A zero
+  objective leaves the LP's vertex arbitrary, and it was usually dependent. This happened 5 times before every
+  targeted objective, which is the source of R1's `depRej = 5 x targeted`.
+- **Decision** (maintainer, "Fix + linear (Recommended)"):
+  - When `u` is all zero, `obj = h`, the unspanned direction alone.
+  - The default schedule is `beta = f` (linear).
+  - With this fallback every schedule reaches one LP per tail ray. Linear gives the shortest full run: 251 LP
+    solves and 22.1 s median, against 301 and 32.4 s before.
+  - No sign retry on biased draws: it was prototyped and was not needed.
+- **Plan deviation**: the fallback is recorded here and in the receipt. FR-003 still holds, because the
+  zeroing still applies to the uniform part.
+
 ## R4. Interaction with the existing stall remedies
 
 **Decision**: unchanged. After `nfailMax` consecutive failures, the deterministic targeted objective replaces

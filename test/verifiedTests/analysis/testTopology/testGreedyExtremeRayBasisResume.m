@@ -61,8 +61,12 @@ else
     dopa = struct('S', S, 'SConsistentRxnBool', true(size(S, 2), 1));
     reference = load(baselineFile);
     rng(20261025, 'twister');
+    % orthogonalBias = false: since feature 20261114-195926-greedy-orthogonal-directions the
+    % random objectives are biased by default, which draws more from the random stream. The
+    % bias is switched off here so that the comparison isolates the resume and checkpoint
+    % options, as it did before; off, the function reproduces the earlier objectives exactly.
     [ZposD, ZD, sD] = greedyExtremeRayBasis(dopa, struct('printLevel', 0, 'leftRight', 'left', ...
-        'maxNewBasisTime', 30, 'maxTime', 180));
+        'maxNewBasisTime', 30, 'maxTime', 180, 'orthogonalBias', false));
     assert(sD.nRestarts == 0 && reference.status.nRestarts == 0, ...
         'a restart makes the path depend on wall-clock time');
     assert(isequal(ZposD, reference.Zpos) && isequal(ZD, reference.Z), ...
