@@ -1005,6 +1005,76 @@ if ~isempty(workingSolvers)
         'A solver without a solution must have an empty row.');
 end
 
+%% Orthogonal bias off: bit-for-bit the function before feature 20261114-195926 (SC-004)
+% greedyBiasOffBaseline.mat was recorded by the unmodified function with gurobi and a fixed seed
+% (specs/20261114-195926-greedy-orthogonal-directions/research/recordBiasOffBaseline.m). Another
+% solver can return different vertices, so the comparison needs gurobi.
+fixture = load(fullfile(fileDir, 'greedyBiasOffBaseline.mat'));
+for k = 1:numel(fixture.baseline)
+    b = fixture.baseline(k);
+    if strcmp(b.leftRight, 'left')
+        fixtureModel = struct('S', ecoliModel.S, 'SConsistentRxnBool', true(size(ecoliModel.S, 2), 1));
+    else
+        fixtureModel = struct('S', ecoliModel.S', 'SConsistentRxnBool', true(size(ecoliModel.S, 1), 1));
+    end
+    offParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'solver', 'gurobi', ...
+        'leftRight', b.leftRight, 'orthogonalBias', false);
+    rng(b.seed, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(fixtureModel, offParam);
+    if ~strcmp(status.solverUsed, b.solverUsed)
+        fprintf('%s\n', ['Bias-off baseline ' b.name ' skipped: recorded with ' b.solverUsed ...
+            ', run with ' status.solverUsed '.']);
+        continue
+    end
+    assert(isequal(Zpos, b.Zpos) && status.raysFound == b.raysFound && status.nLPSolves == b.nLPSolves, ...
+        sprintf('%s: with param.orthogonalBias = false the result must equal the recorded baseline.', b.name));
+    assert(strcmp(status.orthogonalBias, 'off') && status.nBiasedObjectives == 0, ...
+        sprintf('%s: the bias must be reported off, with no biased objective.', b.name));
+end
+
+%% Orthogonal bias on (the default): the guarantees hold and the bias is used
+for side = ["left", "right"]
+    leftRight = char(side);
+    if strcmp(leftRight, 'left')
+        biasModel = struct('S', ecoliModel.S, 'SConsistentRxnBool', true(size(ecoliModel.S, 2), 1));
+    else
+        biasModel = struct('S', ecoliModel.S', 'SConsistentRxnBool', true(size(ecoliModel.S, 1), 1));
+    end
+    biasParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'leftRight', leftRight);
+    rng(20261114, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(biasModel, biasParam);
+    assert(strcmp(status.outcome, 'complete') && status.raysFound == status.raysExpected, ...
+        sprintf('ecoli_core %s: the biased search must return a complete basis.', leftRight));
+    assert(strcmp(status.orthogonalBias, 'on') && status.nBiasedObjectives > 0, ...
+        sprintf('ecoli_core %s: the bias must be on and used.', leftRight));
+    assert(status.nBiasedObjectives <= status.nLPSolves, ...
+        'Biased objectives are a subset of the LPs solved.');
+    assert(all(Zpos(:) >= 0) && status.residualAbsolute <= status.acceptanceTarget, ...
+        sprintf('ecoli_core %s: every ray must be non-negative and meet the acceptance target.', leftRight));
+end
+
+% above the size gate the bias is not initialised and the search is unbiased
+gateParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'maxElementsForSpectrum', 1);
+rng(20261114, 'twister');
+[~, ~, status] = greedyExtremeRayBasis(struct('S', ecoliModel.S, ...
+    'SConsistentRxnBool', true(size(ecoliModel.S, 2), 1)), gateParam);
+assert(strcmp(status.orthogonalBias, 'notInitialised') && status.nBiasedObjectives == 0, ...
+    'Above maxElementsForSpectrum the bias must not be initialised.');
+
+% an invalid value is refused, naming the field
+try
+    greedyExtremeRayBasis(cycleModel, struct('printLevel', 0, 'orthogonalBias', 'yes'));
+    error('testGreedyExtremeRayBasis:noError', 'An invalid orthogonalBias must be refused.');
+catch ME
+    assert(strcmp(ME.identifier, 'greedyExtremeRayBasis:invalidParam') && contains(ME.message, 'orthogonalBias'), ...
+        'An invalid orthogonalBias must raise greedyExtremeRayBasis:invalidParam.');
+end
+
+% the status fields exist on an early return
+[~, ~, status] = greedyExtremeRayBasis(struct('S', sparse([1 0; 0 1])), struct('printLevel', 0));
+assert(isfield(status, 'orthogonalBias') && isfield(status, 'nBiasedObjectives') && status.nBiasedObjectives == 0, ...
+    'The bias fields must be present on every return.');
+
 %% Rays and failures that no LP solver returns here, from stubs of findExtremePool and solveCobraLP
 % each call of findExtremePool takes the next step of a script, kept in the application data
 stubDir = tempname;

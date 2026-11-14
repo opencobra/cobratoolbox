@@ -76,6 +76,22 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %    accepted rays during the search and on every exit, in a form that can be passed back
 %    as `param.initialBasis` to resume; without it nothing else changes.
 %
+%    CHANGE OF DEFAULT NUMERICAL BEHAVIOUR, November 2026, feature
+%    20261114-195926-greedy-orthogonal-directions. Each random objective is now biased toward
+%    the part of the nullspace that the rays already held do not span: a random direction,
+%    uniform over that part, is mixed into the uniform draw with a weight that rises from 0
+%    with the fraction of rays found (`param.orthogonalBias`, default true). Late in the
+%    search a uniform draw points almost entirely into the span of the rays held, so its
+%    vertex is usually dependent; once every metabolite is covered, the zeroed draw is
+%    all zero and its vertex arbitrary, and the objective is then the unspanned direction
+%    alone. On the Recon3D internal matrix (left nullity 251, gurobi, 5 seeds) the last 26
+%    rays now take 26 LP solves instead of a median of 81, a full run takes 251 instead of
+%    301 and 23.5 s instead of 32.3 s, and with maxNewBasisTime = 0.15 s every seed
+%    completes where every unbiased run restarted until its budget ran out. The extra
+%    random numbers change the random stream, so a seeded run returns a different, equally
+%    valid, basis than before; `param.orthogonalBias = false` reproduces earlier results
+%    exactly. Acceptance, the stall remedies and every `status` field are unchanged.
+%
 %
 % INPUT:
 %    model:      COBRA model structure with fields:
@@ -95,7 +111,8 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %                  * .feasTol - may TIGHTEN ray acceptance below the derived accuracy target; it can no longer loosen it above that target (default = 1e-6, which no longer loosens)
 %                  * .solver - LP solver nominated for the duration of this call, restored afterwards on every exit path (default = `'gurobi'`, which returns exact vertices; falls back if it is not installed). Set to `''` to use the session's solver unchanged
 %                  * .initialBasis - supplied partial basis to complete (default = `[]`, none). Left mode: `k x m`, one candidate per row; right mode: `n x k`, one candidate per column, where `m` and `n` are the dimensions of the operative matrix after any consistency restriction. A candidate is rejected if any entry is negative, or if it misses the accuracy target that every accepted ray must meet; of the rest, those that raise the rank are kept in supplied order and the others are reported as dependent. Kept candidates are returned unchanged as the leading rows (right mode: columns) of `Zpos`, survive every restart, and only the missing rays are searched for; if they already span the nullspace no LP is solved
-%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.targetedSignFirst` (+1 or -1) orients the targeted direction so that its largest-magnitude entry is positive and tries that sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall
+%                  * .orthogonalBias - bias each random objective toward the part of the nullspace the rays held do not span, more strongly as the basis fills (default = true). false reproduces the objectives, the random stream and the results of earlier releases exactly. Not applied when the nullspace basis has more than `.maxElementsForSpectrum` elements
+%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.targetedSignFirst` (+1 or -1) orients the targeted direction so that its largest-magnitude entry is positive and tries that sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall; `.biasSchedule` (`'linear'`, `'quadratic'` or `'step'`) replaces the default schedule of the orthogonal bias weight, for comparing schedules
 %                  * .checkpointFile - MAT-file to which the accepted rays are written while the search runs and on EVERY exit path: normal return, time budget, error and interrupt; a process stopped by signal has lost at most `checkpointInterval` seconds of rays. It holds the LARGEST basis accepted across restarts, always beginning with the kept supplied vectors, as `Zpos` in the caller's orientation (left mode: `k x m`; right mode: `n x k`), with `nBases`, `leftRight`, `raysExpected`, `acceptanceTarget`, `operativeFingerprint`, `elapsedTime`, `savedUtc` and `final` (true only for the verified basis written on return). Resume an interrupted run on the same model and mode with `C = load(file); param.initialBasis = C.Zpos;` (default = `''`, no checkpoint)
 %                  * .checkpointInterval - seconds between checkpoint writes during the search; a write happens at the top of the loop or on acceptance once this much time has passed and unsaved rays exist (default = 300)
 %
@@ -150,6 +167,8 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %                  * .nSignRetries - targeted candidates re-solved with the opposite sign
 %                  * .nLPSolves - LPs solved by the search with the nominated solver, sign retries included (0 when the supplied basis is already complete); excludes the shortfall-classification LP
 %                  * .checkpointFile - the checkpoint file written, or `''` if none was set or the call returned before the search
+%                  * .orthogonalBias - `'on'`, `'off'` (`param.orthogonalBias = false`) or `'notInitialised'` (the nullspace basis exceeds `param.maxElementsForSpectrum`, or the call returned before the search); in the last two cases the objectives were unbiased
+%                  * .nBiasedObjectives - objectives passed to the LP with a non-zero orthogonal bias weight; targeted objectives and sign retries are not counted
 %
 %                Candidates the search judged are counted by `.raysRejectedForAccuracy` and `.raysRejectedForDependence` exactly as before; supplied candidates are never counted there. If kept candidates outnumber the estimated nullity, every one is still returned, `.outcome` is `'complete'`, and the warning `greedyExtremeRayBasis:keptExceedsNullity` is raised.
 %
@@ -308,6 +327,19 @@ if ~isfield(param, 'checkpointInterval')
     param.checkpointInterval = 300;
 end
 
+% Orthogonal bias of the random objectives (feature 20261114-195926-greedy-orthogonal-
+% directions). On by default; false reproduces the objectives, the consumption of the random
+% stream and the results of the function before that feature exactly.
+if ~isfield(param, 'orthogonalBias') || isempty(param.orthogonalBias)
+    param.orthogonalBias = true;
+end
+if ~(isscalar(param.orthogonalBias) && (islogical(param.orthogonalBias) || ...
+        (isnumeric(param.orthogonalBias) && any(param.orthogonalBias == [0 1]))))
+    error('greedyExtremeRayBasis:invalidParam', ...
+        'param.orthogonalBias must be a logical scalar (true or false).');
+end
+param.orthogonalBias = logical(param.orthogonalBias);
+
 % TEST ONLY. The sign of the targeted direction comes from an SVD and is arbitrary, and
 % the targeted step is normally reached only after a stall, so recovery from the wrong
 % sign cannot otherwise be demonstrated deterministically. Absent, the search behaves
@@ -323,6 +355,13 @@ if isfield(param, 'testHook') && isstruct(param.testHook)
     if isfield(param.testHook, 'forceTargeted') && ~isempty(param.testHook.forceTargeted)
         forceTargeted = logical(param.testHook.forceTargeted);
     end
+end
+% TEST ONLY: the schedule of the orthogonal bias weight, used to compare schedules (feature
+% 20261114-195926, task T011). Absent, the default schedule applies.
+biasSchedule = 'default';
+if isfield(param, 'testHook') && isstruct(param.testHook) && isfield(param.testHook, 'biasSchedule') ...
+        && ~isempty(param.testHook.biasSchedule)
+    biasSchedule = param.testHook.biasSchedule;
 end
 
 % Partition of the supplied basis into kept, dependent and rejected vectors. It is
@@ -376,6 +415,7 @@ if ~isfield(model,'SConsistentRxnBool')
         'computed because param.internalStoichiometriMatrixLeftNullspace is false. ' ...
         'No basis returned.']);
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
+    status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     warning('greedyExtremeRayBasis:missingField', '%s %s', status.message, status.howToObtain);
     return;
@@ -399,6 +439,7 @@ if ~any(model.SConsistentRxnBool) %check if positive vector in left nullspace
         'message', ['No stoichiometrically consistent reaction, so there is no ' ...
         'positive vector in the left nullspace to find.']);
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
+    status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     return;
 end
@@ -485,6 +526,7 @@ if strcmp(regime, 'badlyScaled')
         'needed for the accuracy a rank determination requires. No basis returned.'], ...
         sigmaMinPlus, regimeBoundary);
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
+    status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     warning('greedyExtremeRayBasis:badlyScaled', '%s', status.message);
     return
@@ -526,6 +568,14 @@ if ~isempty(param.initialBasis)
         model.S, acceptanceTarget);
 end
 nKept = size(keptBasis, 1);
+
+% ORTHOGONAL BIAS STATE (research R2). Q is an orthonormal basis of the nullspace, built
+% once; C holds the coordinates of the held rays in it, one row per held ray. The
+% unspanned part of the nullspace is then the orthogonal complement of the rows of C,
+% which a draw reaches in O(nVar*d) without recomputing a projection in R^nVar.
+[biasQ, biasVerdict] = initOrthogonalBias(Z, param.orthogonalBias, param.maxElementsForSpectrum);
+biasC = heldCoordinates(keptBasis, biasQ);
+nBiasedObjectives = 0;
 
 % Zpos is preallocated to the expected height, or to the number of kept vectors if the
 % rank estimate puts the nullity below that, so that no kept vector is ever truncated.
@@ -633,6 +683,7 @@ while nBases < (nVar-rankS)
         nBases = nKept;
         nfail = 0;
         nonZeroColumnsBool = keptSupport(keptBasis, nVar);
+        biasC = heldCoordinates(keptBasis, biasQ);
         t2 = tic;
         continue
     end
@@ -648,6 +699,21 @@ while nBases < (nVar-rankS)
                 fprintf('%s\n',[int2str(nBases) ' of ' int2str(nVar-rankS) ' linearly independent kernel rays, at time ' num2str(round(toc)) ', not zeroing out, with ' num2str(nfail+1) ' attempt(s).']);
                 %disp('not zeroing out metabolites that already have support in left nullspace');
             end
+        end
+    end
+    % ORTHOGONAL BIAS (feature 20261114-195926-greedy-orthogonal-directions). Late in the
+    % search a uniform draw points almost entirely into the span of the rays held, so its
+    % vertex is usually dependent: on Recon3D the last 26 of 251 rays cost a median of 81
+    % LP solves, 55 of them dependent draws. A random direction drawn from the unspanned part
+    % of the nullspace is mixed in, with a weight that grows with the fraction of rays found.
+    % With the bias off, or no ray held, the draw above is used unchanged and nothing more is
+    % drawn from the random stream.
+    biasedDraw = false;
+    biasWeight = 0;
+    if strcmp(biasVerdict, 'on') && nBases > 0
+        biasWeight = orthogonalBiasWeight(nBases/(nVar - rankS), biasSchedule);
+        if biasWeight > 0
+            [obj, biasedDraw] = biasedObjective(obj, biasQ, biasC, biasWeight, nVar);
         end
     end
     % TARGETED OBJECTIVE.
@@ -673,6 +739,10 @@ while nBases < (nVar-rankS)
         else
             targetDirection = [];
         end
+    end
+    if biasedDraw && isempty(targetDirection)
+        % the biased objective, not a targeted one, goes to the LP
+        nBiasedObjectives = nBiasedObjectives + 1;
     end
 
     % SIGN RETRY. Maximising g'*w with g orthogonal to the rays held returns, whenever the
@@ -750,6 +820,17 @@ while nBases < (nVar-rankS)
         if rankB==(nBases+1)
             t2 = tic;
             nBases=nBases+1;
+            biasC = appendHeldCoordinates(biasC, Zpos(nBases, :), biasQ);
+            if param.printLevel > 1 && strcmp(biasVerdict, 'on')
+                objectiveKind = 'uniform';
+                if ~isempty(targetDirection)
+                    objectiveKind = 'targeted';
+                elseif biasedDraw
+                    objectiveKind = 'biased';
+                end
+                fprintf('%s\n', sprintf('Ray %d accepted from a %s objective; orthogonal bias weight %.3g.', ...
+                    nBases, objectiveKind, biasWeight));
+            end
             % After a restart the search rebuilds from the kept vectors, so the checkpoint
             % keeps the LARGEST basis accepted so far, not the current, possibly smaller, one.
             if ~isempty(param.checkpointFile) && nBases >= size(checkpointState('Zpos'), 1)
@@ -1013,6 +1094,7 @@ status.shortfallKind = shortfallKind;
 status.attainableDimension = attainableDimension;
 status.attainableDimensionAssessed = attainableDimensionAssessed;
 status = addInitialBasisStatus(status, initialBasisPartition, nBases, nSignRetries, nLPSolves);
+status = addOrthogonalBiasStatus(status, param.orthogonalBias, biasVerdict, nBiasedObjectives);
 status.elapsedTime = toc(t1);
 status.checkpointFile = param.checkpointFile;
 if ~isempty(param.checkpointFile)
@@ -1458,4 +1540,109 @@ end
 attainable = nnz(supportBool) - getRankLUSOL(S(supportBool, :));
 attainable = max(attainable, 0);
 known = true;
+end
+
+
+function [Q, verdict] = initOrthogonalBias(Z, biasOn, maxElements)
+% Orthonormal basis Q (nVar x d) of the requested nullspace, from the basis Z (d x nVar) the
+% search already holds, and the verdict reported in status.orthogonalBias. Q is not built
+% when the bias is off, when the nullspace is empty, or when it would have more elements
+% than param.maxElementsForSpectrum, the same ceiling that bounds the dense spectrum.
+Q = [];
+if ~biasOn
+    verdict = 'off';
+    return
+end
+if isempty(Z) || numel(Z) > maxElements
+    verdict = 'notInitialised';
+    return
+end
+Q = orth(full(Z'));
+verdict = 'on';
+end
+
+
+function C = heldCoordinates(heldRays, Q)
+% Coordinates in Q of the held rays, one row per ray; empty when Q is.
+if isempty(Q)
+    C = [];
+    return
+end
+C = full(heldRays)*Q;
+end
+
+
+function C = appendHeldCoordinates(C, ray, Q)
+% Adds the coordinates of one newly accepted ray.
+if isempty(Q)
+    return
+end
+C = [C; full(ray)*Q];
+end
+
+
+function biasWeight = orthogonalBiasWeight(fractionFound, schedule)
+% Weight of the unspanned random direction in the objective, as a function of the fraction
+% of rays found: 0 when no ray is held, rising to its maximum for the last rays (spec FR-002).
+% The default is linear, chosen by measurement on Recon3D (research.md R3): with the
+% zero-objective fallback in biasedObjective, linear, quadratic and step each reach the
+% ideal one LP per ray in the tail, and linear gives the shortest full run (22.1 s median
+% against 24.5 s and 28.2 s). The others serve comparisons through param.testHook.biasSchedule.
+fractionFound = min(max(fractionFound, 0), 1);
+switch schedule
+    case 'quadratic'
+        biasWeight = fractionFound^2;
+    case 'step'
+        biasWeight = double(fractionFound >= 0.9);
+    otherwise   % 'default' and 'linear'
+        biasWeight = fractionFound;
+end
+end
+
+
+function [obj, biased] = biasedObjective(uniformObj, Q, C, biasWeight, nVar)
+% Mixes the uniform draw with a random direction from the part of the nullspace that the
+% held rays (coordinates C in the orthonormal basis Q) do not span:
+%     obj = (1 - biasWeight)*u/norm(u) + biasWeight*objectiveFromDirection(g).
+% g is uniformly distributed over the unit sphere of the unspanned subspace. Both terms are
+% non-negative, so obj is. Falls back to the uniform draw, unchanged, when the unspanned
+% part is numerically empty or the shifted direction degenerates (spec edge cases).
+%
+% When the uniform draw is all zero -- late in the search the zeroing of covered metabolites
+% removes every entry -- the objective is the unspanned direction alone. A zero objective
+% leaves the LP's vertex arbitrary, and it was usually dependent: on Recon3D this was the
+% source of the five dependent draws that preceded every targeted objective (research.md R3).
+obj = uniformObj;
+biased = false;
+d = size(Q, 2);
+r = randn(d, 1);
+if ~isempty(C)
+    [Qc, ~] = qr(C', 0);
+    r = r - Qc*(Qc'*r);
+end
+if norm(r) <= 1e-8*sqrt(d)
+    return
+end
+g = Q*(r/norm(r));
+h = objectiveFromDirection(g, nVar);
+if isempty(h)
+    return
+end
+if norm(uniformObj) == 0
+    obj = h;
+else
+    obj = (1 - biasWeight)*uniformObj/norm(uniformObj) + biasWeight*h;
+end
+biased = true;
+end
+
+
+function status = addOrthogonalBiasStatus(status, biasOn, verdict, nBiasedObjectives)
+% Adds status.orthogonalBias and status.nBiasedObjectives. On a return before the search the
+% verdict is 'notInitialised' when the bias is on, and 'off' when it is off.
+if ~biasOn
+    verdict = 'off';
+end
+status.orthogonalBias = verdict;
+status.nBiasedObjectives = nBiasedObjectives;
 end
