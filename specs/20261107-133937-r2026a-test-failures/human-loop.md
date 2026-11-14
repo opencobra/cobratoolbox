@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: closed at Gate 3 (accepted); branch pushed, PR opened to opencobra develop
+- Status: closed at Gate 3 (accepted); merged into local develop; upstream PR deferred (#2725 opened then closed)
 - Active feature directory: specs/20261107-133937-r2026a-test-failures
 - Last completed bundle: 3 (implementation); Bundle 4 verification done
 - Source code modified by this workflow: yes
@@ -24,6 +24,7 @@
 | 2026-11-13 | — | "speckit human loop the remaining" | Bundle 2 (tasks, analyze, review) run; Gate 2 next |
 | 2026-11-14 | — | `/speckit-implement` | T001-T026 executed; no regressions in either start-up mode; see receipt |
 | 2026-11-14 | Gate 3 | Accept, then push + PR; Edit startup.m (Recommended) | Maintainer's startup.m: mosek addpath moved above initCobraToolbox (verified: mosek installed and the default for LP, QP and EP); branch pushed and PR opened |
+| 2026-11-14 | Gate 3 follow-up | "I want all commits locally in devel. Defer pr." | #2725 carried 44 deferred develop commits, so it was closed; develop fast-forwarded to the feature tip locally |
 | 2026-11-13 | Gate 2 | Fix spec, approve all (Recommended); path /speckit-implement | I1/U1/A1 applied to spec.md; T001–T026 approved; C1 recorded as a receipt follow-up; push/PR need separate confirmation |
 
 ## Approved Implementation Scope
