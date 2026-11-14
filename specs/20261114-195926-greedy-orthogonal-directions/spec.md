@@ -129,8 +129,8 @@ pre-change function's output on a fixture.
 
 ### User Story 4 - See whether the bias helped (Priority: P3)
 
-The user can tell from `status`, without parsing console text, how many objectives were biased and how
-strongly. A slow run can then be attributed to the sampling or to something else.
+The user can tell from `status`, without parsing console text, how many objectives were biased. The
+per-ray bias weight is printed at `printLevel > 1`. A slow run can then be attributed to the sampling or to something else.
 
 **Independent Test**: `status` reports the number of biased objectives. It is 0 when the bias is off, and
 positive on a run that used it.
@@ -152,9 +152,9 @@ positive on a run that used it.
   outcome.
 - **The bias produces an objective with no positive part** (all weight negative before the shift to
   non-negative): fall back to the unbiased draw for that attempt.
-- **Very large operative matrices** (above `maxElementsForSpectrum`): the cost of computing the unspanned
-  directions must stay small relative to one LP solve. Otherwise the bias is applied only after a stall is
-  detected.
+- **Very large operative matrices** (the nullspace basis has more elements than `maxElementsForSpectrum`): the
+  unspanned directions cannot be computed cheaply, so the bias is not initialised. The run is unbiased, and
+  `status` reports this (`'notInitialised'`).
 - **Structural shortfall** (no full-rank non-negative basis exists, as on the Harvey whole-body matrix): the bias
   cannot create rays that do not exist. The outcome and `shortfallKind` MUST be the same as without the bias, and
   the time to reach them MUST NOT increase beyond the budget.
@@ -221,7 +221,9 @@ positive on a run that used it.
 ### Measurable Outcomes
 
 - **SC-001**: On the Recon3D internal matrix, left mode, over 5 seeds:
-  - the median number of LP solves spent on the last 10% of rays falls by at least 50% with the bias;
+  - the median number of LP solves spent on the last 10% of rays falls by at least 50% with the bias. This is
+    measured by a tail run: the first 90% of a complete basis is supplied as `initialBasis`, and the LP
+    solves needed for the rest are counted (research R1);
   - median total wall time does not increase.
 - **SC-002**: On the Recon3D internal matrix, left mode, `maxNewBasisTime` is set, and recorded, at a value where
   the unbiased search restarts on its last rays in at least 3 of 5 seeds. Under that budget, the biased search

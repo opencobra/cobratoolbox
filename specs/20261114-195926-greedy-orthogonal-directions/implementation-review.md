@@ -82,8 +82,9 @@ None.
 
 ## Human Approval
 
-- Approved: no
-- Approved option:
-- Approved tasks/scope:
+- Approved: yes (2026-11-14)
+- Approved option: Fix spec, approve all (Recommended). I1, I2 and A1 are fixed in spec.md, and G1 and C1 are
+  noted in T010
+- Approved tasks/scope: T001-T018 (T018 commits locally only; push/PR need explicit confirmation)
 - Required implementation invocation per constitution: `/speckit-implement` (or the agent-assign pipeline)
-- Date (UTC):
+- Date (UTC): 2026-11-14

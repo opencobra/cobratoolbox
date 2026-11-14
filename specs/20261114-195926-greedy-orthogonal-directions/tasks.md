@@ -73,7 +73,9 @@ fixtures.
   - fall back to `u` when `g` or the shift is degenerate (spec edge cases)
 - [ ] T010 [US1] Wire the draw in `greedyExtremeRayBasis.m` at the current `obj = rand(nVar,1)` block:
   - after the existing zeroing of covered metabolites, if the bias is on and `beta > 0`, replace `obj` with `biasedObjective(...)` and increment `nBiasedObjectives`;
-  - the targeted-objective block that follows stays unchanged and still overrides `obj` on a stall (R4)
+  - the targeted-objective block that follows stays unchanged and still overrides `obj` on a stall (R4);
+  - the biased `obj` is formed before `solveCandidate`, so with `param.compareSolvers` every solver in the pair receives the same objective (spec edge case; analyze G1);
+  - if `testHook.biasSchedule` is kept after T011, document it in the help text like `.forceTargeted` (analyze C1)
 - [ ] T011 [US1] Choose the `beta` schedule (research R3). Run the tail benchmark (T001 method) with `beta = f`, `f^2` and a step at `f >= 0.9`, 5 seeds each, through a temporary `param.testHook.biasSchedule`, which is removed or kept test-only as documented. Record the results in `measurements/schedule-choice.md`, fix the winner in code, and update research.md R3
 - [ ] T012 [US2] Run T004 and T006 plus `testGreedyExtremeRayBasisResume`, `testCheckNullspaceBasis` and `testNullspaceAccuracyTarget`, and save the logs to `results/20261114-greedy-orthogonal-directions/tests/` (SC-003, SC-005)
 
