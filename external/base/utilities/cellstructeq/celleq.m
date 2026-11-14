@@ -92,7 +92,16 @@ for i = 1:numel(cell1)
                 elseif any(isnan(cell1{i}(:)))
                     whysub.Reason = [whysub.Reason ' that contain NaNs'];
                 end
-                result = eq(cell1{i},cell2{i});
+                % isequal gives the same verdict as all(eq(a,b)) for equal-size,
+                % equal-class arrays (NaN ~= NaN), without forming the elementwise
+                % result. eq on a sparse matrix is true wherever both entries are
+                % zero, so it is nearly dense: about 74 GB for a 60k x 136k
+                % stoichiometric matrix (variationalKinetics feature 089, 2026-11-14).
+                result = isequal(cell1{i},cell2{i});
+            case {'logical', 'char', 'int8', 'uint8', 'int16', 'uint16', ...
+                    'int32', 'uint32', 'int64', 'uint64'}
+                % Same reasoning; these classes have no NaN.
+                result = isequal(cell1{i},cell2{i});
             otherwise
                 result = eq(cell1{i},cell2{i});
         end
