@@ -150,12 +150,12 @@ code, then the harness, then the requests.
 
 ## Phase 5: US4, requests and closure (P1)
 
-- [ ] T023 [US4] REQ-001, optSolver C interface: carried by a user-authorised subagent as an optSolver feature under
+- [X] T023 [US4] REQ-001, optSolver C interface: carried by a user-authorised subagent as an optSolver feature under
   optSolver's constitution (dispatched 2026-11-15). Write the prompt to
   `../optSolver/requests/from-cobratoolbox/REQ-001-c-interface.md` (it is the subagent's brief), copy it to
   `requests/`, register it as open, and record the feature branch and the gate it stopped at. Acceptance: T032 and
   T033 build, and `testOptSolverInterface` passes under the harness.
-- [ ] T035 [US4] REQ-002, `mfilename` inside a function (R0): carried by a user-authorised subagent, first as a
+- [X] T035 [US4] REQ-002, `mfilename` inside a function (R0): carried by a user-authorised subagent, first as a
   specification in `matlab-interface-spec`, then as a RunMat fix, each under its repository's constitution, with
   RunMat rebuilt against the system HDF5 (dispatched 2026-11-15). Write the prompt in both repositories'
   `requests/from-cobratoolbox/` (RunMat's without MATLAB output), copy and register it. Acceptance: the
@@ -163,7 +163,7 @@ code, then the harness, then the requests.
 - [X] T036 [US4] With the T035 binary, run `recheckRunMat.sh`. If D6 and D24 are reported removable, remove the
   RunMat-only root branch of `initCobraToolbox.m` (:129-135) together with its register entries and reproducers
   (VIII-Runtime), and confirm `initCobraToolbox(false,'runmat')` and MATLAB's fast-mode results are unchanged.
-- [ ] T024 [US4] Write REQ-003 in
+- [X] T024 [US4] Write REQ-003 in
   `../../projects/variationalKinetics/repo/requests/from-cobratoolbox/REQ-003-solveCobraCLP-optsolver.md`:
   route `solveCobraCLP` to `optSolver_mosek` (and `optSolver_gurobi` for quadratic-only cones) through
   `optsolver_solve`. Copy it to `requests/` and register it (target confirmed at Gate 2).
@@ -178,7 +178,7 @@ code, then the harness, then the requests.
   - Record COBRA defects under "This repository" in the register.
   - The R0 initialisation stop is already REQ-002 (T035).
   - Copy every request and register it. SC-006 and SC-007.
-- [ ] T026 [US4] Extend `specs/20261104-134231-runmat-init-exploration/findings.md` with one row per new finding, each
+- [X] T026 [US4] Extend `specs/20261104-134231-runmat-init-exploration/findings.md` with one row per new finding, each
   pointing to its failure record and request (FR-011: extend, not compete). Commit that inbox in a separate commit
   that notes its provenance (it was created by the RunMat exploration session; analyze C1).
 - [ ] T027 [US4] Closure loop (FR-018).
