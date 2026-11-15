@@ -46,10 +46,10 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
   - **Where**: `specs/20261114-235801-sparse-left-nullspace-basis/measurements/harvey-baseline.md` and the R1
     table in research.md.
   - **Note**: done in the plan phase: 2,200/2,215, incomplete (`timeBudget`, `sampling`), 112,547 non-zeros, 28,807 s.
-- [ ] T002 [P] Write `research/recordSparseFixture.m`. It runs `research/exactMinBasis.m` on the ecoli_core
+- [X] T002 [P] Write `research/recordSparseFixture.m`. It runs `research/exactMinBasis.m` on the ecoli_core
   internal S and saves `S`, `exactWeight` (238), the enumerated supports and the MATLAB/gurobi versions to
   `test/verifiedTests/analysis/testTopology/greedySparseFixture.mat`. Record the run log under `results/`
-- [ ] T003 [P] Write `research/harveyRawStructural.m`. It builds the raw Harvey 1.04c internal N (the 089 path,
+- [X] T003 [P] Write `research/harveyRawStructural.m`. It builds the raw Harvey 1.04c internal N (the 089 path,
   58,060 x 78,481), caches it under `results/.../cache/`, and runs the current function with `maxTime` 3 h.
   - **Record**: the outcome, `shortfallKind`, rays, weight and time, in `measurements/harvey-raw-baseline.md`.
   - **If the 089 path cannot be reproduced** from this repository and variationalKinetics, record that, and
@@ -61,13 +61,13 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
 
 **Goal**: `param.sparseBasis = false` is a guaranteed no-op path.
 
-- [ ] T004 [US3] In `testGreedyExtremeRayBasis.m`:
+- [X] T004 [US3] In `testGreedyExtremeRayBasis.m`:
   - set `sparseBasis = false` in the existing bias-off bit-for-bit section, beside `orthogonalBias = false`;
   - add the same pin wherever a test compares with a pre-change reference.
   - In `testGreedyExtremeRayBasisResume.m`, add `'sparseBasis', false` to the iDopaNeuroC comparison that
     already pins `orthogonalBias`.
   - These must pass against the unmodified function, which ignores unknown fields.
-- [ ] T005 [US3] In `greedyExtremeRayBasis.m`:
+- [X] T005 [US3] In `greedyExtremeRayBasis.m`:
   - add `param.sparseBasis` (default `true`; validation `greedyExtremeRayBasis:invalidParam`) and
     `param.sparseExchangeAttempts` (default 10, a non-negative integer);
   - add a local `addSparseBasisStatus` that sets `.sparseBasis`, `.basisNonzeros`, `.maxRowSupport`,
@@ -83,7 +83,7 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
 
 **Goal**: anchored construction and the exchange pass. Every guarantee holds.
 
-- [ ] T006 [US2] In `testGreedyExtremeRayBasis.m`, add failing assertions with the default `param`:
+- [X] T006 [US2] In `testGreedyExtremeRayBasis.m`, add failing assertions with the default `param`:
   - **ecoli fixture**: load `greedySparseFixture.mat`; for 3 seeds, `nnz(Zpos) == exactWeight`, `'complete'`,
     within `acceptanceTarget`, `Zpos >= 0`, and `status.sparseBasis = 'on'`, with `basisNonzeros` and
     `maxRowSupport` consistent with `Zpos` (SC-002).
@@ -93,12 +93,12 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
   - **Invalid input**: `sparseBasis = 'yes'` raises `invalidParam`.
   - **Early return**: has all five fields.
   - **Determinism** (G1): two runs with the same seed give identical `Zpos`.
-- [ ] T007 [US1] Add the local function `anchoredCandidate(Sop, g, cost, param)` to `greedyExtremeRayBasis.m`.
+- [X] T007 [US1] Add the local function `anchoredCandidate(Sop, g, cost, param)` to `greedyExtremeRayBasis.m`.
   - **LP** (R2, R5): `[Sop'; g']`, `b = [0; 1]`, `lb = 0`, `ub = Inf`, minimise `cost`; solved through
     `solveCobraLP` with `param.solverSettings`.
   - **Returns** the untruncated ray (negative entries clipped, as `untruncatedRay`), or empty if not optimal.
   - **Logs** the solver status string at `printLevel > 2`.
-- [ ] T008 [US1] Add the construction to the search loop in `greedyExtremeRayBasis.m`, at the point where the
+- [X] T008 [US1] Add the construction to the search loop in `greedyExtremeRayBasis.m`, at the point where the
   objective is formed (data-model transitions 1-4):
   - **Phase A**: the anchor order is drawn once; unreachable anchors are marked; the pool takes the sparsest
     first.
@@ -110,7 +110,7 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
   - **Restarts**: the pool and `covered` are rebuilt from the kept vectors on restart.
   - **`compareSolvers`**: the same anchored LP for each solver.
   - **Counters**: `nLPSolves` and `nAnchoredObjectives` count every anchored solve.
-- [ ] T009 [US1] Add the local function `sparseExchange` (R3) to `greedyExtremeRayBasis.m`, called once after the
+- [X] T009 [US1] Add the local function `sparseExchange` (R3) to `greedyExtremeRayBasis.m`, called once after the
   search loop:
   - **Rays visited**: those above the threshold, in decreasing support; kept supplied vectors are skipped.
   - **Attempts**: `sparseExchangeAttempts` penalised anchored LPs per ray.
@@ -118,14 +118,14 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
   - **Stop**: at `maxTime`, giving `'cutShort'`.
   - **Checkpoint**: updated with the exchanged basis.
   - **Final verification**: the existing block, unchanged, then runs on the exchanged basis.
-- [ ] T010 [US1] Choose the pool size and the exchange threshold (R2 open item, R3 defaults).
+- [X] T010 [US1] Choose the pool size and the exchange threshold (R2 open item, R3 defaults).
   - **Variants**: pool sizes {1, 10, 20, d/10} with the exchange on; 5 seeds on Recon3D and 3 on ecoli.
   - **Script**: `research/chooseSparseDefaults.m`; results in `measurements/sparse-defaults.md`.
   - **Rule**: the exact minimum on ecoli in 3 of 3 seeds, then the lowest median Recon3D weight with a median
     time at most 2x the aim-off time.
   - Fix the winners in code and update research.md.
   - **If no variant meets both**, stop and bring options to the maintainer.
-- [ ] T011 [US2] Run T004 and T006, plus `testGreedyExtremeRayBasisResume`, `testCheckNullspaceBasis` and
+- [X] T011 [US2] Run T004 and T006, plus `testGreedyExtremeRayBasisResume`, `testCheckNullspaceBasis` and
   `testNullspaceAccuracyTarget`. Save the logs to `results/20261114-sparse-left-nullspace-basis/tests/` (SC-002,
   SC-003, SC-004, SC-006)
 
@@ -135,7 +135,7 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
 
 ## Phase 4: US4 (diagnostics) (P2)
 
-- [ ] T012 [US4] In `greedyExtremeRayBasis.m`:
+- [X] T012 [US4] In `greedyExtremeRayBasis.m`:
   - **Printing**: at `printLevel > 1`, print one line per exchange (ray, support before and after) and one
     summary line (weight, largest row, anchored LP solves).
   - **Help text**:
@@ -143,7 +143,7 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
     - OUTPUTS entries for the five status fields;
     - a NOTE, "CHANGE OF DEFAULT NUMERICAL BEHAVIOUR, November 2026, feature
       20261114-235801-sparse-left-nullspace-basis", with the measured Recon3D and Harvey effect (FR-007).
-  - The numbers are filled after T013.
+  - The numbers are filled after T013. (Recon3D and ecoli numbers in; Harvey numbers follow T013.)
 
 ---
 
@@ -156,15 +156,15 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
   - **Record** in `measurements/benchmark.md`: the weight, largest row, LP solves, wall time, residual,
     non-negativity, outcome and `shortfallKind` (SC-001, SC-003, SC-005, SC-007).
   - **If a criterion fails**, stop and report options; do not tune silently.
-- [ ] T014 [P] Run `checkcode` on the two edited test files and the function (no new messages). Run the
+- [X] T014 [P] Run `checkcode` on the two edited test files and the function (no new messages). Run the
   `matlab-core:matlab-review-code` checklist on the diff. Check RunMat if a binary starts; otherwise record it as
   not verified
-- [ ] T015 Run the fast-mode `test/testAll.m` on the edited code and compare with develop `7c037df16`. List every
+- [X] T015 Run the fast-mode `test/testAll.m` on the edited code and compare with develop `7c037df16`. List every
   test that passed before and fails after (expected: none; callers such as moietyRank now get sparser bases).
-- [ ] T016 Write the implementation receipt at
+- [X] T016 Write the implementation receipt at
   `specs/20261114-235801-sparse-left-nullspace-basis/agent-runs/<UTC-timestamp>-sparse-left-nullspace-basis/implementation-receipt.md`
   with the constitution's sections, and point `human-loop.md` at it
-- [ ] T017 Commit locally on the feature branch. Push or PR only with the maintainer's explicit confirmation
+- [X] T017 Commit locally on the feature branch. Push or PR only with the maintainer's explicit confirmation
 
 ---
 

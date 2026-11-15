@@ -98,7 +98,8 @@ rule in increasing support size, and compare its total non-zeros with the functi
 **Acceptance Scenarios**:
 
 1. **Given** a fixture whose extreme rays are all enumerated, **When** the basis is computed with the sparsity
-   aim, **Then** its total number of non-zeros equals the minimum (SC-002).
+   aim, **Then** its total number of non-zeros is below the aim-off weight and within 2% of the minimum (SC-002,
+   revised at T010).
 
 ---
 
@@ -167,8 +168,9 @@ the returned `Zpos`.
 - **FR-001**: With the sparsity aim on, the function MUST prefer, among independent extreme rays that meet the
   accuracy target, rays with fewer non-zeros. It MUST do this at every step of the search, so that the
   returned basis approximates the greedy minimum-weight basis.
-- **FR-002**: On the enumerable fixtures in the tests (US2), the returned basis MUST have the minimum total
-  number of non-zeros, counted as `nnz(Zpos)`. On other inputs the method is a heuristic.
+- **FR-002**: On the enumerable fixtures in the tests (US2), the returned basis MUST be lighter than the basis
+  without the aim and within 2% of the minimum total number of non-zeros, counted as `nnz(Zpos)`. The method is
+  a heuristic (revised at T010, 2026-11-15).
 - **FR-003**: The aim MUST NOT reduce completeness. If the search without the aim returns `'complete'` on an
   input, the search with it MUST return `'complete'` on that input within the same time budget.
 
@@ -220,8 +222,10 @@ the returned `Zpos`.
   the 8 h budget. Its `nnz(Zpos)` is recorded against the baseline (112,547 at 2,200 rays, incomplete; T001), with
   no fixed margin (Gate 2, 2026-11-15: the current search does not complete Harvey in 8 h, so there is no complete
   basis to cut against).
-- **SC-002**: On every enumerable fixture in the tests, the returned basis weight equals the minimum-weight
-  basis weight exactly.
+- **SC-002**: On every enumerable fixture in the tests, the returned basis weight is below the weight without
+  the aim (same seed) and at most 2% above the minimum-weight basis weight. Revised at T010 (2026-11-15, maintainer
+  choice "Pool 1, relax SC-002"): no default was both exact on ecoli_core and good on Recon3D
+  (`measurements/sparse-defaults.md`).
 - **SC-003**: Across all runs, every returned basis meets `status.acceptanceTarget` and is non-negative, and the
   outcome is `'complete'` wherever the search without the aim was `'complete'`.
 - **SC-004**: With the aim off and a fixed seed, `Zpos` is bit-for-bit the pre-change output on the fixture.

@@ -90,8 +90,9 @@ Measured with the current function: develop 7c037df16, `orthogonalBias` on, defa
 - Reweighted l1 (no change in the vertex).
 - MILP minimum-cardinality per step: hours per call on Harvey (exploration M4).
 
-**Open (implementation task)**: the pool size. A pool helps on ecoli and hurts Recon3D before exchange. The
-choice is measured with exchange on (R3), with a default that scales with the nullity.
+**Pool size (T010, `measurements/sparse-defaults.md`)**: 1. Pools of 10-25 make Recon3D heavier than the aim
+off on most seeds; a pool of 20 is exact on ecoli only. The maintainer chose pool 1 and a revised SC-002 (within 2%
+of the minimum on the fixture).
 
 ## R3. Exchange pass
 
@@ -122,10 +123,9 @@ tests the exchanges most likely to pay off: the largest rays, against candidates
   whatever the construction seed. Larger K and more passes add nothing measurable.
 - **ecoli**: only a pool of 20 reaches the exact minimum.
 
-**Defaults (to confirm in T-research on Recon3D and Harvey)**:
-- K = 10, one pass;
-- threshold: rays above the median support plus one;
-- the pool size from the open item in R2.
+**Defaults (T010)**: K = 10, one pass; the rays above median support + 1, at most the largest
+`max(10, ceil(nullity/20))` of them. Visiting every ray above the median took 2.9x the aim-off time on Recon3D for
+no extra weight cut.
 
 ## R4. Behaviour of the existing machinery with the aim on
 

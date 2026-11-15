@@ -42,15 +42,15 @@ nRays = size(L0, 1);
 assert(nRays >= 3, 'fixture needs at least three rays');
 
 % 1b. Absent options reproduce the code before the resume and checkpoint options, on
-% iDopaNeuroC. Reference: baseline/iDopaNeuroCLeft.mat of the fork feature
+% iDopaNeuroC. Reference: greedyIDopaNeuroCLeftBaseline.mat beside this test, a byte-identical
+% copy of baseline/iDopaNeuroCLeft.mat of the fork feature
 % 20261025-235131-greedy-initial-basis, recorded by its baselineRecord('record') from
 % greedyExtremeRayBasis at 980e532b2, whose source is identical to 467094a5d, the parent of
 % the commit that added these options (variational kinetics feature 089). Same model
 % construction, seed and budgets as baselineRecord.
 cobraRoot = fileparts(which('initCobraToolbox'));
 dopaFile = fullfile(cobraRoot, 'papers', '2023_iDopaNeuro', 'models', 'iDopaNeuroC.mat');
-baselineFile = fullfile(cobraRoot, 'specs', '20261025-235131-greedy-initial-basis', 'baseline', ...
-    'iDopaNeuroCLeft.mat');
+baselineFile = fullfile(fileDir, 'greedyIDopaNeuroCLeftBaseline.mat');
 if ~isfile(dopaFile)
     fprintf(['testGreedyExtremeRayBasisResume: SKIPPED the comparison with the code before ' ...
         'the options: %s is absent (papers is a git submodule; run "git submodule update ' ...
@@ -65,8 +65,10 @@ else
     % random objectives are biased by default, which draws more from the random stream. The
     % bias is switched off here so that the comparison isolates the resume and checkpoint
     % options, as it did before; off, the function reproduces the earlier objectives exactly.
+    % sparseBasis = false likewise (feature 20261114-235801-sparse-left-nullspace-basis), whose
+    % anchored objectives replace the random draws when on.
     [ZposD, ZD, sD] = greedyExtremeRayBasis(dopa, struct('printLevel', 0, 'leftRight', 'left', ...
-        'maxNewBasisTime', 30, 'maxTime', 180, 'orthogonalBias', false));
+        'maxNewBasisTime', 30, 'maxTime', 180, 'orthogonalBias', false, 'sparseBasis', false));
     assert(sD.nRestarts == 0 && reference.status.nRestarts == 0, ...
         'a restart makes the path depend on wall-clock time');
     assert(isequal(ZposD, reference.Zpos) && isequal(ZD, reference.Z), ...
