@@ -208,6 +208,13 @@ code, then the harness, then the requests.
   assertions are a subset of `test/verifiedTests/analysis/testReactingMoieties/testCreateBIGraph.m` (the folder of
   `src/analysis/topology/reactingMoieties/createBIGraph.m`'s other tests; III-Naming). Regenerate
   `test/known-defects.md` with `python3 .github/scripts/known_defects.py` and run the remaining test.
+- [ ] T038 Scope addition approved by the user on 2026-11-15 ("Yes, add it"; the RunMat start-up need not mirror
+  MATLAB's and should use RunMat's advantages): add a RunMat project manifest `runmat.toml` at the repository root
+  (RunMat only; MATLAB ignores it) whose source roots cover the toolbox code the tests need, so RunMat indexes and
+  compiles them ahead of time instead of resolving each call through a ~1000-folder search path (REQ-020). Adapt
+  `runmatStartup.m` and the harness to rely on it; measure call cost and start-up time before and after; request
+  from RunMat whatever project mode needs (e.g. tolerate files it cannot parse until they are called, as MATLAB
+  does). Record the placement under constitution IX in the receipt.
 
 ---
 
