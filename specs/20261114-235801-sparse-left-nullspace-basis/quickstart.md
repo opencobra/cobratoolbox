@@ -37,7 +37,7 @@ at most 2x.
 `research/benchmarkSparse.m harvey` uses the prepared instance from the cache (research R0), aim off (R1
 baseline) and aim on. The number of seeds is set by the wall time and recorded. Expected:
 - complete (2,215 rays);
-- weight cut by at least the Gate 2 margin;
-- time at most 2x.
+- within the 8 h budget;
+- weight recorded against the baseline, 112,547 at 2,200 rays (no fixed margin).
 
 The raw 1.04c instance, with the aim on, must give `'incomplete'` and `'structural'`, as without the aim.

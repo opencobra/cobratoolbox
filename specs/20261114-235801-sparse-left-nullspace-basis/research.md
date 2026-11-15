@@ -34,7 +34,7 @@ Measured with the current function: develop 7c037df16, `orthogonalBias` on, defa
 |---|---|---|---|---|---|
 | ecoli_core internal (seeds 1, 2) | 11/11 | 250, 255 | 58, 57 | 11 | < 1 s |
 | Recon3D internal (seed 1) | 251/251 | 42,233 | 5,390 | 251 | 24.1 s |
-| Harvey prepared (seed 20261115) | *pending* (`harveyBaseline.m`, running) | | | | |
+| Harvey prepared (seed 20261115) | **2,200/2,215, incomplete** (`timeBudget`, `sampling`) | 112,547 | 47,514 | 5,787 | 28,807 s (8 h cap) |
 
 **Exact minimum on ecoli_core**: 238 (`exactMinBasis.m`).
 - 54 elementary supports were enumerated by MILP with no-good cuts, in 40 s, and the matroid greedy rule was

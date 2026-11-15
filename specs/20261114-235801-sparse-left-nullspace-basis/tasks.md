@@ -41,11 +41,11 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
 
 ## Phase 1: Setup (baselines before any edit)
 
-- [ ] T001 Finish R1: record the prepared-Harvey baseline from `research/harveyBaseline.m`.
+- [X] T001 Finish R1: record the prepared-Harvey baseline from `research/harveyBaseline.m`.
   - **Fields**: outcome, rays, `nnz(Zpos)`, largest row, LP solves, wall time, residual.
   - **Where**: `specs/20261114-235801-sparse-left-nullspace-basis/measurements/harvey-baseline.md` and the R1
     table in research.md.
-  - **Note**: this is the input for the Gate 2 margin (SC-001), so it is run in the plan phase.
+  - **Note**: done in the plan phase: 2,200/2,215, incomplete (`timeBudget`, `sampling`), 112,547 non-zeros, 28,807 s.
 - [ ] T002 [P] Write `research/recordSparseFixture.m`. It runs `research/exactMinBasis.m` on the ecoli_core
   internal S and saves `S`, `exactWeight` (238), the enumerated supports and the MATLAB/gurobi versions to
   `test/verifiedTests/analysis/testTopology/greedySparseFixture.mat`. Record the run log under `results/`
@@ -92,6 +92,7 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
   - **`initialBasis`**: kept vectors are the leading rows, unchanged.
   - **Invalid input**: `sparseBasis = 'yes'` raises `invalidParam`.
   - **Early return**: has all five fields.
+  - **Determinism** (G1): two runs with the same seed give identical `Zpos`.
 - [ ] T007 [US1] Add the local function `anchoredCandidate(Sop, g, cost, param)` to `greedyExtremeRayBasis.m`.
   - **LP** (R2, R5): `[Sop'; g']`, `b = [0; 1]`, `lb = 0`, `ub = Inf`, minimise `cost`; solved through
     `solveCobraLP` with `param.solverSettings`.
@@ -190,15 +191,15 @@ description: "Task list for the sparsest non-negative left nullspace basis in gr
 - T002 and T003 run while T001 finishes.
 - T014 runs while T013's Harvey runs.
 - The Harvey runs (T001, T003, T013) are hours long. Run them one at a time, with nothing else heavy alongside,
-  so that SC-005's time ratio is fair.
+  so that the 8 h budget (SC-005) and the Recon3D time ratio are fair.
 
 ## Implementation Strategy
 
 1. **MVP**: Phases 1-3.
    - The ecoli exact minimum, bit-for-bit with the aim off, and the guarantees are all tested.
    - Recon3D shows the weight cut.
-2. **Then**: diagnostics and help, the Harvey benchmark that proves SC-001 and SC-005, and the receipt.
+2. **Then**: diagnostics and help, the Harvey benchmark that proves SC-001 and SC-005 (complete within 8 h), and the receipt.
 3. **If Harvey misses SC-001 or SC-005**, bring options to the maintainer:
    - a time-cut exchange;
    - a larger exchange budget;
-   - a revised margin.
+   - a longer budget.

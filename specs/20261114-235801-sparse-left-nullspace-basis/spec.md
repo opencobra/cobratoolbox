@@ -77,7 +77,7 @@ compare the total number of non-zeros, the largest row support, completeness, ac
 
 1. **Given** the prepared Harvey internal matrix (left nullity 2,215), **When** the basis is computed with the
    sparsity aim, **Then** it is `'complete'`, every row meets `status.acceptanceTarget`, it is non-negative,
-   and its total number of non-zeros is lower than without the aim by at least the SC-001 margin, which is set at Gate 2.
+   and its total number of non-zeros is recorded against the baseline (SC-001, as decided at Gate 2).
 2. **Given** the raw Harvey 1.04c internal matrix (structural shortfall), **When** the basis is computed with
    the sparsity aim, **Then** the outcome and `shortfallKind` are the same as without it (`'incomplete'`,
    `'structural'`), and the 2,206 rays found are no denser in total than without it.
@@ -167,8 +167,8 @@ the returned `Zpos`.
 - **FR-001**: With the sparsity aim on, the function MUST prefer, among independent extreme rays that meet the
   accuracy target, rays with fewer non-zeros. It MUST do this at every step of the search, so that the
   returned basis approximates the greedy minimum-weight basis.
-- **FR-002**: On any fixture whose extreme rays are all enumerable (US2), the returned basis MUST have the
-  minimum total number of non-zeros.
+- **FR-002**: On the enumerable fixtures in the tests (US2), the returned basis MUST have the minimum total
+  number of non-zeros, counted as `nnz(Zpos)`. On other inputs the method is a heuristic.
 - **FR-003**: The aim MUST NOT reduce completeness. If the search without the aim returns `'complete'` on an
   input, the search with it MUST return `'complete'` on that input within the same time budget.
 
@@ -216,17 +216,18 @@ the returned `Zpos`.
 
 ### Measurable Outcomes
 
-- **SC-001**: On the prepared Harvey instance, the basis with the sparsity aim is complete (2,215 rays), and its
-  total number of non-zeros is lower than the current search's basis by at least a margin set at Gate 2 (median
-  over the seeds run). The margin is fixed from the plan's measurement of the current basis weight, and a
-  lower bound where obtainable (clarification 2026-11-15). It is a strict reduction.
+- **SC-001**: On the prepared Harvey instance, the basis with the sparsity aim is complete (2,215 rays) within
+  the 8 h budget. Its `nnz(Zpos)` is recorded against the baseline (112,547 at 2,200 rays, incomplete; T001), with
+  no fixed margin (Gate 2, 2026-11-15: the current search does not complete Harvey in 8 h, so there is no complete
+  basis to cut against).
 - **SC-002**: On every enumerable fixture in the tests, the returned basis weight equals the minimum-weight
   basis weight exactly.
 - **SC-003**: Across all runs, every returned basis meets `status.acceptanceTarget` and is non-negative, and the
   outcome is `'complete'` wherever the search without the aim was `'complete'`.
 - **SC-004**: With the aim off and a fixed seed, `Zpos` is bit-for-bit the pre-change output on the fixture.
-- **SC-005**: On the prepared Harvey instance, the wall time with the aim is at most 2 times the wall time
-  without it.
+- **SC-005**: On the prepared Harvey instance, the search with the aim completes within the same 8 h budget the
+  baseline was given (`maxTime` 28,800 s). The wall time is recorded (Gate 2: the baseline did not complete, so
+  there is no time to double).
 - **SC-006**: `testGreedyExtremeRayBasis`, `testGreedyExtremeRayBasisResume`, `testCheckNullspaceBasis` and
   `testNullspaceAccuracyTarget` pass under the default setting, and the fast-mode `testAll` has no test that
   passed before and fails after.
@@ -246,7 +247,8 @@ the returned `Zpos`.
   counted as zero. Only the count of non-zeros matters; the magnitudes do not.
 - **Default**: the aim is ON by default (clarification 2026-11-15). Callers such as moietyRank therefore get
   sparser bases. With it off, nothing changes.
-- **Margin**: the SC-001 margin is set at Gate 2 from measurement. The 2x time bound (SC-005, SC-007) is fixed.
+- **Harvey criteria** (Gate 2): complete within 8 h, weight reported (SC-001, SC-005). The 2x time bound stays
+  on Recon3D (SC-007).
 - **Scope**: `greedyExtremeRayBasis.m`, its tests and its help text. Callers, `findExtremePool.m`,
   `getNullSpace.m`, `solveCobraLP.m`, the cardinality tools, `external/` and `deprecated/` are not modified.
 

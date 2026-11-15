@@ -68,8 +68,8 @@ scripts on Recon3D and Harvey.
 **Project Type**: scientific library function (single file in `src/`).
 
 **Performance Goals**:
-- **SC-001**: the Harvey basis weight falls by a margin set at Gate 2 from R1.
-- **SC-005**: Harvey wall time is at most 2x.
+- **SC-001**: Harvey complete (2,215 rays) within 8 h; weight recorded against R1 (Gate 2, no fixed margin).
+- **SC-005**: Harvey completes within the baseline's 8 h budget.
 - **SC-007**: Recon3D median wall time is at most 2x, and the weight is lower.
 
 **Constraints**:
@@ -108,7 +108,7 @@ scripts on Recon3D and Harvey.
 - **Performance and numerical integrity**:
   - Sparsity is subordinate to accuracy: every candidate, constructed or exchanged, passes the same accuracy
     test, and an exchange is accepted only after a rank check of the whole basis.
-  - The time bound (2x) is measured on Recon3D and Harvey, and the exchange respects `maxTime`.
+  - The time bound (2x) is measured on Recon3D, the 8 h budget on Harvey,, and the exchange respects `maxTime`.
 - **External-solver configuration audit** (R5): gurobi through `solveCobraLP`.
   - The new LP has `S'` plus one row of equalities, `w >= 0` and a cost vector. Its structure matches
     `findExtremePool`'s LP: the same `S'`, one dense row and non-negative bounds.

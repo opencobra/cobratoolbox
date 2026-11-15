@@ -17,7 +17,8 @@ objectives. This feature makes it aim for the sparsest basis.
 - **ecoli_core**: the exact minimum, 238 (current 250-255).
 - **Recon3D**: 42,233 → about 34,560 non-zeros (−18%), in about the same time as the current search. The 10
   large rays are forced (rank argument, R1).
-- **Harvey**: the baseline is being measured (T001).
+- **Harvey**: the current search does not complete prepared Harvey in 8 h: 2,200/2,215 rays (`sampling`),
+  112,547 non-zeros, two rays of about 47,000 non-zeros each (T001, `measurements/harvey-baseline.md`).
 
 ## Embedded Core Commands Completed
 
@@ -76,7 +77,7 @@ objectives. This feature makes it aim for the sparsest basis.
 
 ## Blocking Issues
 
-None. The SC-001 margin is set at this gate from T001 (R1).
+None. At Gate 2 the Harvey criteria became: complete within 8 h, weight reported (the baseline is incomplete).
 
 ## Acceptable Risks
 
@@ -89,9 +90,9 @@ None. The SC-001 margin is set at this gate from T001 (R1).
 
 ## Human Approval
 
-- Approved: no
-- Approved option:
-- Approved tasks/scope:
-- SC-001 margin:
-- Required implementation invocation per constitution: `/speckit-implement` (or the agent-assign pipeline)
-- Date (UTC):
+- Approved: yes
+- Approved option: Approve all T001-T017
+- Approved tasks/scope: all (T001 already done)
+- SC-001 margin: none; Harvey must be complete within 8 h, weight reported ("Complete, weight reported")
+- Implementation path chosen: `/speckit-implement`, to be invoked by the user
+- Date (UTC): 2026-11-15
