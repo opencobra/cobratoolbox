@@ -1005,10 +1005,12 @@ if ~isempty(workingSolvers)
         'A solver without a solution must have an empty row.');
 end
 
-%% Orthogonal bias off: bit-for-bit the function before feature 20261114-195926 (SC-004)
+%% Orthogonal bias and sparse basis off: bit-for-bit the function before feature 20261114-195926 (SC-004)
 % greedyBiasOffBaseline.mat was recorded by the unmodified function with gurobi and a fixed seed
 % (specs/20261114-195926-greedy-orthogonal-directions/research/recordBiasOffBaseline.m). Another
-% solver can return different vertices, so the comparison needs gurobi.
+% solver can return different vertices, so the comparison needs gurobi. The sparse basis aim
+% (feature 20261114-235801-sparse-left-nullspace-basis) is switched off as well: off, both
+% reproduce the earlier objectives and random stream exactly.
 fixture = load(fullfile(fileDir, 'greedyBiasOffBaseline.mat'));
 for k = 1:numel(fixture.baseline)
     b = fixture.baseline(k);
@@ -1018,7 +1020,7 @@ for k = 1:numel(fixture.baseline)
         fixtureModel = struct('S', ecoliModel.S', 'SConsistentRxnBool', true(size(ecoliModel.S, 1), 1));
     end
     offParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'solver', 'gurobi', ...
-        'leftRight', b.leftRight, 'orthogonalBias', false);
+        'leftRight', b.leftRight, 'orthogonalBias', false, 'sparseBasis', false);
     rng(b.seed, 'twister');
     [Zpos, ~, status] = greedyExtremeRayBasis(fixtureModel, offParam);
     if ~strcmp(status.solverUsed, b.solverUsed)
@@ -1033,6 +1035,8 @@ for k = 1:numel(fixture.baseline)
 end
 
 %% Orthogonal bias on (the default): the guarantees hold and the bias is used
+% The sparse basis aim (feature 20261114-235801) is switched off here: on, anchored LPs replace
+% the random draws that the bias acts on, so this section tests the bias on the draws it biases.
 for side = ["left", "right"]
     leftRight = char(side);
     if strcmp(leftRight, 'left')
@@ -1040,7 +1044,7 @@ for side = ["left", "right"]
     else
         biasModel = struct('S', ecoliModel.S', 'SConsistentRxnBool', true(size(ecoliModel.S, 1), 1));
     end
-    biasParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'leftRight', leftRight);
+    biasParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'leftRight', leftRight, 'sparseBasis', false);
     rng(20261114, 'twister');
     [Zpos, ~, status] = greedyExtremeRayBasis(biasModel, biasParam);
     assert(strcmp(status.outcome, 'complete') && status.raysFound == status.raysExpected, ...
@@ -1075,6 +1079,99 @@ end
 assert(isfield(status, 'orthogonalBias') && isfield(status, 'nBiasedObjectives') && status.nBiasedObjectives == 0, ...
     'The bias fields must be present on every return.');
 
+%% Sparsest basis (feature 20261114-235801-sparse-left-nullspace-basis): near the minimum on the fixture (SC-002)
+% greedySparseFixture.mat holds the ecoli_core internal S and the weight of its minimum-weight
+% non-negative left nullspace basis, 238 non-zeros, found by enumerating every elementary support
+% (specs/20261114-235801-sparse-left-nullspace-basis/research/recordSparseFixture.m). The aim is a
+% heuristic: with the defaults chosen in task T010 it must be lighter than the aim off and within
+% 2% of the minimum. The fixture was recorded with gurobi; another solver can return different
+% vertices, so the weight is checked with gurobi only.
+sparseFixture = load(fullfile(fileDir, 'greedySparseFixture.mat'));
+sparseModel = struct('S', sparseFixture.S, 'SConsistentRxnBool', true(size(sparseFixture.S, 2), 1));
+sparseParam = struct('printLevel', 0, 'maxNewBasisTime', 60);
+for seed = 1:3
+    rng(seed, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, sparseParam);
+    assert(strcmp(status.outcome, 'complete') && all(Zpos(:) >= 0) && ...
+        status.residualAbsolute <= status.acceptanceTarget, ...
+        sprintf('Sparse fixture, seed %d: the basis must be complete, non-negative and accurate.', seed));
+    assert(strcmp(status.sparseBasis, 'on') && status.nAnchoredObjectives > 0 && ...
+        status.nAnchoredObjectives <= status.nLPSolves, ...
+        sprintf('Sparse fixture, seed %d: the aim must be on, with anchored LPs among those solved.', seed));
+    assert(status.basisNonzeros == nnz(Zpos) && status.maxRowSupport == full(max(sum(Zpos ~= 0, 2))), ...
+        sprintf('Sparse fixture, seed %d: basisNonzeros and maxRowSupport must describe Zpos.', seed));
+    if strcmp(status.solverUsed, 'gurobi')
+        rng(seed, 'twister');
+        ZposOff = greedyExtremeRayBasis(sparseModel, setfield(sparseParam, 'sparseBasis', false)); %#ok<SFLD>
+        assert(nnz(Zpos) < nnz(ZposOff) && nnz(Zpos) <= floor(1.02*sparseFixture.exactWeight), ...
+            sprintf(['Sparse fixture, seed %d: %d non-zeros; the aim off gives %d and the minimum ' ...
+            'is %d.'], seed, nnz(Zpos), nnz(ZposOff), sparseFixture.exactWeight));
+    else
+        fprintf('%s\n', ['Sparse fixture exactness skipped: recorded with gurobi, run with ' ...
+            status.solverUsed '.']);
+    end
+end
+
+% the same seed gives the same basis
+rng(7, 'twister');
+ZposFirst = greedyExtremeRayBasis(sparseModel, sparseParam);
+rng(7, 'twister');
+ZposSecond = greedyExtremeRayBasis(sparseModel, sparseParam);
+assert(isequal(ZposFirst, ZposSecond), 'The sparse basis must be reproducible from the seed.');
+
+% right mode: the same guarantees on the transposed fixture, one ray per column
+rng(1, 'twister');
+[ZposR, ~, statusR] = greedyExtremeRayBasis(struct('S', sparseFixture.S', ...
+    'SConsistentRxnBool', true(size(sparseFixture.S, 1), 1)), ...
+    struct('printLevel', 0, 'maxNewBasisTime', 60, 'leftRight', 'right'));
+assert(strcmp(statusR.outcome, 'complete') && all(ZposR(:) >= 0) && ...
+    statusR.residualAbsolute <= statusR.acceptanceTarget && strcmp(statusR.sparseBasis, 'on') && ...
+    statusR.basisNonzeros == nnz(ZposR) && statusR.maxRowSupport == full(max(sum(ZposR ~= 0, 1))), ...
+    'Right mode: the sparse basis must be complete, non-negative and accurate.');
+
+% a structural shortfall stays structural: G1 creates mass from nothing
+G1sparse = struct('S', sparse([1, -1; 1, 0; 0, 1]), 'SConsistentRxnBool', true(2, 1));
+warnState = warning('off', 'greedyExtremeRayBasis:incompleteBasis');
+[~, ~, status] = greedyExtremeRayBasis(G1sparse, struct('printLevel', 0, 'maxNewBasisTime', 1, 'maxTime', 2));
+warning(warnState);
+if status.raysFound < status.raysExpected
+    assert(strcmp(status.shortfallKind, 'structural'), ...
+        'With the aim on, the shortfall of G1 must still be structural.');
+end
+
+% supplied vectors are kept as the leading rows, unchanged, and never exchanged
+rng(1, 'twister');
+supplied = sparseFixture.exactRays(1:2, :);
+[Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, ...
+    struct('printLevel', 0, 'maxNewBasisTime', 60, 'initialBasis', supplied));
+assert(status.initialBasisKept == 2 && isequal(Zpos(1:2, :), sparse(supplied)) && ...
+    strcmp(status.outcome, 'complete'), 'The supplied vectors must lead the sparse basis, unchanged.');
+
+% the aim off is reported, with no anchored LP
+rng(1, 'twister');
+[~, ~, status] = greedyExtremeRayBasis(sparseModel, ...
+    struct('printLevel', 0, 'maxNewBasisTime', 60, 'sparseBasis', false));
+assert(strcmp(status.sparseBasis, 'off') && status.nAnchoredObjectives == 0 && status.nExchanges == 0, ...
+    'With param.sparseBasis = false no anchored LP may be solved.');
+
+% invalid values are refused, naming the field
+invalidSparse = struct('sparseBasis', 'yes', 'sparseExchangeAttempts', -1);
+for field = ["sparseBasis", "sparseExchangeAttempts"]
+    try
+        greedyExtremeRayBasis(cycleModel, struct('printLevel', 0, char(field), invalidSparse.(field)));
+        error('testGreedyExtremeRayBasis:noError', 'An invalid %s must be refused.', field);
+    catch ME
+        assert(strcmp(ME.identifier, 'greedyExtremeRayBasis:invalidParam') && contains(ME.message, field), ...
+            sprintf('An invalid %s must raise greedyExtremeRayBasis:invalidParam.', field));
+    end
+end
+
+% the five fields exist on an early return
+[~, ~, status] = greedyExtremeRayBasis(struct('S', sparse([1 0; 0 1])), struct('printLevel', 0));
+assert(strcmp(status.sparseBasis, 'notAttempted') && status.basisNonzeros == 0 && ...
+    status.maxRowSupport == 0 && status.nAnchoredObjectives == 0 && status.nExchanges == 0, ...
+    'The sparse basis fields must be present on every return.');
+
 %% Rays and failures that no LP solver returns here, from stubs of findExtremePool and solveCobraLP
 % each call of findExtremePool takes the next step of a script, kept in the application data
 stubDir = tempname;
@@ -1093,6 +1190,9 @@ fprintf(fid, ['function sol = solveCobraLP(~, varargin)\n' ...
     'sol = struct(''stat'', 0, ''full'', []);\nend\n']);
 fclose(fid);
 removeStubs = onCleanup(@() removeGreedyStubs(stubDir));
+% The stubs script findExtremePool, which the sparse basis aim (feature 20261114-235801)
+% bypasses with its own anchored LPs, so the aim is off in these sections.
+quietParam.sparseBasis = false;
 ray = @(x, wait) struct('full', x, 'stat', 1, 'origStat', 'OPTIMAL', 'wait', wait);
 noRay = @(wait) struct('full', [], 'stat', 0, 'origStat', 'INFEASIBLE', 'wait', wait);
 addpath(stubDir);
@@ -1122,7 +1222,7 @@ assert(strcmp(zeroRowId, 'greedyExtremeRayBasis:zeroBasisRow'), 'An all-zero row
 % the best basis survives a restart that finds less before the budget ends:
 % a ray at once, then three seconds without a new ray (restart at 1.5 s), then another three
 restartModel = basisModel([1; 1; 0; 0]);
-restartParam = struct('printLevel', 0, 'maxNewBasisTime', 1.5, 'maxTime', 5.1);
+restartParam = struct('printLevel', 0, 'maxNewBasisTime', 1.5, 'maxTime', 5.1, 'sparseBasis', false);
 setappdata(0, 'greedySteps', [ray([0; 0; 1; 0], 0), ray([0; 0; 1; 0], 3), noRay(3)]);
 setappdata(0, 'greedyNextStep', 1);
 setappdata(0, 'greedyLpFails', true);
@@ -1139,7 +1239,7 @@ assert(contains(oneLine, 'Could not compute the attainable dimension (no solver 
     'The failure of the attainability LP must be reported.');
 % and so does an attainability LP without an optimal solution
 setappdata(0, 'greedyLpFails', false);
-timeoutParam = struct('printLevel', 0, 'maxTime', -1);
+timeoutParam = struct('printLevel', 0, 'maxTime', -1, 'sparseBasis', false);
 [~, ~, status] = greedyExtremeRayBasis(restartModel, timeoutParam);
 assert(strcmp(status.shortfallKind, 'notAssessed'), 'An LP without a solution must not classify the shortfall.');
 

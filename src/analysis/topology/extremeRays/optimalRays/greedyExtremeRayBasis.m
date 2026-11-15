@@ -92,6 +92,19 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %    valid, basis than before; `param.orthogonalBias = false` reproduces earlier results
 %    exactly. Acceptance, the stall remedies and every `status` field are unchanged.
 %
+%    CHANGE OF DEFAULT NUMERICAL BEHAVIOUR, November 2026, feature
+%    20261114-235801-sparse-left-nullspace-basis. The search now aims for the sparsest
+%    non-negative basis (`param.sparseBasis`, default true). Each LP is anchored on a
+%    reachable metabolite that no held ray covers yet (then on a direction orthogonal to
+%    the held span), so every candidate is independent and the sparsest is accepted first;
+%    afterwards an exchange pass replaces the largest rays with sparser ones while the basis
+%    keeps full rank (`param.sparseExchangeAttempts`). On the ecoli_core internal matrix the
+%    basis has 241-242 non-zeros (exact minimum 238) against 244-255 before; on the Recon3D
+%    internal matrix (gurobi, 5 seeds) the median weight falls from 41,781 to 34,569 non-zeros
+%    (-17%) at 1.7 times the wall time. A seeded run returns a different, equally valid,
+%    basis than before; `param.sparseBasis = false` reproduces earlier results exactly.
+%    Acceptance, the accuracy target and every earlier `status` field are unchanged.
+%
 %
 % INPUT:
 %    model:      COBRA model structure with fields:
@@ -112,7 +125,9 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %                  * .solver - LP solver nominated for the duration of this call, restored afterwards on every exit path (default = `'gurobi'`, which returns exact vertices; falls back if it is not installed). Set to `''` to use the session's solver unchanged
 %                  * .initialBasis - supplied partial basis to complete (default = `[]`, none). Left mode: `k x m`, one candidate per row; right mode: `n x k`, one candidate per column, where `m` and `n` are the dimensions of the operative matrix after any consistency restriction. A candidate is rejected if any entry is negative, or if it misses the accuracy target that every accepted ray must meet; of the rest, those that raise the rank are kept in supplied order and the others are reported as dependent. Kept candidates are returned unchanged as the leading rows (right mode: columns) of `Zpos`, survive every restart, and only the missing rays are searched for; if they already span the nullspace no LP is solved
 %                  * .orthogonalBias - bias each random objective toward the part of the nullspace the rays held do not span, more strongly as the basis fills (default = true). false reproduces the objectives, the random stream and the results of earlier releases exactly. Not applied when the nullspace basis has more than `.maxElementsForSpectrum` elements
-%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.targetedSignFirst` (+1 or -1) orients the targeted direction so that its largest-magnitude entry is positive and tries that sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall; `.biasSchedule` (`'linear'`, `'quadratic'` or `'step'`) replaces the default schedule of the orthogonal bias weight, for comparing schedules
+%                  * .sparseBasis - aim for the sparsest non-negative basis, with the fewest non-zeros in `Zpos` (default = true): each candidate is an anchored LP that minimises the support of a ray independent of the rays held, candidates are accepted sparsest first, and an exchange pass then replaces large rays with sparser ones while the basis keeps full rank. false reproduces the objectives, the random stream and the results of earlier releases exactly. Acceptance (accuracy target, rank, non-negativity) is unchanged
+%                  * .sparseExchangeAttempts - anchored LPs tried per large ray in the exchange pass (default = 10); 0 skips the pass and keeps the anchored construction
+%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.targetedSignFirst` (+1 or -1) orients the targeted direction so that its largest-magnitude entry is positive and tries that sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall, and skips the anchored candidates; `.biasSchedule` (`'linear'`, `'quadratic'` or `'step'`) replaces the default schedule of the orthogonal bias weight, for comparing schedules; `.sparsePoolSize` and `.sparseExchangeThreshold` replace the default pool size and exchange threshold of the sparsest basis aim
 %                  * .checkpointFile - MAT-file to which the accepted rays are written while the search runs and on EVERY exit path: normal return, time budget, error and interrupt; a process stopped by signal has lost at most `checkpointInterval` seconds of rays. It holds the LARGEST basis accepted across restarts, always beginning with the kept supplied vectors, as `Zpos` in the caller's orientation (left mode: `k x m`; right mode: `n x k`), with `nBases`, `leftRight`, `raysExpected`, `acceptanceTarget`, `operativeFingerprint`, `elapsedTime`, `savedUtc` and `final` (true only for the verified basis written on return). Resume an interrupted run on the same model and mode with `C = load(file); param.initialBasis = C.Zpos;` (default = `''`, no checkpoint)
 %                  * .checkpointInterval - seconds between checkpoint writes during the search; a write happens at the top of the loop or on acceptance once this much time has passed and unsaved rays exist (default = 300)
 %
@@ -165,10 +180,15 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %                  * .initialBasisRejectedReason - `'negative'` or `'accuracy'` for each, aligned with the indices
 %                  * .raysAdded - rays found by the search, i.e. `.raysFound` minus `.initialBasisKept`
 %                  * .nSignRetries - targeted candidates re-solved with the opposite sign
-%                  * .nLPSolves - LPs solved by the search with the nominated solver, sign retries included (0 when the supplied basis is already complete); excludes the shortfall-classification LP
+%                  * .nLPSolves - LPs solved by the search with the nominated solver, sign retries and anchored LPs included (0 when the supplied basis is already complete); excludes the shortfall-classification LP and the reachability LP of the sparsest basis aim
 %                  * .checkpointFile - the checkpoint file written, or `''` if none was set or the call returned before the search
 %                  * .orthogonalBias - `'on'`, `'off'` (`param.orthogonalBias = false`) or `'notInitialised'` (the nullspace basis exceeds `param.maxElementsForSpectrum`, or the call returned before the search); in the last two cases the objectives were unbiased
 %                  * .nBiasedObjectives - objectives passed to the LP with a non-zero orthogonal bias weight; targeted objectives and sign retries are not counted
+%                  * .sparseBasis - `'on'`, `'off'` (`param.sparseBasis = false`), `'cutShort'` (`param.maxTime` ended the construction or the exchange pass; the basis returned is still verified) or `'notAttempted'` (the call returned before the search)
+%                  * .basisNonzeros - `nnz(Zpos)`, the weight of the returned basis
+%                  * .maxRowSupport - the largest number of non-zeros in one ray of `Zpos` (0 if empty)
+%                  * .nAnchoredObjectives - anchored LPs solved, in the construction and the exchange pass
+%                  * .nExchanges - rays replaced by a sparser one in the exchange pass
 %
 %                Candidates the search judged are counted by `.raysRejectedForAccuracy` and `.raysRejectedForDependence` exactly as before; supplied candidates are never counted there. If kept candidates outnumber the estimated nullity, every one is still returned, `.outcome` is `'complete'`, and the warning `greedyExtremeRayBasis:keptExceedsNullity` is raised.
 %
@@ -364,6 +384,40 @@ if isfield(param, 'testHook') && isstruct(param.testHook) && isfield(param.testH
     biasSchedule = param.testHook.biasSchedule;
 end
 
+% Sparsest basis aim (feature 20261114-235801-sparse-left-nullspace-basis). On by default;
+% false reproduces the objectives, the random stream and the results of the function before
+% that feature exactly.
+if ~isfield(param, 'sparseBasis') || isempty(param.sparseBasis)
+    param.sparseBasis = true;
+end
+if ~(isscalar(param.sparseBasis) && (islogical(param.sparseBasis) || ...
+        (isnumeric(param.sparseBasis) && any(param.sparseBasis == [0 1]))))
+    error('greedyExtremeRayBasis:invalidParam', ...
+        'param.sparseBasis must be a logical scalar (true or false).');
+end
+param.sparseBasis = logical(param.sparseBasis);
+if ~isfield(param, 'sparseExchangeAttempts') || isempty(param.sparseExchangeAttempts)
+    param.sparseExchangeAttempts = 10;
+end
+if ~(isscalar(param.sparseExchangeAttempts) && isnumeric(param.sparseExchangeAttempts) && ...
+        isreal(param.sparseExchangeAttempts) && isfinite(param.sparseExchangeAttempts) && ...
+        param.sparseExchangeAttempts >= 0 && param.sparseExchangeAttempts == round(param.sparseExchangeAttempts))
+    error('greedyExtremeRayBasis:invalidParam', ...
+        'param.sparseExchangeAttempts must be a non-negative integer.');
+end
+% TEST ONLY: the candidate pool size and the exchange threshold, used to choose their defaults
+% (feature 20261114-235801, task T010). Absent, the defaults apply.
+sparsePoolSizeHook = [];
+sparseThresholdHook = [];
+if isfield(param, 'testHook') && isstruct(param.testHook)
+    if isfield(param.testHook, 'sparsePoolSize') && ~isempty(param.testHook.sparsePoolSize)
+        sparsePoolSizeHook = param.testHook.sparsePoolSize;
+    end
+    if isfield(param.testHook, 'sparseExchangeThreshold') && ~isempty(param.testHook.sparseExchangeThreshold)
+        sparseThresholdHook = param.testHook.sparseExchangeThreshold;
+    end
+end
+
 % Partition of the supplied basis into kept, dependent and rejected vectors. It is
 % reported on every return path, including those that return before the supplied
 % vectors can be judged, where the count supplied is recorded and nothing is kept.
@@ -416,6 +470,7 @@ if ~isfield(model,'SConsistentRxnBool')
         'No basis returned.']);
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
     status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
+    status = addSparseBasisStatus(status, 'notAttempted', [], 0, 0);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     warning('greedyExtremeRayBasis:missingField', '%s %s', status.message, status.howToObtain);
     return;
@@ -440,6 +495,7 @@ if ~any(model.SConsistentRxnBool) %check if positive vector in left nullspace
         'positive vector in the left nullspace to find.']);
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
     status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
+    status = addSparseBasisStatus(status, 'notAttempted', [], 0, 0);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     return;
 end
@@ -527,6 +583,7 @@ if strcmp(regime, 'badlyScaled')
         sigmaMinPlus, regimeBoundary);
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
     status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
+    status = addSparseBasisStatus(status, 'notAttempted', [], 0, 0);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     warning('greedyExtremeRayBasis:badlyScaled', '%s', status.message);
     return
@@ -645,6 +702,46 @@ if ~isempty(param.checkpointFile)
     checkpointCleanup = onCleanup(@() finalCheckpoint(param.checkpointFile, checkpointState, checkpointMeta));
 end
 
+% SPARSEST BASIS STATE (feature 20261114-235801-sparse-left-nullspace-basis, research R2).
+% With the aim on, each candidate is an ANCHORED ray: the LP minimises the number-weighted
+% support, sum(w), over {w >= 0, S'*w = 0, g'*w = 1}, with g orthogonal to every held ray, so
+% any feasible w is independent of them, and every optimal vertex lies on an extreme ray.
+%   phase A: g = e_i for a metabolite i that no held ray covers;
+%   phase B: once every reachable metabolite is covered, g = a random vector projected off the
+%            span of the held rays, then -g.
+% Candidates are pooled and accepted sparsest first, the matroid greedy rule for a
+% minimum-weight basis. Metabolites that no non-negative vector reaches are found once, by
+% the maximal-support LP of the shortfall classification, and never anchored.
+sparseOn = param.sparseBasis;
+nAnchoredObjectives = 0;
+nExchanges = 0;
+sparseCutShort = false;
+if sparseOn
+    % the only extra draw from the random stream in phase A
+    anchorOrder = randperm(nVar);
+    try
+        [reachableBool, reachableKnown] = maximalNonNegativeSupport(model.S);
+    catch ME
+        warning('greedyExtremeRayBasis:reachabilityFailed', ...
+            ['Could not compute the reachable metabolites (%s at %s:%d); every metabolite ' ...
+            'is a candidate anchor.'], ME.message, ME.stack(1).file, ME.stack(1).line);
+        reachableKnown = false;
+    end
+    if ~reachableKnown
+        % unknown: every metabolite is a candidate anchor, and an infeasible one is excluded
+        reachableBool = true(nVar, 1);
+    end
+    anchorExcluded = ~reachableBool';
+    coveredBool = keptSupport(keptBasis, nVar);
+    poolSize = sparsePoolSize(sparsePoolSizeHook);
+    poolW = sparse(nVar, 0);
+    poolAnchor = zeros(1, 0);
+    poolSupport = zeros(1, 0);
+    phaseBBlocked = false;
+    anchoredFallback = false;
+    SopT = model.S';
+end
+
 while nBases < (nVar-rankS)
     if ~isempty(param.checkpointFile) && checkpointState('dirty') && ...
             toc(tCheckpoint) >= param.checkpointInterval
@@ -684,65 +781,151 @@ while nBases < (nVar-rankS)
         nfail = 0;
         nonZeroColumnsBool = keptSupport(keptBasis, nVar);
         biasC = heldCoordinates(keptBasis, biasQ);
+        if sparseOn
+            % the pool and the coverage are rebuilt from the kept vectors; excluded anchors stay
+            coveredBool = keptSupport(keptBasis, nVar);
+            poolW = sparse(nVar, 0);
+            poolAnchor = zeros(1, 0);
+            poolSupport = zeros(1, 0);
+            phaseBBlocked = false;
+            anchoredFallback = false;
+        end
         t2 = tic;
         continue
     end
-    if nBases<2
-        obj = rand(nVar,1);
-    else
-        obj = rand(nVar,1);
-        if nfail < nfailMax
-            %zero out metabolites that already have support in left nullspace
-            obj(nonZeroColumnsBool)=0;
+    % ANCHORED CANDIDATE (sparsest basis aim). An accuracy rejection of an anchored candidate,
+    % or phase B infeasible in both signs, hands this attempt to the random or targeted
+    % objectives below, so the stall remedies and restarts stay reachable.
+    anchoredX = [];
+    anchoredSol = [];
+    anchoredAnchor = 0;
+    if sparseOn && ~anchoredFallback && ~forceTargeted
+        % phase A: top the pool up from uncovered, reachable anchors, in the order drawn once
+        freeAnchor = anchorOrder(~coveredBool(anchorOrder) & ~anchorExcluded(anchorOrder));
+        freeAnchor = freeAnchor(~ismember(freeAnchor, poolAnchor));
+        iFree = 1;
+        while numel(poolAnchor) < poolSize && iFree <= numel(freeAnchor) && toc(t1) <= param.maxTime
+            anchor = freeAnchor(iFree);
+            iFree = iFree + 1;
+            nLPSolves = nLPSolves + 1;
+            nAnchoredObjectives = nAnchoredObjectives + 1;
+            [w, ~, rowsA] = anchoredCandidate(model, SopT, sparse(anchor, 1, 1, nVar, 1), ...
+                ones(nVar, 1), param, Zpos, nBases, acceptanceTarget, nTry, nonZeroColumnsBool);
+            if ~isempty(param.compareSolvers)
+                pairedRecord = [pairedRecord; rowsA]; %#ok<AGROW>
+            end
+            if isempty(w)
+                % no non-negative conservation vector contains this metabolite
+                anchorExcluded(anchor) = true;
+                continue
+            end
+            poolW = [poolW, sparse(w)]; %#ok<AGROW>
+            poolAnchor = [poolAnchor, anchor]; %#ok<AGROW>
+            poolSupport = [poolSupport, nnz(w)]; %#ok<AGROW>
+        end
+        if isempty(poolAnchor) && ~phaseBBlocked && toc(t1) <= param.maxTime
+            % phase B: every reachable metabolite is covered and rays are still missing
+            g = phaseBAnchor(Zpos(1:nBases, :), nVar);
+            for anchorSign = [1, -1]
+                nLPSolves = nLPSolves + 1;
+                nAnchoredObjectives = nAnchoredObjectives + 1;
+                [w, solB, rowsB] = anchoredCandidate(model, SopT, anchorSign*g, ones(nVar, 1), ...
+                    param, Zpos, nBases, acceptanceTarget, nTry, nonZeroColumnsBool);
+                if ~isempty(param.compareSolvers)
+                    pairedRecord = [pairedRecord; rowsB]; %#ok<AGROW>
+                end
+                if ~isempty(w)
+                    anchoredX = w;
+                    anchoredSol = solB;
+                    break
+                end
+            end
+            if isempty(anchoredX)
+                % the held rays span every direction a non-negative vector reaches; phase B
+                % stays off until the held set changes
+                phaseBBlocked = true;
+                if param.printLevel > 2
+                    fprintf('%s\n', 'Phase B anchored LP infeasible in both signs.');
+                end
+            end
+        elseif ~isempty(poolAnchor)
+            % the sparsest pooled candidate; the rank test below drops it if its anchor was
+            % covered meanwhile and it became dependent
+            [~, best] = min(poolSupport);
+            anchoredX = full(poolW(:, best));
+            anchoredAnchor = poolAnchor(best);
+            anchoredSol = struct('origStat', 'OPTIMAL', 'stat', 1);
+            keepPooled = true(1, numel(poolAnchor));
+            keepPooled(best) = false;
+            poolW = poolW(:, keepPooled);
+            poolAnchor = poolAnchor(keepPooled);
+            poolSupport = poolSupport(keepPooled);
+        end
+    end
+    anchoredFallback = false;
+    if isempty(anchoredX)
+        if nBases<2
+            obj = rand(nVar,1);
         else
-            if param.printLevel>1
-                fprintf('%s\n',[int2str(nBases) ' of ' int2str(nVar-rankS) ' linearly independent kernel rays, at time ' num2str(round(toc)) ', not zeroing out, with ' num2str(nfail+1) ' attempt(s).']);
-                %disp('not zeroing out metabolites that already have support in left nullspace');
+            obj = rand(nVar,1);
+            if nfail < nfailMax
+                %zero out metabolites that already have support in left nullspace
+                obj(nonZeroColumnsBool)=0;
+            else
+                if param.printLevel>1
+                    fprintf('%s\n',[int2str(nBases) ' of ' int2str(nVar-rankS) ' linearly independent kernel rays, at time ' num2str(round(toc)) ', not zeroing out, with ' num2str(nfail+1) ' attempt(s).']);
+                    %disp('not zeroing out metabolites that already have support in left nullspace');
+                end
             end
         end
-    end
-    % ORTHOGONAL BIAS (feature 20261114-195926-greedy-orthogonal-directions). Late in the
-    % search a uniform draw points almost entirely into the span of the rays held, so its
-    % vertex is usually dependent: on Recon3D the last 26 of 251 rays cost a median of 81
-    % LP solves, 55 of them dependent draws. A random direction drawn from the unspanned part
-    % of the nullspace is mixed in, with a weight that grows with the fraction of rays found.
-    % With the bias off, or no ray held, the draw above is used unchanged and nothing more is
-    % drawn from the random stream.
-    biasedDraw = false;
-    biasWeight = 0;
-    if strcmp(biasVerdict, 'on') && nBases > 0
-        biasWeight = orthogonalBiasWeight(nBases/(nVar - rankS), biasSchedule);
-        if biasWeight > 0
-            [obj, biasedDraw] = biasedObjective(obj, biasQ, biasC, biasWeight, nVar);
+        % ORTHOGONAL BIAS (feature 20261114-195926-greedy-orthogonal-directions). Late in the
+        % search a uniform draw points almost entirely into the span of the rays held, so its
+        % vertex is usually dependent: on Recon3D the last 26 of 251 rays cost a median of 81
+        % LP solves, 55 of them dependent draws. A random direction drawn from the unspanned part
+        % of the nullspace is mixed in, with a weight that grows with the fraction of rays found.
+        % With the bias off, or no ray held, the draw above is used unchanged and nothing more is
+        % drawn from the random stream.
+        biasedDraw = false;
+        biasWeight = 0;
+        if strcmp(biasVerdict, 'on') && nBases > 0
+            biasWeight = orthogonalBiasWeight(nBases/(nVar - rankS), biasSchedule);
+            if biasWeight > 0
+                [obj, biasedDraw] = biasedObjective(obj, biasQ, biasC, biasWeight, nVar);
+            end
         end
-    end
-    % TARGETED OBJECTIVE.
-    %
-    % When the random draw stops producing new independent rays, the shortfall is NOT
-    % the solver's doing. Measured: for a random objective this LP has a UNIQUE optimum
-    % (maximising any other direction subject to staying optimal returns the identical
-    % point), so no solver setting can change which vertex comes back -- Seed, Method,
-    % NumericFocus, Presolve and Crossover were each verified to reach gurobi and each
-    % returned the same ray. What decides coverage is the objective.
-    %
-    % Measured at a basis stalled on 98 of 105 rays with 7 directions unspanned: a fresh
-    % random objective produced a new independent accurate ray in 0 of 40 trials, while
-    % an objective aimed at the unspanned part of the left nullspace produced one in
-    % 40 of 40. So on a stall, aim.
-    targetDirection = [];
-    if (nfail >= nfailMax || forceTargeted) && nBases > 0 && nBases < (nVar - rankS)
-        [targetedObj, targetDirection] = targetedObjective(Z, Zpos, nBases, nVar, ...
-            targetedSignFirst, canonicalDirection);
-        if ~isempty(targetedObj)
-            obj = targetedObj;
-            nTargetedObjectives = nTargetedObjectives + 1;
-        else
-            targetDirection = [];
+        % TARGETED OBJECTIVE.
+        %
+        % When the random draw stops producing new independent rays, the shortfall is NOT
+        % the solver's doing. Measured: for a random objective this LP has a UNIQUE optimum
+        % (maximising any other direction subject to staying optimal returns the identical
+        % point), so no solver setting can change which vertex comes back -- Seed, Method,
+        % NumericFocus, Presolve and Crossover were each verified to reach gurobi and each
+        % returned the same ray. What decides coverage is the objective.
+        %
+        % Measured at a basis stalled on 98 of 105 rays with 7 directions unspanned: a fresh
+        % random objective produced a new independent accurate ray in 0 of 40 trials, while
+        % an objective aimed at the unspanned part of the left nullspace produced one in
+        % 40 of 40. So on a stall, aim.
+        targetDirection = [];
+        if (nfail >= nfailMax || forceTargeted) && nBases > 0 && nBases < (nVar - rankS)
+            [targetedObj, targetDirection] = targetedObjective(Z, Zpos, nBases, nVar, ...
+                targetedSignFirst, canonicalDirection);
+            if ~isempty(targetedObj)
+                obj = targetedObj;
+                nTargetedObjectives = nTargetedObjectives + 1;
+            else
+                targetDirection = [];
+            end
         end
-    end
-    if biasedDraw && isempty(targetDirection)
-        % the biased objective, not a targeted one, goes to the LP
-        nBiasedObjectives = nBiasedObjectives + 1;
+        if biasedDraw && isempty(targetDirection)
+            % the biased objective, not a targeted one, goes to the LP
+            nBiasedObjectives = nBiasedObjectives + 1;
+        end
+    else
+        % an anchored candidate is judged below; no objective is drawn
+        biasedDraw = false;
+        biasWeight = 0;
+        targetDirection = [];
     end
 
     % SIGN RETRY. Maximising g'*w with g orthogonal to the rays held returns, whenever the
@@ -759,13 +942,21 @@ while nBases < (nVar-rankS)
     candidateRejected = false;
     while true
         positive = 1;
-        nLPSolves = nLPSolves + 1;
-        % Judge, and return, the ray the solver computed, not findExtremePool's first
-        % output, which zeroes every entry below 10*feasTol (see solveCandidate).
-        [x, sol, pairedRows] = solveCandidate(model, obj, param, positive, Zpos, nBases, ...
-            acceptanceTarget, nTry, nonZeroColumnsBool, nVar);
-        if ~isempty(param.compareSolvers)
-            pairedRecord = [pairedRecord; pairedRows]; %#ok<AGROW>
+        anchoredUsed = ~isempty(anchoredX);
+        if anchoredUsed
+            % the anchored candidate, already solved (and counted) above
+            x = anchoredX;
+            sol = anchoredSol;
+            anchoredX = [];
+        else
+            nLPSolves = nLPSolves + 1;
+            % Judge, and return, the ray the solver computed, not findExtremePool's first
+            % output, which zeroes every entry below 10*feasTol (see solveCandidate).
+            [x, sol, pairedRows] = solveCandidate(model, obj, param, positive, Zpos, nBases, ...
+                acceptanceTarget, nTry, nonZeroColumnsBool, nVar);
+            if ~isempty(param.compareSolvers)
+                pairedRecord = [pairedRecord; pairedRows]; %#ok<AGROW>
+            end
         end
 
         if contains(sol.origStat,'WARNING')
@@ -801,6 +992,14 @@ while nBases < (nVar-rankS)
             % targeted objective: on Recon3D, 884 rejections and 0 targeted objectives.
             [nfail, nStallEscalations] = countFailure(nfail, nfailMax, nStallEscalations);
             candidateRejected = true;
+            if anchoredUsed
+                % the next attempt uses the random or targeted objectives, and this anchor is
+                % not tried again
+                anchoredFallback = true;
+                if anchoredAnchor > 0
+                    anchorExcluded(anchoredAnchor) = true;
+                end
+            end
             break
         end
 
@@ -821,6 +1020,10 @@ while nBases < (nVar-rankS)
             t2 = tic;
             nBases=nBases+1;
             biasC = appendHeldCoordinates(biasC, Zpos(nBases, :), biasQ);
+            if sparseOn
+                coveredBool = coveredBool | full(Zpos(nBases, :) ~= 0);
+                phaseBBlocked = false;
+            end
             if param.printLevel > 1 && strcmp(biasVerdict, 'on')
                 objectiveKind = 'uniform';
                 if ~isempty(targetDirection)
@@ -850,6 +1053,17 @@ while nBases < (nVar-rankS)
         end
 
         nRejectedForDependence = nRejectedForDependence + 1;
+        if anchoredUsed
+            % A pooled candidate whose anchor was covered meanwhile can be dependent; that is
+            % the pool working, not a stall, so it is not counted as a failure. A phase B
+            % candidate is independent by construction, so a dependent one means the held
+            % span was not resolved numerically: phase B stays off until the held set changes.
+            if anchoredAnchor == 0
+                phaseBBlocked = true;
+                [nfail, nStallEscalations] = countFailure(nfail, nfailMax, nStallEscalations);
+            end
+            break
+        end
         if ~isempty(targetDirection) && ~signRetried
             retryObj = objectiveFromDirection(-targetDirection, nVar);
             if ~isempty(retryObj)
@@ -892,6 +1106,30 @@ end
 % guards do. Trim to the rays actually accepted, so the shape of the returned basis
 % cannot overstate what was found.
 Zpos = Zpos(1:nBases, :);
+
+% EXCHANGE PASS (sparsest basis aim, research R3). For a matroid, a basis is minimum-weight
+% if and only if no single exchange makes it lighter. The pass tests the exchanges most likely
+% to pay off: the largest rays the search added, against anchored candidates that avoid their
+% support. A replacement must be sparser, meet the acceptance target and keep the basis at
+% full rank, so a complete basis stays complete. Kept supplied vectors are never exchanged.
+% The pass stops at param.maxTime; the basis it holds then is still verified below.
+if sparseOn && nBases > nKept && param.sparseExchangeAttempts > 0 && ~timedOut
+    [Zpos, nExchanges, nExchangeLPs, exchangeCut] = sparseExchange(model, SopT, Zpos, nKept, ...
+        param, acceptanceTarget, sparseThresholdHook, t1, max(10, ceil((nVar - rankS)/20)));
+    nLPSolves = nLPSolves + nExchangeLPs;
+    nAnchoredObjectives = nAnchoredObjectives + nExchangeLPs;
+    sparseCutShort = exchangeCut;
+    if nExchanges > 0 && ~isempty(param.checkpointFile) && nBases >= size(checkpointState('Zpos'), 1)
+        checkpointState('Zpos') = Zpos;
+        checkpointState('dirty') = true;
+    end
+end
+% maxTime ended the construction before the pass could run
+sparseCutShort = sparseOn && (sparseCutShort || timedOut);
+if sparseOn && param.printLevel > 1
+    fprintf('%s\n', sprintf(['Sparse basis: %d non-zeros, largest ray %d, %d anchored LPs, ' ...
+        '%d exchanges.'], nnz(Zpos), full(max([0; sum(Zpos ~= 0, 2)])), nAnchoredObjectives, nExchanges));
+end
 
 if param.printLevel>0
     if initialBasisPartition.supplied > 0
@@ -1095,6 +1333,14 @@ status.attainableDimension = attainableDimension;
 status.attainableDimensionAssessed = attainableDimensionAssessed;
 status = addInitialBasisStatus(status, initialBasisPartition, nBases, nSignRetries, nLPSolves);
 status = addOrthogonalBiasStatus(status, param.orthogonalBias, biasVerdict, nBiasedObjectives);
+if ~sparseOn
+    sparseVerdict = 'off';
+elseif sparseCutShort
+    sparseVerdict = 'cutShort';
+else
+    sparseVerdict = 'on';
+end
+status = addSparseBasisStatus(status, sparseVerdict, Zpos, nAnchoredObjectives, nExchanges);
 status.elapsedTime = toc(t1);
 status.checkpointFile = param.checkpointFile;
 if ~isempty(param.checkpointFile)
@@ -1174,10 +1420,13 @@ end
 
 
 function [x, sol, rows] = compareSolversAtState(model, obj, param, positive, ...
-    Zpos, nBases, acceptanceTarget, pointIndex, nonZeroColumnsBool)
+    Zpos, nBases, acceptanceTarget, pointIndex, nonZeroColumnsBool, anchoredLP)
 % Solves the SAME LP with each solver in param.compareSolvers and records one row per
 % solver, then returns the ray from the nominated solver so the search advances exactly
 % as it would have without instrumentation.
+%
+% With `anchoredLP` supplied (the sparsest basis aim), that LP is solved by every solver
+% instead of findExtremePool's, and `obj` is its cost vector, so the pairing is unchanged.
 %
 % The nominated solver is whichever was active on entry. Its result is REUSED from this
 % loop rather than re-solved, so enabling the comparison does not double its work or
@@ -1208,8 +1457,13 @@ for iS = 1:numel(solvers)
         continue
     end
     tSolve = tic;
-    [~, soli] = findExtremePool(model, obj, param.printLevel-2, positive, 0, ...
-        param.solverSettings);
+    if exist('anchoredLP', 'var') && ~isempty(anchoredLP)
+        anchoredArgs = solverArguments(param);
+        soli = solveCobraLP(anchoredLP, anchoredArgs{:});
+    else
+        [~, soli] = findExtremePool(model, obj, param.printLevel-2, positive, 0, ...
+            param.solverSettings);
+    end
     elapsed = toc(tSolve);
     % the same untruncated ray the ordinary path judges, so that the instrumentation
     % stays inert: switching it on must not change how a ray is judged
@@ -1474,7 +1728,7 @@ status.nLPSolves = nLPSolves;
 end
 
 
-function [attainable, known] = attainableNullspaceDimension(S, nVar)
+function [attainable, known] = attainableNullspaceDimension(S, ~)
 % Dimension of the subspace of ker(S') that is reachable with NON-NEGATIVE weights,
 % i.e. dim span(ker(S') n R^m_+).
 %
@@ -1502,19 +1756,8 @@ function [attainable, known] = attainableNullspaceDimension(S, nVar)
 
 attainable = NaN;
 known = false;
-[nMet, nRxn] = size(S);
-
-% variables [x; z]
-LPproblem.A = [sparse(S'), sparse(nRxn, nMet);
-               -speye(nMet), speye(nMet)];
-LPproblem.b = zeros(nRxn + nMet, 1);
-LPproblem.csense = [repmat('E', nRxn, 1); repmat('L', nMet, 1)];
-LPproblem.lb = zeros(2*nMet, 1);
-LPproblem.ub = [inf(nMet, 1); ones(nMet, 1)];
-LPproblem.c = [zeros(nMet, 1); ones(nMet, 1)];
-LPproblem.osense = -1;                      % maximise the number of reachable coordinates
 try
-    sol = solveCobraLP(LPproblem, 'printLevel', 0);
+    [supportBool, solved] = maximalNonNegativeSupport(S);
 catch ME
     % Do not swallow this: an unsolved LP is why the shortfall is reported unclassified
     % rather than as sampling or structural.
@@ -1524,13 +1767,9 @@ catch ME
         ME.message, ME.stack(1).file, ME.stack(1).line);
     return
 end
-
-if sol.stat ~= 1 || isempty(sol.full) || numel(sol.full) ~= 2*nVar
+if ~solved
     return
 end
-
-% z is 0/1 at the optimum, so the midpoint separates reachable from unreachable robustly
-supportBool = sol.full(nMet+1:end) > 0.5;
 if ~any(supportBool)
     attainable = 0;                         % only the zero vector is non-negative here
     known = true;
@@ -1645,4 +1884,184 @@ if ~biasOn
 end
 status.orthogonalBias = verdict;
 status.nBiasedObjectives = nBiasedObjectives;
+end
+
+
+function [supportBool, solved] = maximalNonNegativeSupport(S)
+% The metabolites that SOME non-negative vector of ker(S') carries, from one LP:
+%
+%     maximise sum(z)  subject to  S'x = 0,  0 <= z <= x,  z <= 1,  x >= 0 (unbounded).
+%
+% See attainableNullspaceDimension for why this, and not maximising sum(x), attains the
+% maximal support. `solved` is false if the LP returned no usable solution; errors propagate.
+[nMet, nRxn] = size(S);
+supportBool = false(nMet, 1);
+solved = false;
+% variables [x; z]
+LPproblem.A = [sparse(S'), sparse(nRxn, nMet);
+               -speye(nMet), speye(nMet)];
+LPproblem.b = zeros(nRxn + nMet, 1);
+LPproblem.csense = [repmat('E', nRxn, 1); repmat('L', nMet, 1)];
+LPproblem.lb = zeros(2*nMet, 1);
+LPproblem.ub = [inf(nMet, 1); ones(nMet, 1)];
+LPproblem.c = [zeros(nMet, 1); ones(nMet, 1)];
+LPproblem.osense = -1;                      % maximise the number of reachable coordinates
+sol = solveCobraLP(LPproblem, 'printLevel', 0);
+if sol.stat ~= 1 || isempty(sol.full) || numel(sol.full) ~= 2*nMet
+    return
+end
+% z is 0/1 at the optimum, so the midpoint separates reachable from unreachable robustly
+supportBool = sol.full(nMet+1:end) > 0.5;
+solved = true;
+end
+
+
+function args = solverArguments(param)
+% Name-value arguments for solveCobraLP: the print level findExtremePool uses, then any
+% caller settings, so an anchored LP is solved under the same settings as the random ones.
+names = fieldnames(param.solverSettings);
+args = cell(1, 2 + 2*numel(names));
+args{1} = 'printLevel';
+args{2} = param.printLevel - 2;
+for iName = 1:numel(names)
+    args{2*iName + 1} = names{iName};
+    args{2*iName + 2} = param.solverSettings.(names{iName});
+end
+end
+
+
+function [x, sol, rows] = anchoredCandidate(model, SopT, g, cost, param, Zpos, nBases, ...
+    acceptanceTarget, pointIndex, nonZeroColumnsBool)
+% One anchored candidate (sparsest basis aim, research R2 and R5):
+%
+%     minimise cost'*w  subject to  S'*w = 0,  g'*w = 1,  w >= 0,
+%
+% where S is the operative matrix and SopT = S'. The objective is bounded below by zero, so
+% the LP is either infeasible or has an optimal vertex, which lies on an extreme ray. Returns
+% the untruncated ray, as solveCandidate does, or empty if the solve is not optimal. With
+% param.compareSolvers set, the identical LP goes to every solver of the comparison.
+nVar = size(SopT, 2);
+nRxn = size(SopT, 1);
+LP.A = [SopT; sparse(g(:)')];
+LP.b = [zeros(nRxn, 1); 1];
+LP.c = cost;
+LP.lb = zeros(nVar, 1);
+LP.ub = inf(nVar, 1);
+LP.csense = repmat('E', nRxn + 1, 1);
+LP.osense = 1;
+rows = struct([]);
+if isempty(param.compareSolvers)
+    args = solverArguments(param);
+    sol = solveCobraLP(LP, args{:});
+    x = untruncatedRay(sol, nVar);
+else
+    [x, sol, rows] = compareSolversAtState(model, cost, param, 1, Zpos, nBases, ...
+        acceptanceTarget, pointIndex, nonZeroColumnsBool, LP);
+end
+if sol.stat ~= 1
+    x = [];
+end
+if param.printLevel > 2
+    fprintf('%s\n', ['Anchored LP: ' sol.origStat]);
+end
+end
+
+
+function g = phaseBAnchor(held, nVar)
+% A random direction orthogonal to the span of the held rays (rows of `held`), from a sparse
+% least-squares projection. A feasible anchored ray w has g'*w = 1 while every held ray h has
+% g'*h = 0, so w is independent of them.
+g = randn(nVar, 1);
+if ~isempty(held)
+    H = held';
+    g = g - H*(H\g);
+end
+g = sparse(g);
+end
+
+
+function poolSize = sparsePoolSize(hook)
+% Candidates held in the pool of anchored rays. One, chosen in task T010 (measurements/
+% sparse-defaults.md): on Recon3D, pools of 10 to 25 gave heavier bases than the aim off on
+% most seeds, because larger candidates left in the pool are accepted once their anchors are
+% covered; a pool of 20 is exact on ecoli_core only.
+if ~isempty(hook)
+    poolSize = max(1, round(hook));
+    return
+end
+poolSize = 1;
+end
+
+
+function [Zpos, nExchanges, nLPs, cutShort] = sparseExchange(model, SopT, Zpos, nKept, param, ...
+    acceptanceTarget, thresholdHook, t1, maxVisits)
+% Exchange pass (research R3). Rays added by the search with more non-zeros than the
+% threshold, the median support plus one, are visited largest first, at most `maxVisits` of
+% them (max(10, nullity/20), task T010: on Recon3D the weight cut comes from the dozen largest
+% rays, and visiting every ray above the median took 2.9x the time of the aim off). For each ray h, param.sparseExchangeAttempts anchored
+% LPs are solved at a random metabolite u of its support, with cost 1 off supp(h) and u, and
+% 10 on the rest of supp(h). A candidate replaces h if it is sparser, meets the acceptance
+% target, and the basis with h replaced keeps full rank.
+nVar = size(Zpos, 2);
+nBases = size(Zpos, 1);
+nExchanges = 0;
+nLPs = 0;
+cutShort = false;
+rowSupport = full(sum(Zpos ~= 0, 2));
+added = (nKept + 1:nBases)';
+if isempty(thresholdHook)
+    threshold = median(rowSupport(added)) + 1;
+else
+    threshold = thresholdHook;
+end
+[~, order] = sort(rowSupport(added), 'descend');
+visit = added(order);
+visit = visit(rowSupport(visit) > threshold);
+visit = visit(1:min(numel(visit), maxVisits));
+for h = reshape(visit, 1, [])
+    support = find(Zpos(h, :));
+    for attempt = 1:param.sparseExchangeAttempts
+        if toc(t1) > param.maxTime
+            cutShort = true;
+            return
+        end
+        u = support(randi(numel(support)));
+        cost = ones(nVar, 1);
+        cost(support) = 10;
+        cost(u) = 1;
+        nLPs = nLPs + 1;
+        x = anchoredCandidate(model, SopT, sparse(u, 1, 1, nVar, 1), cost, ...
+            setfield(param, 'compareSolvers', cell(1, 0)), Zpos, nBases, acceptanceTarget, 0, []); %#ok<SFLD>
+        if isempty(x) || nnz(x) >= nnz(Zpos(h, :)) || norm(SopT*x, inf) > acceptanceTarget
+            continue
+        end
+        trial = Zpos;
+        trial(h, :) = x';
+        nonZeroColumns = full(any(trial ~= 0, 1));
+        if getRankLUSOL(trial(:, nonZeroColumns)) == nBases
+            if param.printLevel > 1
+                fprintf('%s\n', sprintf('Exchange: ray %d, %d -> %d non-zeros.', h, ...
+                    nnz(Zpos(h, :)), nnz(x)));
+            end
+            Zpos = trial;
+            support = find(x');
+            nExchanges = nExchanges + 1;
+        end
+    end
+end
+end
+
+
+function status = addSparseBasisStatus(status, verdict, Zpos, nAnchoredObjectives, nExchanges)
+% Adds the sparsest basis fields (feature 20261114-235801) on every return path. `Zpos` is
+% the returned basis in the operative orientation, one ray per row; empty on early returns.
+status.sparseBasis = verdict;
+status.basisNonzeros = nnz(Zpos);
+if isempty(Zpos)
+    status.maxRowSupport = 0;
+else
+    status.maxRowSupport = full(max(sum(Zpos ~= 0, 2)));
+end
+status.nAnchoredObjectives = nAnchoredObjectives;
+status.nExchanges = nExchanges;
 end
