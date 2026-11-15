@@ -13,6 +13,7 @@ additive, except the documented change of default of `param.sparseBasis`.
 | `param.milpTimeLimit` | positive scalar, seconds | `300` | Time limit of each MILP in `'milp'` |
 | `param.sparseBasis` | logical scalar | **`false`** (was `true`) | The anchored construction of feature 20261114-235801; opt-in, applied by the existing search to directions still missing |
 | `param.testHook.lusolUnavailable` | logical | absent | TEST ONLY: behave as if LUSOL were unavailable |
+| `param.testHook.noPoolGreedy` | logical | absent | TEST ONLY: skip the final pool greedy of `'pooled'`, to give the MILP exchange something to improve |
 
 Invalid values raise `greedyExtremeRayBasis:invalidParam`.
 
@@ -34,7 +35,7 @@ When LUSOL is unavailable:
 | `status.raysPooled` | integer | rays supplied by the pooled completion and kept |
 | `status.nPooledLPs` | integer | λ-space LPs solved (also counted in `nLPSolves`) |
 | `status.nMilpSolves`, `.nMilpExchanges` | integers | MILPs solved and rays replaced (0 unless `'milp'`) |
-| `status.globalMinimumCertified` | logical | true only in `'milp'` when a full pass of optimal MILPs found no improving exchange. Exact up to replacements whose coordinate along a ray is below 1e-3 per unit mass |
+| `status.globalMinimumCertified` | logical | true only in `'milp'` when a full pass of optimal MILPs found no improving exchange. Exact up to replacements whose coordinate along a ray is below 1e-3 per unit mass. Every MILP replacement is verified exactly on its support before use |
 
 Existing fields keep their meaning: `basisNonzeros`, `maxRowSupport`, `raysFound`, `nLPSolves` (which includes the
 λ-space LPs), `initialBasis*` (which still describe only the caller's vectors), and `sparseBasis`.

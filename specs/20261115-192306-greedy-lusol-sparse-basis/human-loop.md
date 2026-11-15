@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 2 (implementation preparation) in progress
+- Status: Bundle 2 complete, awaiting Gate 2
 - Active feature directory: specs/20261115-192306-greedy-lusol-sparse-basis
 - Last completed bundle: 1 (requirements), awaiting Gate 1
 - Source code modified by this workflow: no
@@ -12,8 +12,8 @@
 - clarify:        invoked (1 question: time bound -> SC-001); FR-010, FR-011 resolved during specify
 - checklist:      invoked (requirements.md 16/16; numerics.md 24/26, CHK003+CHK019 deferred to plan, non-blocking)
 - plan:           invoked (Phase 0: baselines, options b-h, certificate; default g; MILP opt-in)
-- tasks:
-- analyze:
+- tasks:          invoked (24 tasks)
+- analyze:        invoked (0 critical; H1 MILP tolerance leakage confirmed and fixed)
 - implement:
 
 ## Human Decisions

@@ -99,10 +99,23 @@ Replacements with a smaller coordinate are not considered, and the contract stat
 - On the option-(b) basis (255), 3 rays are improvable (56/52/50 → 45).
 - Each MILP takes at most 0.4 s.
 
-**Recon3T fullRankFR** (`phase0Certify.m`, 16 non-seed rays, 300 s per MILP): see `research/phase0Certify.log`.
-- The largest ray (5,376) took 223 s for its two MILPs.
-- So a full certificate costs minutes to about an hour, against 3.7 s for (g). That is why it is opt-in.
-- [Result of the full pass recorded in measurements when it completes.]
+**Recon3T fullRankFR** (largest ray of the (g) basis, support 5,376):
+- **Default gurobi tolerances are unsound.** With feasibility tolerance 1e-6, the MILP reported a "replacement" of
+  support 423. That was tolerance leakage: entries just below the tolerance pass `w <= z` with `z = 0`.
+- **With feasibility and integrality tolerances 1e-9**, the sparsest replacement has support **5,353**, 23 below the
+  ray. An exact check confirms it: `null(N(S,:)')` has dimension 1 and holds a non-negative vector with the required
+  coordinate, residual 1.6e-17. Time: 106 s for one sign (the other sign is infeasible, 4 s).
+- So the exact mode does find genuine improvements on Recon3T, small ones, at about 2 min per large ray. A full pass
+  over the 16 non-seed rays takes tens of minutes, against 3.7 s for (g). That is why it is opt-in only.
+
+**Decision**: every MILP runs with `feasTol = intTol = 1e-9` and `MIPGap = 0`. A MILP replacement is accepted only
+after an **exact support check**:
+- let `S` be the MILP's support (`z > 0.5`);
+- `null(full(N(S,:)'))` must be non-empty;
+- an LP over it must give a non-negative vector with coordinate `>= δ` along ray `k`;
+- that vector, not the MILP's `w`, is the replacement, and it then passes the normal acceptance test.
+
+`globalMinimumCertified` additionally requires every MILP of the final pass at `stat == 1`.
 
 ## R5. Recon3T fixture (FR-011)
 
@@ -133,7 +146,10 @@ Risk: `nnz(Z)` fill on Harvey; mitigated by `maxTime` and the fallback.
     without crossover is not used by `solveCobraLP` defaults.
   - Feasibility tolerance 1e-6 against `Z` entries up to O(10). Rays are re-verified by acceptance.
 - **gurobi MILP**: the objective is an integer, so `MIPGap` is set to 0 for a certificate (the default 1e-4 could
-  stop one short on supports of about 5,000). `TimeLimit = param.milpTimeLimit`. `IntFeasTol` default.
+  stop one short on supports of about 5,000). `TimeLimit = param.milpTimeLimit`.
+  - **Feasibility and integrality tolerances are set to 1e-9**: the defaults (1e-6, 1e-5) let entries below the
+    tolerance escape the indicator constraint `w <= z` and produced a false support of 423 (R4).
+  - Every MILP replacement is then verified exactly on its support (R4).
 
 ## R8. LUSOL unavailable
 

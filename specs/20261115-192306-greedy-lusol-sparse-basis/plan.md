@@ -212,8 +212,12 @@ it is `lusolSeed = false`, which exists to reproduce earlier releases bit for bi
    - For each non-seed, non-supplied ray in decreasing support, solve two MILPs (one per sign):
      `min 1'z` subject to `N'w = 0`, `1'w = 1`, `0 <= w <= z`, `z` binary, and `±g_k'w >= 1e-3`, where
      `g_k = B'((BB')\e_k)` scaled to the ray's unit mass.
-   - Replace the ray when the result is strictly sparser and passes acceptance; repeat until a full pass makes no
-     replacement.
+   - Solve each MILP with `feasTol = intTol = 1e-9` and `MIPGap = 0` (R7).
+   - Verify each candidate exactly on its support `S`: `null(full(N(S,:)'))`, then an LP for a non-negative vector
+     with coordinate `>= δ`. The verified vector is the candidate, never the MILP's `w` (R4: default tolerances gave
+     a false support of 423 for a true 5,353).
+   - Replace the ray when the verified candidate is strictly sparser and passes acceptance; repeat until a full pass
+     makes no replacement.
    - `status.globalMinimumCertified` is true only when every MILP of the final pass was solved to optimality.
    - The tolerance caveat is in the contract: replacements whose coordinate is below 1e-3 per unit mass are not
      considered.

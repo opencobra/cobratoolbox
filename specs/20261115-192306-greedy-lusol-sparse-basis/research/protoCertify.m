@@ -30,7 +30,7 @@ for k = order(:)'
         MILP = struct('A', A, 'b', b, 'c', [zeros(m, 1); ones(m, 1)], 'lb', zeros(2*m, 1), ...
             'ub', ones(2*m, 1), 'csense', csense, 'osense', 1, ...
             'vartype', [repmat('C', m, 1); repmat('B', m, 1)], 'x0', []);
-        sol = solveCobraMILP(MILP, 'timeLimit', timeLimit);
+        sol = solveCobraMILP(MILP, 'timeLimit', timeLimit, 'feasTol', 1e-9, 'intTol', 1e-9);   % default tolerances fake sparsity (research R4)
         stats{end+1} = sprintf('%d', sol.stat); %#ok<AGROW>
         if sol.stat == 1 || (isfield(sol, 'full') && ~isempty(sol.full) && sol.stat ~= 0)
             w = sol.full(1:m); w(w < 1e-12 * max(w)) = 0;
