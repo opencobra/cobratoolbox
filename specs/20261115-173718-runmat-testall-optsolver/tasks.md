@@ -32,26 +32,26 @@ code, then the harness, then the requests.
   analyze I1; re-take it if the branch is rebased) with the existing
   snapshot driver. Store per-test statuses in `results/20261115-runmat-testall-optsolver/baseline/`
   (SC-004 reference).
-- [ ] T002 [P] Write `test/runtimeCompatibility/RunMat/runmat.env.template`: one documented line each for
+- [X] T002 [P] Write `test/runtimeCompatibility/RunMat/runmat.env.template`: one documented line each for
   `RUNMAT_BIN`, `OPTSOLVER_LIB_DIR`, `OPTSOLVER_INCLUDE_DIR`, `OPTSOLVER_MEX_DIR`, `GUROBI_HOME`, `GRB_LICENSE_FILE`, `MOSEK_BINDIR`, `MOSEKLM_LICENSE_FILE` and
   `COBRA_MODELS_DIR`. No values from this machine. Create the maintainer's local copy at
   `~/.config/cobratoolbox/runmat.env` from the values in research R0 and R5 (outside the repository).
-- [ ] T003 [P] Create `requests/README.md` in this feature directory: the register table (data-model), empty, with
+- [X] T003 [P] Create `requests/README.md` in this feature directory: the register table (data-model), empty, with
   the request-location rule (FR-016) and the class-to-target routing (R6).
 
 ---
 
 ## Phase 2: Foundational (opt-in hooks; blocking for US1)
 
-- [ ] T004 [US1] In `test/runTestSuite.m`, behind `COBRA_RUNMAT_RESULTS` (unset means no change):
+- [X] T004 [US1] In `test/runTestSuite.m`, behind `COBRA_RUNMAT_RESULTS` (unset means no change):
   - append one tab-separated line per finished test (test, status, seconds, reason);
   - write the starting test's name to `<file>.current`;
   - with `COBRA_RUNMAT_LIST_ONLY=1`, write the selected test names to `<file>.list` and return.
   - Map `COBRA:RequirementsNotMet` to `skipped` and other errors to `failed`, using the error identifier and
     message as the reason.
-- [ ] T005 [US1] In `test/testAll.m`, pass the hooks through and make the list-only mode return before running any
+- [X] T005 [US1] In `test/testAll.m`, pass the hooks through and make the list-only mode return before running any
   test. Nothing changes when the variables are unset.
-- [ ] T006 [US1] In MATLAB, run `testAll` with `COBRA_TESTS` set to three small tests: once with the hooks unset
+- [X] T006 [US1] In MATLAB, run `testAll` with `COBRA_TESTS` set to three small tests: once with the hooks unset
   (output identical to before), once with `COBRA_RUNMAT_RESULTS` (the lines are correct), and once list-only.
   Save the logs.
 
@@ -61,13 +61,13 @@ code, then the harness, then the requests.
 
 ## Phase 3: US1 + US3, the harness and the RunMat start-up (P1)
 
-- [ ] T007 [US3] Write `test/runtimeCompatibility/RunMat/runmatStartup.m` (R5):
+- [X] T007 [US3] Write `test/runtimeCompatibility/RunMat/runmatStartup.m` (R5):
   - add the toolbox root;
   - run `initCobraToolbox(false, 'runmat')`;
   - select `optSolver_gurobi` (LP, QP) and `optSolver_mosek` (CLP) when available, else leave the defaults;
   - print one line per problem type naming the solver, or the reason it is missing.
   - No machine paths.
-- [ ] T008 [US1] Write `test/runtimeCompatibility/RunMat/runTestAllRunMat.sh` to the harness contract:
+- [X] T008 [US1] Write `test/runtimeCompatibility/RunMat/runTestAllRunMat.sh` to the harness contract:
   - source the configuration; check every path; refuse a MATLAB `RUNMAT_BIN`;
   - identify the binary by `RUNMAT_BIN --version` printing `runmat` (analyze A1);
   - write `run.json`; get the test list (list-only mode, or the fallback glob with a note);
@@ -75,14 +75,14 @@ code, then the harness, then the requests.
   - restart after a crash or time-out with the remaining tests; record `not runnable`;
   - write `results.tsv`, `failures.tsv` (class `unclassified`) and `console/`;
   - `--out`, `--time-limit`, `--tests`, `--no-solvers`.
-- [ ] T009 [P] [US1] Write `test/runtimeCompatibility/RunMat/compareRunMatMatlab.sh` (awk): status differences and
+- [X] T009 [P] [US1] Write `test/runtimeCompatibility/RunMat/compareRunMatMatlab.sh` (awk): status differences and
   tests present in only one file. Test it on two small hand-made files with known differences.
-- [ ] T010 [US1] Run the harness on a 5-test subset (`--tests`), then twice on the full fast-mode suite
+- [X] T010 [US1] Run the harness on a 5-test subset (`--tests`), then twice on the full fast-mode suite
   (`--no-solvers`; SC-001, SC-002). Confirm that no MATLAB process is started by the harness and that every test
   has one line. Store the runs under `results/runmat-testAll/`.
 - [ ] T011 [US1] Run the comparison against T001 (FR-005) and save the report in this feature directory under
   `measurements/runmat-vs-matlab-1.md`.
-- [ ] T012 [US1] Write or extend `test/runtimeCompatibility/RunMat/README.md`: set-up, commands, output files and the
+- [X] T012 [US1] Write or extend `test/runtimeCompatibility/RunMat/README.md`: set-up, commands, output files and the
   comparison. Reference VIII-Runtime; do not restate it.
 
 **Checkpoint**: one command measures `testAll` under RunMat; the first measurement exists.
@@ -160,7 +160,7 @@ code, then the harness, then the requests.
   RunMat rebuilt against the system HDF5 (dispatched 2026-11-15). Write the prompt in both repositories'
   `requests/from-cobratoolbox/` (RunMat's without MATLAB output), copy and register it. Acceptance: the
   initialisation probe passes the path step under the new binary, and `ldd` shows `libhdf5_serial.so.103`.
-- [ ] T036 [US4] With the T035 binary, run `recheckRunMat.sh`. If D6 and D24 are reported removable, remove the
+- [X] T036 [US4] With the T035 binary, run `recheckRunMat.sh`. If D6 and D24 are reported removable, remove the
   RunMat-only root branch of `initCobraToolbox.m` (:129-135) together with its register entries and reproducers
   (VIII-Runtime), and confirm `initCobraToolbox(false,'runmat')` and MATLAB's fast-mode results are unchanged.
 - [ ] T024 [US4] Write REQ-003 in

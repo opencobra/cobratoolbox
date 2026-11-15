@@ -91,8 +91,8 @@ if ~any(strcmpi(mode, {'default', 'agent', 'runmat'}))
     error('initCobraToolbox:invalidMode', ...
         'Unrecognised mode ''%s''. Accepted values: ''default'', ''agent'', ''runmat''.', mode);
 end
-% 'runmat' follows the 'agent' flow; runmatMode is read only by the RunMat
-% workarounds listed in test/runtimeCompatibility/RunMat/debtRegister.md
+% 'runmat' follows the 'agent' flow. Any RunMat workaround keyed on runmatMode is
+% listed in test/runtimeCompatibility/RunMat/debtRegister.md (none at present).
 runmatMode = strcmpi(mode, 'runmat');
 agentMode = strcmpi(mode, 'agent') || runmatMode;
 if runmatMode && updateToolbox
@@ -115,24 +115,13 @@ end
 % not on the search path; a pathdef.m in ~ is read at startup by any session
 % launched from the home directory, breaking releases whose toolbox folder
 % layout differs from the one that saved it.
-if runmatMode
-    % RUNTIME-DEBT(RunMat:D10)
-    defaultSavePathLocation = '';  % only used when saving the path, which 'runmat' mode skips
-else
-    defaultSavePathLocation = fullfile(prefdir(), 'pathdef.m');
-end
+defaultSavePathLocation = fullfile(prefdir(), 'pathdef.m');
 
 % retrieve the current directory
 currentDir = pwd;
 
 % define the root path of The COBRA Toolbox.
-if runmatMode
-    % RUNTIME-DEBT(RunMat:D6)
-    % RUNTIME-DEBT(RunMat:D24)
-    CBTDIR = fileparts(char(mfilename('fullpath')));
-else
-    CBTDIR = fileparts(which('initCobraToolbox'));
-end
+CBTDIR = fileparts(which('initCobraToolbox'));
 
 solverRegistryReady = isstruct(SOLVERS) && ~isempty(SOLVERS) && ...
     iscell(OPT_PROB_TYPES) && ~isempty(OPT_PROB_TYPES);

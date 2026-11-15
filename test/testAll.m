@@ -17,7 +17,7 @@ global TOMLAB_PATH
 CIenv = false;
 
 % RunMat switch (COBRA_RUNMAT=1): opt-in for running under the RunMat runtime.
-% Its code paths are listed in test/runtimeCompatibility/RunMat/debtRegister.md.
+% Any RunMat workaround keyed on it is listed in test/runtimeCompatibility/RunMat/debtRegister.md.
 runmatSwitch = strcmp(getenv('COBRA_RUNMAT'), '1');
 
 % Detect CI environment
@@ -47,13 +47,8 @@ end
 % save the current folder
 origDir = pwd;
 
-if runmatSwitch
-    % RUNTIME-DEBT(RunMat:D6)
-    % RUNTIME-DEBT(RunMat:D24)
-    CBTDIR = fileparts(fileparts(char(mfilename('fullpath'))));
-    cd(CBTDIR);
 % if the location of initCobraToolbox is not yet known
-elseif isempty(which('initCobraToolbox.m'))
+if isempty(which('initCobraToolbox.m'))
     % move back to the root of the repository
     cd([fileparts(which('testAll.m')) filesep '..'])
 
@@ -201,6 +196,21 @@ try
         % files (.github/scripts/select_tests.py) it passes a runTestSuite regexp
         % in COBRA_TESTS naming only the relevant tests. Empty/unset => full suite.
         testFilter = getenv('COBRA_TESTS');
+
+        % List-only mode of the result-file hooks (see runTestSuite): write the selected test names and stop
+        % before any test runs. Off unless COBRA_RUNMAT_RESULTS and COBRA_RUNMAT_LIST_ONLY=1 are both set.
+        if ~isempty(getenv('COBRA_RUNMAT_RESULTS')) && strcmp(getenv('COBRA_RUNMAT_LIST_ONLY'), '1')
+            if isempty(testFilter)
+                runTestSuite();
+            else
+                runTestSuite(testFilter);
+            end
+            fprintf('\n > List-only mode: test names written to %s.list; no test was run.\n\n', ...
+                getenv('COBRA_RUNMAT_RESULTS'));
+            cd(origDir);
+            return
+        end
+
         if isempty(testFilter)
             % run the tests in the subfolder verifiedTests/ recursively
             [result, resultTable] = runTestSuite();
@@ -295,9 +305,7 @@ try
         % not change any test's pass/fail/skip outcome.
         PERFORMANCE_REPORT_ON = strcmp(getenv('COBRA_PERF'), '1');
         if ~PERFORMANCE_REPORT_ON && exist('PERFORMANCE_REPORT', 'var')
-            % RUNTIME-DEBT(RunMat:D5)
-            performanceReportValue = eval('PERFORMANCE_REPORT');
-            PERFORMANCE_REPORT_ON = ~isempty(performanceReportValue) && performanceReportValue;
+            PERFORMANCE_REPORT_ON = ~isempty(PERFORMANCE_REPORT) && PERFORMANCE_REPORT;
         end
         if PERFORMANCE_REPORT_ON
             try
@@ -463,11 +471,7 @@ cd(origDir)
 if contains(getenv('HOME'), 'vmhadmin') || contains(getenv('HOME'), 'jenkins') ...
         || strcmp(getenv('COBRA_CI'), '1')
     fprintf('Running test in CI environment\n');
-    % RUNTIME-DEBT(RunMat:D10)
-    % with the RunMat switch on, exit is not called; runmat run ends with the script
-    if ~runmatSwitch
-        exit()
-    end
+    exit()
 end
 
 %% Local helper function to escape XML special characters.
