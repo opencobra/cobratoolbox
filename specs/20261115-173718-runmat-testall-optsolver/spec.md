@@ -68,6 +68,23 @@ the /home/rfleming/drive/sbgCloud/code/optSolver repo."
   MATLAB interfaces to Gurobi and MOSEK. `optSolver_gurobi` and `optSolver_mosek` are for RunMat. The vendor
   interfaces in MATLAB provide the reference results the optSolver solvers are checked against.
 
+### Session 2026-11-15 (Gate 2 revision)
+
+- Revision (constitution v1.9.0, VIII-Runtime scope boundary): RunMat implements only MATLAB built-in functions.
+  `optsolver_solve` is not one, so it is not requested from RunMat. It lives in this repository under
+  `src/base/solvers/optSolver/` as a C MEX gateway built with `runmat mex`, which RunMat already supports. It
+  links optSolver through a C interface that optSolver adds as its own feature (user's choice over a bridge kept in
+  this repository). Rust cannot call a separately built Rust library except through a C interface.
+- Revision: the bridge adds no copy of the problem data of its own, keeps the backend environment alive between
+  solves, and offers a memory limit so that an over-size problem fails with a status rather than a killed process.
+- Revision: builtins RunMat lacks or implements wrongly are specified in `matlab-interface-spec` and implemented
+  in RunMat by subagents the user authorised, each following that repository's constitution. The first is
+  `mfilename('fullpath')` inside a function, which stops `initCobraToolbox` under RunMat.
+- Revision: RunMat is built against the system HDF5 under its Ubuntu name; the local configuration needs no HDF5
+  folder.
+- Revision: `changeCobraSolver`'s substring matching of vendor folders is left unchanged (user's choice); it adds
+  an unused vendor folder when an optSolver solver is selected, which is harmless.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Run the whole test suite under RunMat with one command (Priority: P1)
@@ -163,7 +180,9 @@ optSolver ones where available (MILP keeps the existing selection).
 This repository's agent owns the outcome. Each failure under RunMat caused by a MATLAB builtin that RunMat lacks or
 implements wrongly becomes a feature prompt in `matlab-interface-spec` for a new or revised specification. Each
 change optSolver needs becomes a feature prompt in the optSolver repository. Each change RunMat itself needs that is
-not a builtin specification (for example linking optSolver) becomes a feature prompt in the RunMat repository. Every
+not a builtin specification becomes a feature prompt in the RunMat repository; a function that is not a MATLAB
+builtin is never requested from RunMat (constitution VIII-Runtime). With the user's authorisation, the
+specification and the implementation are written by subagents that follow each repository's constitution. Every
 prompt is written directly in the target repository, copied to this feature's `requests/` folder, and tracked there
 until it is met.
 
@@ -231,7 +250,9 @@ register in `requests/` shows it open or met; a met request names the evidence.
   for the problem types each backend supports among LP, QP and CLP, and MUST be solved by `solveCobraLP`,
   `solveCobraQP` through optSolver, under RunMat; `optSolver_mosek` is also registered for CLP so that
   `solveCobraCLP` (variational kinetics repository) can route to it. They are available where their entry point
-  exists, as any solver is; in MATLAB it does not exist and the vendor interfaces are used (clarified at Gate 1).
+  exists, as any solver is. The entry point, `optsolver_solve`, is a MEX gateway in this repository built only
+  for RunMat, into a folder that only the RunMat start-up adds to the path; in MATLAB it does not exist and the
+  vendor interfaces are used (clarified at Gate 1 and Gate 2).
   No code may test which runtime is running to choose a path. MILP through optSolver is out of scope (clarified); for MILP,
   `changeCobraSolver` MUST report both new solvers unavailable; selecting either for `'all'` MUST set the types it
   supports and leave the MILP selection unchanged.
@@ -243,6 +264,10 @@ register in `requests/` shows it open or met; a met request names the evidence.
   objective, quadratic term, conic data) as the existing interfaces, without densifying it, and MUST
   pass the solver parameters the toolbox passes today (feasibility and optimality tolerances, time limit, print
   level) where optSolver supports them; unsupported parameters MUST be reported, not silently dropped.
+- **FR-019**: The bridge to optSolver MUST NOT copy the problem data in this repository's code (the backend's own
+  model copy is outside its control), MUST reuse the backend environment across solves within one session, and MUST
+  accept a memory limit; a solve that exceeds it MUST return a status (stat -1 with the native status kept), not
+  end the process.
 - **FR-010**: Selecting the new solvers MUST NOT change any default; existing solver names and their results MUST
   be unchanged.
 - **FR-011**: Every RunMat failure seen by the harness MUST be recorded with the test, the failing call and the
@@ -255,12 +280,14 @@ register in `requests/` shows it open or met; a met request names the evidence.
   that repository's own process and constitution (clean room, provenance, human review), with a copy in this
   feature's `requests/` folder. The prompt records RunMat's observed behaviour only.
 - **FR-013**: Each capability this feature needs from optSolver, from the variational kinetics repository (home of
-  `solveCobraCLP`; confirmed at Gate 2), or from RunMat other than a builtin specification (for example making
-  optSolver callable from RunMat), MUST be written as a feature prompt directly in that
+  `solveCobraCLP`; confirmed at Gate 2), or from RunMat other than a builtin specification (never a function that
+  is not a MATLAB builtin; constitution VIII-Runtime), MUST be written as a feature prompt directly in that
   repository, with a copy in `requests/`. A prompt for the RunMat repository MUST NOT contain MATLAB output or
   documentation (clean room).
-- **FR-016**: In each other repository, this feature MUST only add its prompt files (in one agreed request
-  location per repository, set in the plan); every other change there is made by that repository's own features.
+- **FR-016**: In each other repository, this feature adds its prompt files (in one agreed request location per
+  repository, set in the plan). Any other change there is made through that repository's own process, either by
+  its maintainer or by a subagent the user authorised that follows that repository's constitution; this
+  repository's agent never edits another repository outside that process and never disturbs uncommitted work there.
 - **FR-017**: `requests/` MUST hold a register with one entry per request: identifier, target repository, the
   prompt's path there, the date written, state (open or met), and for a met request the delivering commit and the
   re-test in this repository that confirms it.
@@ -311,17 +338,16 @@ register in `requests/` shows it open or met; a met request names the evidence.
 ## Assumptions
 
 - RunMat is built from `../runmat`; this feature records which commit and binary it used and changes RunMat only
-  through feature prompts. The binary's own library needs (for example HDF5) are met by the local
-  configuration for the harness process only.
+  through feature prompts or user-authorised subagents under its constitution. It is built against the system
+  HDF5 (Ubuntu `libhdf5_serial`), so the harness needs no HDF5 folder.
 - The clean-room rules of `matlab-interface-spec` and of the earlier RunMat work apply: no MATLAB output or
   documentation is sent to the RunMat repository; builtin specifications are written only in
   `matlab-interface-spec`, under its constitution.
 - Work requested in optSolver, `matlab-interface-spec` and RunMat is carried out in those repositories, through
   their own Spec Kit processes and human gates. This feature writes the prompts there and tracks them; its code
   changes stay in this repository.
-- optSolver's Rust interface can be linked by RunMat directly; whether RunMat or optSolver provides the entry point
-  that RunMat code calls is decided in the plan. Delivery of such requests gates SC-008, not the start of this
-  feature.
+- optSolver provides a C interface as its own feature; the `optsolver_solve` MEX gateway in this repository is
+  written against it. Its delivery gates SC-008, not the start of this feature.
 - The new solvers are a solver interface under constitution IV, selected only by name. The plan's constitution
   check decides whether any part of them is runtime debt under VIII-Runtime.
 - `test/testAll.m` already has an opt-in RunMat path and a debt register from `20261104-001324-runmat-init-mode`;

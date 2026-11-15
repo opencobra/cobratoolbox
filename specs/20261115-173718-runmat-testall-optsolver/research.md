@@ -6,14 +6,22 @@ one probe run. File references are to those trees.
 
 ## R0. Starting state (measured)
 
-- **RunMat binary**: `../runmat/target/release/runmat`, `runmat 0.6.2`. It needs `libhdf5.so.103` and starts with a
-  copy of the Anaconda library on `LD_LIBRARY_PATH`; MATLAB's copy is not needed. The harness takes the HDF5 folder
-  from the local configuration (`RUNMAT_LIBS`, as `recheckRunMat.sh` already does).
+- **RunMat binary**: `../runmat/target/release/runmat`, `runmat 0.6.2`. It was linked against an Anaconda HDF5
+  and needs `libhdf5.so.103`, which Ubuntu installs only as `libhdf5_serial.so.103`. Decision (Gate 2 revision):
+  RunMat is rebuilt against the system HDF5 (`HDF5_DIR=/usr/lib/x86_64-linux-gnu/hdf5/serial`), so the harness
+  needs no HDF5 folder. A symlink folder was confirmed to work in the meantime.
 - **Initialisation probe**: `runmat run probeInit.m` with `COBRA_CI=1`, `COBRA_RUNMAT=1`, calling
   `initCobraToolbox(false, 'runmat')` on this checkout. It stops after 7 s with
   `Undefined function: changeCbMapOutput` (`RunMat:UndefinedFunction`). The function exists at
-  `src/visualization/maps/ReconMap/changeCbMapOutput.m`. The cause is not yet classified (a path or compile
-  failure is likely; see the open defects D26-D30 below). This is the first harness finding.
+  `src/visualization/maps/ReconMap/changeCbMapOutput.m`.
+  - **Cause (measured)**: in RunMat mode `initCobraToolbox` sets its root with `mfilename('fullpath')`
+    (`initCobraToolbox.m:129-132`, markers D6 and D24). In RunMat 0.6.2, `mfilename('fullpath')` inside a function
+    returns the path of the script `runmat run` started, so the root is the probe's folder and nothing under `src/`
+    is added. `genpath`, `addpath`, `which` and the call itself all work.
+  - **Wrong builtin** → `mfilename` is specified in `matlab-interface-spec` and fixed in RunMat by a user-authorised
+    subagent (REQ-002).
+  - **Stale workaround**: in 0.6.2, `which('initCobraToolbox')` returns the right path, so the D6/D24 branch may be
+    removable. `recheckRunMat.sh` decides; a removable entry is removed with its workaround (VIII-Runtime).
 - **Debt register** (`test/runtimeCompatibility/RunMat/debtRegister.md`, measured at v0.6.2 `ebc6509f3`): seven
   workarounds (D5, D6, D10, D24) and five blocking defects without a workaround:
   - D26 `{}` literal, 417 files;
@@ -28,31 +36,33 @@ one probe run. File references are to those trees.
 **Consequence**: `testAll` will not pass much under RunMat at first, and many failures are RunMat language defects
 rather than builtin gaps. The harness must survive that (R4), and every failure must be routed (R6).
 
-## R1. How RunMat code reaches optSolver
+## R1. How RunMat code reaches optSolver (revised at Gate 2)
 
-**Decision**: a native RunMat builtin, `optsolver_solve`, in `runmat-runtime`, depending on the `optsolver` crate
-through an optional Cargo feature `optsolver` (forwarded by `runmat-cli`). The COBRA solver branches call it. This
-is requested from the RunMat repository (REQ-001); its interface is fixed by this feature's contract
-(`contracts/optsolver-builtin.md`).
+**Decision**: a C MEX gateway `optsolver_solve` in this repository (`src/base/solvers/optSolver/`), built with
+`runmat mex`, linked to a C interface that optSolver adds as its own feature (REQ-001). The contract is
+`contracts/optsolver-mex.md`.
 
 **Rationale**:
-- optSolver's interface is a Rust API (`CscRef`, `Problem`, `Options`, `Solution`); RunMat is Rust and already
-  links native libraries behind optional features (`blas-lapack`, `occt-native`; `crates/runmat-runtime/Cargo.toml`
-  117-157).
-- RunMat's `Value::SparseTensor` is real CSC with `usize` column pointers and sorted row indices
-  (`crates/runmat-value/src/array/sparse.rs:4-12`), the layout `CscRef<usize>` borrows. Sparse data passes without
-  densifying (FR-009).
-- Struct inputs and outputs are `StructValue` field maps (`aggregate/structure.rs`); `linprog.rs` is a template
-  builtin that returns a struct.
-- optSolver needs no change for this: no C ABI is involved.
+- Constitution v1.9.0 (VIII-Runtime scope boundary): RunMat implements only MATLAB built-ins. `optsolver_solve` is
+  not one, so it cannot be a RunMat builtin, which was the first design.
+- `.m` code reaches compiled code only through RunMat builtins or MATLAB mechanisms RunMat implements: MEX and
+  `loadlibrary`/`calllib`. Both cross a C boundary, because Rust has no stable ABI between separately built
+  binaries.
+- RunMat loads MEX modules built by `runmat mex` (`crates/runmat-mex/src/loader/module.rs:276-330`), which accepts
+  `-I`, `-L`, `-l` and `LDFLAGS=` (`build/arguments.rs:72-116`). The gateway source is standard MEX C.
+- Cost: compared with a builtin, at most one extra copy of A, if RunMat's MEX conversion copies sparse buffers
+  (`conversion.rs:454-500`; to be measured). That is about 16 bytes per non-zero, small beside the backend's own
+  model copy and its factorisation. Per-call overhead is microseconds. The cost that matters is creating a backend
+  environment for every solve, so the gateway keeps it (FR-019).
+- Over-size problems: Gurobi and MOSEK need the model in memory, whatever the route. A memory limit makes them fail
+  with a status rather than be killed (FR-019). The harness also survives a killed test (R4).
 
 **Alternatives rejected**:
-- *MEX*: RunMat loads only modules rebuilt with `runmat mex` against its own headers
-  (`crates/runmat-mex/src/loader/module.rs:276-330`). It would need an optSolver C ABI plus a C shim; it adds two
-  layers for no gain.
-- *loadlibrary/calllib*: it needs a C ABI and header in optSolver, a clang frontend at load time and a child-process
-  host, and every sparse array as raw pointers.
-- *The extension ABI*: it cannot read struct fields or create values (`runmat_extension.h:107-118`).
+- *RunMat builtin linking optSolver*: fastest in principle, but outside RunMat's scope (constitution v1.9.0).
+- *Rust shim crate in this repository*: no optSolver change, but a Rust build in this repository and a C interface
+  that other callers could not reuse (user's choice, 2026-11-15).
+- *loadlibrary/calllib*: needs a clang frontend at load time and a child-process host, and passes every array as raw
+  pointers.
 
 ## R2. Solver names and registry
 
@@ -65,14 +75,14 @@ names, and the registry `SOLVERS` uses names as fields).
 
 **Changes** (`initCobraToolbox.m:516-633`, `changeCobraSolver.m`, `getAvailableSolversByType.m` unchanged):
 - Add both to `SOLVERS` with `.type` and `.categ`.
-- Availability: a case in `changeCobraSolver`'s `switch solverName` (:451-518) that is true when the builtin
-  answers `optsolver_capabilities()` without error and reports the backend. The same check is used in agent/runmat
-  mode (`isAgentSolverInstalled`, :1089-1118). In MATLAB the builtin does not exist, so both solvers are
-  unavailable (US2 scenario 4). This is a capability check, not a runtime test (VIII-Runtime).
-- **Defect to fix in passing**: `changeCobraSolver` adds vendor paths by substring (`contains(solverName,'gurobi')`
-  :408, `'mosek'` :430, also `'matlab'` :395, `'pdco'` :403). The new names would pick up vendor Gurobi and MOSEK
-  path setup. Match exact names instead. In MATLAB this is behaviour-identical for every existing name, because
-  none contains another's key except the intended ones (checked against the full name list in the tasks).
+- Availability: a case in `changeCobraSolver`'s `switch solverName` (:451-518) that is true when
+  `exist('optsolver_solve','file') == 3` and `optsolver_solve('capabilities')` reports the backend available. The same check is used in agent/runmat
+  mode (`isAgentSolverInstalled`, :1089-1118). In MATLAB the MEX file is not on the path, so both solvers are
+  unavailable (US2 scenario 4). This is a capability check, not a runtime test (VIII-Runtime): the MEX folder is on
+  the path only when the RunMat start-up adds it.
+- **Vendor path matching is left unchanged** (user, Gate 2 revision). `changeCobraSolver` adds vendor folders by
+  substring (`contains(solverName,'gurobi')` :408, `'mosek'` :430), so selecting `optSolver_gurobi` or
+  `optSolver_mosek` also adds the vendor Gurobi or MOSEK MATLAB folder. Nothing in it is called; this is harmless.
 
 ## R3. Problem mapping (LP, QP) and status
 
@@ -127,12 +137,13 @@ solvers available, configuration file path and time limit. No licence contents.
 ## R5. Start-up replacement
 
 RunMat has no `startup.m` auto-run (`crates/runmat-cli`); paths come from `RUNMAT_PATH` or `addpath`.
-- **Shell side**: `test/runtimeCompatibility/RunMat/runmat.env.template` lists `RUNMAT_BIN`, `RUNMAT_LIBS` (the
-  HDF5 folder), `GUROBI_HOME`, `GRB_LICENSE_FILE`, `MOSEK_BINDIR`, `MOSEKLM_LICENSE_FILE` and `COBRA_MODELS_DIR`.
+- **Shell side**: `test/runtimeCompatibility/RunMat/runmat.env.template` lists `RUNMAT_BIN`, `OPTSOLVER_LIB_DIR`
+  and `OPTSOLVER_INCLUDE_DIR` (optSolver's C interface), `OPTSOLVER_MEX_DIR`, `GUROBI_HOME`, `GRB_LICENSE_FILE`, `MOSEK_BINDIR`, `MOSEKLM_LICENSE_FILE` and `COBRA_MODELS_DIR`.
   - The local copy lives outside the repository: `${COBRA_RUNMAT_ENV:-$HOME/.config/cobratoolbox/runmat.env}`.
-  - The driver sources it and builds `LD_LIBRARY_PATH` from `RUNMAT_LIBS`, `$GUROBI_HOME/lib` and `$MOSEK_BINDIR`,
-    for the RunMat process only.
-- **Language side**: `test/runtimeCompatibility/RunMat/runmatStartup.m` adds the toolbox root, runs
+  - The driver sources it and builds `LD_LIBRARY_PATH` from `$OPTSOLVER_LIB_DIR`, `$GUROBI_HOME/lib` and
+    `$MOSEK_BINDIR`, for the RunMat process only. No HDF5 folder: RunMat links the system HDF5.
+- **Language side**: `test/runtimeCompatibility/RunMat/runmatStartup.m` adds the toolbox root and
+  `$OPTSOLVER_MEX_DIR` when it holds `optsolver_solve`, runs
   `initCobraToolbox(false, 'runmat')`, selects `optSolver_gurobi` for LP and QP and `optSolver_mosek` for CLP where
   available, and prints which solver serves each type. A missing value is named and the start-up carries on (US3
   scenario 2).
@@ -153,18 +164,19 @@ RunMat has no `startup.m` auto-run (`crates/runmat-cli`); paths come from `RUNMA
 - **unclassified** → stays open until classified.
 
 **Where prompts go**: in each target repository, `requests/from-cobratoolbox/REQ-NNN-<slug>.md`. None of these
-repositories has an inbox, so this is the one location FR-016 asks for. The files are written there and left
-uncommitted, so each repository's own process decides. Copies go to this feature's `requests/`, with
+repositories has an inbox, so this is the one location FR-016 asks for. Where the user has authorised a subagent
+(REQ-001, REQ-002 and later builtin requests), the prompt is also the subagent's brief, and the subagent carries it
+through that repository's own process. Otherwise the file is left uncommitted for that repository's maintainer. Copies go to this feature's `requests/`, with
 `requests/README.md` as the open/met register (FR-017).
 
-**Requests known now**:
-- REQ-001, RunMat: the `optsolver_solve` and `optsolver_capabilities` builtins behind the `optsolver` feature, per
-  `contracts/optsolver-builtin.md`.
-- REQ-002, matlab-interface-spec or RunMat: whatever the classification of the R0 initialisation stop
-  (`changeCbMapOutput` undefined) shows.
-- REQ-003, variationalKinetics: route `solveCobraCLP` to `optSolver_mosek`.
-  - This is a fourth repository, the home of `solveCobraCLP` (user, 2026-11-15). Writing a prompt there is the same
-    pattern as the other three and is confirmed at Gate 2.
+**Requests known now** (revised at Gate 2):
+- REQ-001, optSolver: a C interface (header and library) over the existing Rust API, with zero-copy input,
+  environment reuse, a memory limit and an ABI version. Written as an optSolver feature by a user-authorised
+  subagent under optSolver's constitution.
+- REQ-002, matlab-interface-spec then RunMat: `mfilename` inside a function returns the running script's path (R0).
+  Specified and implemented by a user-authorised subagent under each repository's constitution. The same subagent
+  builds RunMat against the system HDF5.
+- REQ-003, variationalKinetics: route `solveCobraCLP` to `optSolver_mosek` (confirmed at Gate 2).
 - Further requests come from harness runs. Existing RunMat defect report rows (D26-D30, RunMat defects in X-rows)
   are referenced, not duplicated.
 

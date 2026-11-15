@@ -3,7 +3,7 @@
 ## Current State
 - Status: Bundle 2 (implementation preparation)
 - Active feature directory: specs/20261115-173718-runmat-testall-optsolver
-- Last completed bundle: Bundle 2 (implementation preparation); at Gate 2
+- Last completed bundle: Bundle 2 (implementation preparation), revised; at Gate 2 again
 - Source code modified by this workflow: no
 
 ## Core Command Ledger
@@ -13,12 +13,14 @@
 - checklist: checklists/requirements.md (all pass), checklists/harness-solvers.md (32 items, 6 gaps fixed in spec)
 - plan: invoked 2026-11-15 (research R0-R8 from three surveys and an initialisation probe; data-model, two contracts, quickstart; CLAUDE.md pointer updated)
 - tasks: invoked 2026-11-15 (31 tasks)
-- analyze: invoked 2026-11-15 (0 critical, H1, I1, U1, U2, C1, A1)
+- analyze: invoked 2026-11-15 (0 critical, H1, I1, U1, U2, C1, A1); re-run after the Gate 2 revision (0 critical, 1 high C2, 2 medium U3 G1, 1 low E1)
+- constitution amended to v1.9.0 (21ce3fc92): VIII-Runtime scope boundary and cross-repository subagents
 - implement:
 
 ## Human Decisions
 | Date (UTC) | Gate | Option chosen | Consequence |
 |---|---|---|---|
+| 2026-11-15 | Gate 2 revision (after approval) | (1) "build RunMat against the system HDF5 under its Ubuntu name"; (2) mfilename must behave as in MATLAB, subagents authorised to spec it in matlab-interface-spec and implement it in RunMat, and likewise for other builtins, respecting each repo's constitution; (3) "yes drop the change" (exact-name matching); (4) "optsolver_solve is not a matlab built in. optsolver_solve should be within src/base/solvers ... note that change in the constitution"; then the C interface in optSolver as its own feature: "ok lets go with your recommendation" | Constitution v1.9.0; design changed to a C MEX gateway built with runmat mex over an optSolver C interface (REQ-001, subagent dispatched); mfilename and HDF5 build (REQ-002, subagent dispatched); spec, research, plan, data-model, contract, quickstart and tasks revised (T032-T036 added, T016 reduced); earlier Gate 2 approval superseded, re-approval needed |
 | 2026-11-15 | Gate 2 | "Approve all T001-T031"; VK target "Yes, add it"; default-off feature "After this Gate 2" | All tasks approved; H1, I1, U2, C1, A1 fixes applied to data-model, tasks and spec; variationalKinetics confirmed as a request target; the sparseBasis default-off feature follows this one. Implementation waits for the constitution's invocation |
 | 2026-11-15 | plan (blocker questions) | CLP: "solveCobraCLP is in the variational kinetics repo"; names: "optSolver_gurobi (Recommended)" | Names optSolver_gurobi / optSolver_mosek; CLP registered for optSolver_mosek here, solveCobraCLP routing requested from variationalKinetics (REQ-003, target confirmed at Gate 2) |
 | 2026-11-15 | Gate 1 | "Continue to Bundle 2" | Plan, tasks, analyze, implementation review; stop at Gate 2 |
@@ -29,7 +31,7 @@
 | 2026-11-15 | — | "merge all to devel, then new speckit human loop feature: ... testAll ... runmat ... optSolver-gurobi and optSolver-mosek ... matlab-interface-spec ... optSolver repo" | Previous feature merged to local develop; this feature started; Bundle 1 then Gate 1; commits deferred to one per bundle |
 
 ## Approved Implementation Scope
-- Approved: yes (Gate 2, 2026-11-15); path: awaiting the user's invocation
+- Approved: pending re-approval (the Gate 2 approval of T001-T031 was given for the RunMat-builtin design, now replaced)
 - Scope: all
 - Tasks approved: T001-T031
 - Tasks deferred: none

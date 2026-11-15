@@ -5,12 +5,14 @@
 1. Copy `test/runtimeCompatibility/RunMat/runmat.env.template` to `~/.config/cobratoolbox/runmat.env` and fill it
    in:
    - the RunMat binary;
-   - a folder holding `libhdf5.so.103`;
+   - optSolver's C interface (library and include folders) and the folder for the built MEX file;
    - `GUROBI_HOME`, `GRB_LICENSE_FILE`;
    - `MOSEK_BINDIR`, `MOSEKLM_LICENSE_FILE`;
    - the models folder.
-2. Build RunMat with the `optsolver` feature, once REQ-001 is met. Until then the harness runs with
-   `--no-solvers` only.
+2. RunMat is built against the system HDF5 (REQ-002 subagent); `ldd "$RUNMAT_BIN" | grep hdf5` shows
+   `libhdf5_serial.so.103`.
+3. Once optSolver's C interface exists (REQ-001), run `src/base/solvers/optSolver/buildOptSolverMex.sh`. It builds
+   `optsolver_solve` with `runmat mex` into `$OPTSOLVER_MEX_DIR`. Until then the harness runs with `--no-solvers`.
 
 ## 1. MATLAB is unchanged (SC-004, FR-001, FR-010)
 
@@ -44,7 +46,7 @@ present in only one file.
 
 ## 5. Solvers under RunMat (SC-003, SC-008)
 
-Once REQ-001 is met:
+Once the MEX file is built:
 - Run `runTestAllRunMat.sh --tests testOptSolverInterface`. It must pass: status and objective as the reference,
   and x, y, w within `feasTol`.
 - Then run the full harness with and without `--no-solvers` and record the pass-count difference (SC-005).

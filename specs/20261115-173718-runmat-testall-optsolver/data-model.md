@@ -14,7 +14,7 @@
   - Transitions: unclassified → one of the four classes. A missing builtin, wrong builtin or runmat defect gets a
     `request`. A cobra defect gets a follow-up note in this feature's `requests/README.md` under "This repository".
 - **LocalConfig** (`runmat.env`, not committed)
-  - Fields: RUNMAT_BIN, RUNMAT_LIBS, GUROBI_HOME, GRB_LICENSE_FILE, MOSEK_BINDIR, MOSEKLM_LICENSE_FILE,
+  - Fields: RUNMAT_BIN, OPTSOLVER_LIB_DIR, OPTSOLVER_INCLUDE_DIR, OPTSOLVER_MEX_DIR, GUROBI_HOME, GRB_LICENSE_FILE, MOSEK_BINDIR, MOSEKLM_LICENSE_FILE,
     COBRA_MODELS_DIR.
   - Rules: every path is checked at start; licence files are named, never read into records.
 
@@ -39,10 +39,11 @@
 
 | Name | `.type` | `.categ` | Availability check |
 |---|---|---|---|
-| `optSolver_gurobi` | LP, QP | commercial | `optsolver_capabilities().gurobi.available` |
-| `optSolver_mosek` | LP, QP, CLP | commercial | `optsolver_capabilities().mosek.available` |
+| `optSolver_gurobi` | LP, QP | commercial | `optsolver_solve('capabilities').gurobi.available` |
+| `optSolver_mosek` | LP, QP, CLP | commercial | `optsolver_solve('capabilities').mosek.available` |
 
-If `optsolver_capabilities` is undefined (MATLAB, or RunMat without the feature), the solver is not installed.
+If `exist('optsolver_solve','file') ~= 3` (MATLAB, or RunMat before the MEX file is built), the solver is not
+installed.
 
 ## Problem mapping (COBRA → `optsolver_solve`)
 
@@ -87,6 +88,7 @@ If `optsolver_capabilities` is undefined (MATLAB, or RunMat without the feature)
 - `feasTol` → primalFeasTol and dualFeasTol.
 - `optTol` → raw: Gurobi `OptimalityTol`; MOSEK the parameters `setMosekParam` maps `optTol` to.
 - `timeLimit` → timeLimit.
+- `memLimitGB` (new optional COBRA solver parameter, default none) → memLimitGB (FR-019).
 - `printLevel > 0` → solverLog = true.
 - Solver-only fields, with names as in `setGurobiParam` / `setMosekParam` output, → rawNames and rawValues.
 - An unsupported parameter: warning `COBRA:optSolver:unsupportedParameter` naming it.

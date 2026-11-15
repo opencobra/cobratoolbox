@@ -33,7 +33,7 @@ code, then the harness, then the requests.
   snapshot driver. Store per-test statuses in `results/20261115-runmat-testall-optsolver/baseline/`
   (SC-004 reference).
 - [ ] T002 [P] Write `test/runtimeCompatibility/RunMat/runmat.env.template`: one documented line each for
-  `RUNMAT_BIN`, `RUNMAT_LIBS`, `GUROBI_HOME`, `GRB_LICENSE_FILE`, `MOSEK_BINDIR`, `MOSEKLM_LICENSE_FILE` and
+  `RUNMAT_BIN`, `OPTSOLVER_LIB_DIR`, `OPTSOLVER_INCLUDE_DIR`, `OPTSOLVER_MEX_DIR`, `GUROBI_HOME`, `GRB_LICENSE_FILE`, `MOSEK_BINDIR`, `MOSEKLM_LICENSE_FILE` and
   `COBRA_MODELS_DIR`. No values from this machine. Create the maintainer's local copy at
   `~/.config/cobratoolbox/runmat.env` from the values in research R0 and R5 (outside the repository).
 - [ ] T003 [P] Create `requests/README.md` in this feature directory: the register table (data-model), empty, with
@@ -101,15 +101,15 @@ code, then the harness, then the requests.
     reference, and x, y, w within `feasTol`.
   - It asserts `stat` 0 or 2 on the infeasible and unbounded problems.
   - It asserts that `origStat`/`origStatText` are filled in.
+  - It solves one LP with a memory limit far below its need and asserts `stat = -1` with the native out-of-memory
+    status kept, with the RunMat process still running (FR-019).
 - [ ] T015 [US2] Extend `test/verifiedTests/base/testSolvers/testMapSolverStatus.m` with the data-model status
   table, for both names and types LP and QP, including `Optimal` with `Failed` verification → -1. It must fail
   before T017.
-- [ ] T016 [US2] In `src/base/solvers/getSetSolver/changeCobraSolver.m`:
-  - Replace the substring vendor-path checks (`contains(solverName, ...)` for gurobi, mosek, matlab, pdco) with
-    exact-name membership. List every existing solver name and confirm that each takes the same path branch as
-    before; record the list in research.md R2.
-  - Add availability cases for `optSolver_gurobi` and `optSolver_mosek` through `optsolver_capabilities` in a
-    `try`/`catch`. An undefined function means not installed, and the reason is printed at `printLevel > 0`.
+- [ ] T016 [US2] In `src/base/solvers/getSetSolver/changeCobraSolver.m`, add availability cases for
+  `optSolver_gurobi` and `optSolver_mosek`: available when `exist('optsolver_solve','file') == 3` and
+  `optsolver_solve('capabilities')` reports the backend available (`try`/`catch`; the reason is printed at
+  `printLevel > 0`). Leave the substring vendor-path checks unchanged (Gate 2 revision).
 - [ ] T017 [US2] In `src/base/solvers/statusMapping/mapSolverStatus.m`, add the `optSolver_gurobi` and
   `optSolver_mosek` cases for LP and QP (data-model table). T015 passes.
 - [ ] T018 [US2] In `initCobraToolbox.m`:
@@ -119,6 +119,20 @@ code, then the harness, then the requests.
 - [ ] T019 [US2] Write `src/base/solvers/optSolver/solveOptSolverProblem.m` (data-model): COBRA LP or QP fields and
   parameters → `optsolver_solve` input; output → `x, f, y, w, s, stat, origStat, origStatText`. Unsupported
   parameters raise `COBRA:optSolver:unsupportedParameter` warnings. Include H1 help with the sign conventions.
+- [ ] T032 [US2] Write `src/base/solvers/optSolver/optsolver_solve.c`, the C MEX gateway, per
+  `contracts/optsolver-mex.md`, against optSolver's C interface header (REQ-001):
+  - `'capabilities'` call, ABI-version check (`optsolver:abi`), solve call, MEX errors with the contract's
+    identifiers;
+  - borrowed pointers into the input arrays, no copy of its own (FR-019);
+  - one backend environment per backend kept in static storage, freed in a `mexAtExit` handler;
+  - `memLimitGB` passed through.
+  Blocked until optSolver's C interface is delivered; T019 and T020 do not wait for it.
+- [ ] T033 [US2] Write `src/base/solvers/optSolver/buildOptSolverMex.sh`: reads the local configuration, runs
+  `runmat mex` with `-I$OPTSOLVER_INCLUDE_DIR -L$OPTSOLVER_LIB_DIR -l<optSolver C library>` and the Gurobi and MOSEK
+  link flags, writes the binary to `$OPTSOLVER_MEX_DIR`, never into the repository. `shellcheck` clean.
+- [ ] T034 [US2] Under RunMat, measure the memory cost of one solve of the largest fixture problem: whether RunMat's
+  MEX conversion copies sparse A (RunMat's host-copy accounting), peak memory against nnz(A). Record the result in
+  `measurements/optsolver-mex-memory.md`.
 - [ ] T020 [US2] Add the `optSolver_gurobi` / `optSolver_mosek` cases to `solveCobraLP.m` and `solveCobraQP.m`,
   calling `solveOptSolverProblem`; the existing post-processing and residual checks run unchanged.
 - [ ] T021 [US2] In MATLAB, run `testMapSolverStatus`, `testChangeCobraSolver`, `testSolveCobraLP`,
@@ -127,28 +141,39 @@ code, then the harness, then the requests.
 - [ ] T022 [US2] Run MATLAB fast-mode `testAll` on this branch and compare with T001 (SC-004): identical per-test
   statuses. List any difference and stop if one appears.
 
-**Checkpoint**: MATLAB is unchanged; the solver layer is ready for the RunMat builtin.
+**Checkpoint**: MATLAB is unchanged; the solver layer is ready for the `optsolver_solve` MEX gateway.
 
 ---
 
 ## Phase 5: US4, requests and closure (P1)
 
-- [ ] T023 [US4] Write REQ-001 in `../runmat/requests/from-cobratoolbox/REQ-001-optsolver-builtin.md`:
-  - the `optsolver` Cargo feature and both builtins, per `contracts/optsolver-builtin.md`;
-  - the build and run environment (R5);
-  - acceptance: `testOptSolverInterface` passes under the harness.
-  - Clean room: no MATLAB output. Copy it to `requests/` and register it as open.
+- [ ] T023 [US4] REQ-001, optSolver C interface: carried by a user-authorised subagent as an optSolver feature under
+  optSolver's constitution (dispatched 2026-11-15). Write the prompt to
+  `../optSolver/requests/from-cobratoolbox/REQ-001-c-interface.md` (it is the subagent's brief), copy it to
+  `requests/`, register it as open, and record the feature branch and the gate it stopped at. Acceptance: T032 and
+  T033 build, and `testOptSolverInterface` passes under the harness.
+- [ ] T035 [US4] REQ-002, `mfilename` inside a function (R0): carried by a user-authorised subagent, first as a
+  specification in `matlab-interface-spec`, then as a RunMat fix, each under its repository's constitution, with
+  RunMat rebuilt against the system HDF5 (dispatched 2026-11-15). Write the prompt in both repositories'
+  `requests/from-cobratoolbox/` (RunMat's without MATLAB output), copy and register it. Acceptance: the
+  initialisation probe passes the path step under the new binary, and `ldd` shows `libhdf5_serial.so.103`.
+- [ ] T036 [US4] With the T035 binary, run `recheckRunMat.sh`. If D6 and D24 are reported removable, remove the
+  RunMat-only root branch of `initCobraToolbox.m` (:129-135) together with its register entries and reproducers
+  (VIII-Runtime), and confirm `initCobraToolbox(false,'runmat')` and MATLAB's fast-mode results are unchanged.
 - [ ] T024 [US4] Write REQ-003 in
   `../../projects/variationalKinetics/repo/requests/from-cobratoolbox/REQ-003-solveCobraCLP-optsolver.md`:
   route `solveCobraCLP` to `optSolver_mosek` (and `optSolver_gurobi` for quadratic-only cones) through
-  `optsolver_solve`. Copy it to `requests/` and register it. This needs the Gate 2 confirmation of the target.
+  `optsolver_solve`. Copy it to `requests/` and register it (target confirmed at Gate 2).
 - [ ] T025 [US4] Classify every failure of the T010 runs into `failures.tsv` (R6 classes), using the console
   output. Group the failures by builtin or by defect.
   - Write one request per builtin to `../matlab-interface-spec/requests/from-cobratoolbox/` (RunMat behaviour only).
+    The user has authorised subagents to carry builtin requests through `matlab-interface-spec` and then RunMat,
+    under each repository's constitution; dispatch them as for REQ-002.
+  - Never request a function that is not a MATLAB builtin from RunMat (constitution VIII-Runtime).
   - Write one per RunMat language or runtime defect to `../runmat/requests/from-cobratoolbox/`, referencing
     existing defect IDs (D26-D30, RunMat defect report rows) instead of duplicating them.
   - Record COBRA defects under "This repository" in the register.
-  - The R0 initialisation stop is the first item (REQ-002).
+  - The R0 initialisation stop is already REQ-002 (T035).
   - Copy every request and register it. SC-006 and SC-007.
 - [ ] T026 [US4] Extend `specs/20261104-134231-runmat-init-exploration/findings.md` with one row per new finding, each
   pointing to its failure record and request (FR-011: extend, not compete). Commit that inbox in a separate commit
@@ -157,7 +182,7 @@ code, then the harness, then the requests.
   - For each request that the target repository reports delivered: rebuild RunMat if needed, rerun the affected
     tests with the harness, and mark the request met with the delivering commit and the run path, or keep it open
     with the reason and write a follow-up request.
-  - When REQ-001 is met, run `testOptSolverInterface` under the harness (SC-003, SC-008), then the full harness with
+  - When REQ-001 is met, build the gateway (T032-T033), run T034, then `testOptSolverInterface` under the harness (SC-003, SC-008), then the full harness with
     and without `--no-solvers` (SC-005).
   - Repeat until SC-001 and SC-008 hold. Each pass updates `requests/README.md` and adds a
     `measurements/runmat-vs-matlab-N.md`.
@@ -185,8 +210,8 @@ code, then the harness, then the requests.
 - **Phase 3**: T007 and T008 after T006; T009 is independent; T010 after T007-T008; T011 after T001 and T010;
   T012 any time after T008.
 - **Phase 4**: T013 → T014; T015 before T017; T016-T020 run in order (shared files); T021 after T020; T022 after
-  T021 and T001.
-- **Phase 5**: T023 and T024 any time after Gate 2; T025 after T010; T026 after T025; T027 after T023 and T025,
+  T021 and T001. T032-T034 wait for REQ-001; T033 can be written before.
+- **Phase 5**: T023, T024 and T035 any time after Gate 2; T036 after T035; T025 after T010; T026 after T025; T027 after T023 and T025,
   repeating.
 - **Phase 6**: T028-T029 after T022 and T025; T030 and T031 last in each session.
 
@@ -203,4 +228,4 @@ code, then the harness, then the requests.
    exists.
 2. **Then**: Phase 4. The solver layer is ready, and MATLAB is proven unchanged.
 3. **Then**: Phase 5. Requests are written and the closure loop starts. SC-008 depends on REQ-001 being met in
-   RunMat.
+   optSolver and on the gateway built from it.

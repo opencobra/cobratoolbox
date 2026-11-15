@@ -11,13 +11,18 @@ restarts after a crash or a time-out and resumes from the next test (research R4
 personal `startup.m`: a local, uncommitted shell configuration plus `runmatStartup.m` (R5).
 
 Two new solvers, `optSolver_gurobi` (LP, QP) and `optSolver_mosek` (LP, QP, CLP registration), join the solver
-registry. `solveCobraLP` and `solveCobraQP` route them to a RunMat builtin, `optsolver_solve`, which links the
-optSolver Rust crate directly (R1). That builtin is requested from the RunMat repository (REQ-001) under the
-contract in `contracts/optsolver-builtin.md`. In MATLAB, the new solvers are unavailable and nothing changes.
+registry. `solveCobraLP` and `solveCobraQP` route them to `optsolver_solve`, a C MEX gateway in
+`src/base/solvers/optSolver/` built with `runmat mex` and linked to a C interface that optSolver adds as its own
+feature (R1, REQ-001; contract `contracts/optsolver-mex.md`). RunMat implements only MATLAB built-ins (constitution
+v1.9.0), so nothing solver-specific is asked of it. The gateway adds no data copy of its own, keeps the backend
+environment between solves and takes a memory limit (FR-019). In MATLAB the MEX file is not on the path, the new
+solvers are unavailable and nothing changes.
 
 Every RunMat failure is classified. Builtin gaps go to `matlab-interface-spec`, RunMat language and runtime defects
 to RunMat, and `solveCobraCLP` routing to variationalKinetics, all as prompt files written in those repositories,
-with copies and an open/met register in this feature's `requests/` (R6). This repository's agent follows each
+with copies and an open/met register in this feature's `requests/` (R6). Where the user has authorised it, a
+subagent carries a request through the target repository's own process and constitution: the optSolver C
+interface (REQ-001) and the `mfilename` builtin with the system-HDF5 build of RunMat (REQ-002). This repository's agent follows each
 request to closure (FR-018).
 
 ## Technical Context
@@ -25,11 +30,13 @@ request to closure (FR-018).
 **Language/Version**:
 - MATLAB-language toolbox code, run in MATLAB R2026a (reference) and RunMat 0.6.2 (`../runmat` `dabf48a44`);
 - POSIX shell and awk for the harness;
-- Rust only in requested features, in other repositories.
+- C for the MEX gateway (standard MEX API), built with `runmat mex`;
+- Rust only in other repositories' features (optSolver's C interface, RunMat builtins).
 
 **Primary Dependencies**:
-- RunMat (CLI `runmat run`, `RUNMAT_PATH`), with `libhdf5.so.103` from the local configuration;
-- optSolver 0.1.0 (`../optSolver` `5ab7f0c`), Gurobi 13.0.3 and MOSEK 11.2, through the RunMat builtin;
+- RunMat (CLI `runmat run`, `runmat mex`, `RUNMAT_PATH`), built against the system HDF5;
+- optSolver (`../optSolver`) with its C interface feature (REQ-001), Gurobi 13.0.3 and MOSEK 11.2, through the
+  `optsolver_solve` MEX gateway;
 - the vendor MATLAB interfaces (`gurobi.m`, `mosekopt`), unchanged, for MATLAB and for the reference results.
 
 **Storage**:
@@ -78,8 +85,8 @@ request to closure (FR-018).
   - then the harness twice;
   - logs go to `results/20261115-runmat-testall-optsolver/`.
 - **User experience and diagnostics**:
-  - `changeCobraSolver` names why an optSolver solver is unavailable (builtin absent, backend not compiled,
-    licence).
+  - `changeCobraSolver` names why an optSolver solver is unavailable (MEX file absent, ABI mismatch, backend not
+    compiled, licence).
   - The start-up prints the solver serving each type.
   - The harness writes provenance and one line per test.
 - **Performance and numerical integrity**:
@@ -101,12 +108,15 @@ request to closure (FR-018).
   - no `{}` literals in new code (D26);
   - new functions take full argument lists (D29).
 - **Parameter-setting fidelity**: N/A (no ported or literate output).
-- **Alternative-runtime debt**: VIII-Runtime applies to any workaround.
+- **Alternative-runtime debt and scope boundary**: VIII-Runtime applies to any workaround; nothing non-MATLAB is
+  requested as a RunMat builtin.
   - **Not debt**:
     - The optSolver solvers are a solver interface, selected by name and found by a capability check.
     - The `COBRA_RUNMAT_RESULTS` / `COBRA_RUNMAT_LIST_ONLY` hooks serve both runtimes; MATLAB uses them for the
       comparison.
-    - The exact-name fix in `changeCobraSolver` is a COBRA defect fix, identical in MATLAB.
+    - The `optsolver_solve` MEX gateway is a solver bridge (IV), not a workaround: it is present only where it is
+      built and put on the path, and is not a RunMat builtin (VIII-Runtime scope boundary).
+    - Removing the stale D6/D24 branch of `initCobraToolbox`, if the re-check reports it removable, pays off debt.
   - **Debt**: if a new RunMat workaround proves unavoidable, it gets a marker, a register entry and a reproducer,
     and `recheckRunMat.sh` runs.
 - **Artifact placement** (IX):
@@ -118,8 +128,7 @@ request to closure (FR-018).
   - research scripts in this feature's `research/`;
   - prompt copies and the register in `requests/`.
 
-**Post-design re-check**: all items still pass. One open question goes to Gate 2: confirm the variationalKinetics
-repository as a request target (REQ-003).
+**Post-design re-check** (Gate 2 revision, constitution v1.9.0): all items pass.
 
 ## Project Structure
 
@@ -128,7 +137,7 @@ repository as a request target (REQ-003).
 ```text
 specs/20261115-173718-runmat-testall-optsolver/
 ├── spec.md, plan.md, research.md, data-model.md, quickstart.md, human-loop.md
-├── contracts/optsolver-builtin.md, contracts/harness-interface.md
+├── contracts/optsolver-mex.md, contracts/harness-interface.md
 ├── checklists/requirements.md, checklists/harness-solvers.md
 ├── research/recordOptSolverReference.m      (MATLAB; writes the reference fixture)
 ├── requests/README.md                        (register) and REQ-NNN-*.md copies
@@ -147,10 +156,13 @@ test/runtimeCompatibility/RunMat/
 test/testAll.m                 edit: pass the result-file hooks through (opt-in)
 test/runTestSuite.m            edit: write result lines and the current-test marker (opt-in), list-only mode
 src/base/solvers/optSolver/solveOptSolverProblem.m   new: COBRA ↔ optsolver_solve mapping (data-model)
+src/base/solvers/optSolver/optsolver_solve.c         new: C MEX gateway (contracts/optsolver-mex.md)
+src/base/solvers/optSolver/buildOptSolverMex.sh      new: builds the gateway with runmat mex, outside the repo
 src/base/solvers/solveCobraLP.m, solveCobraQP.m       edit: optSolver_gurobi / optSolver_mosek cases
 src/base/solvers/statusMapping/mapSolverStatus.m      edit: optSolver cases (LP, QP)
-src/base/solvers/getSetSolver/changeCobraSolver.m     edit: availability cases; exact-name vendor path matching
-initCobraToolbox.m                                     edit: SOLVERS entries and agent/runmat presence check
+src/base/solvers/getSetSolver/changeCobraSolver.m     edit: availability cases only
+initCobraToolbox.m                                     edit: SOLVERS entries, agent/runmat presence check, and
+                                                       the D6/D24 root branch if the re-check reports it removable
 test/verifiedTests/base/testSolvers/testOptSolverInterface.m  new
 test/verifiedTests/base/testSolvers/optSolverReference.mat    new fixture
 test/verifiedTests/base/testSolvers/testMapSolverStatus.m     edit: optSolver rows
@@ -165,9 +177,11 @@ folder; there is no new top-level folder.
    (once the driver exists).
 2. **Harness and start-up** (US1, US3): hooks in `runTestSuite`/`testAll`; the driver; the comparison; the
    template; the start-up. Validate on a small `--tests` subset, then a full run.
-3. **Solver layer** (US2): registry, availability, exact-name fix, mapping helper, LP/QP branches, status mapping,
+3. **Solver layer** (US2): registry, availability, MEX gateway and build script, mapping helper, LP/QP branches,
+   status mapping,
    MATLAB tests, reference fixture.
-4. **Requests** (US4): write REQ-001 (RunMat builtin), REQ-003 (variationalKinetics `solveCobraCLP`), and requests
+4. **Requests** (US4): REQ-001 (optSolver C interface) and REQ-002 (`mfilename`, system HDF5), carried by
+   user-authorised subagents; REQ-003 (variationalKinetics `solveCobraCLP`), and requests
    from the classified failures of the first full run; the register.
 5. **Closure loop** (FR-018): when a request is met, re-test and update the register. This phase ends the feature
    only when SC-001 and SC-008 hold. It may span several sessions; it is tracked in `requests/README.md`.

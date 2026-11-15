@@ -1,21 +1,35 @@
-# Contract: RunMat builtins `optsolver_solve` and `optsolver_capabilities` (REQ-001)
+# Contract: MEX gateway `optsolver_solve` (this repository)
 
-COBRA's solver branches call these builtins. RunMat provides them behind its optional `optsolver` Cargo feature,
-which links the `optsolver` crate (`../optSolver`) with its `gurobi` and/or `mosek` features. This contract is
-what COBRA relies on. How RunMat implements it is decided in the RunMat repository. Neither builtin is a MATLAB
-function, so neither has a `matlab-interface-spec` specification.
+`optsolver_solve` is the COBRA bridge to the optSolver Rust library. It is not a MATLAB built-in, so it lives here
+(constitution v1.9.0, VIII-Runtime scope boundary), not in RunMat:
 
-## `caps = optsolver_capabilities()`
+- **Source**: `src/base/solvers/optSolver/optsolver_solve.c`, a C MEX gateway written against the standard MEX
+  API (`mex.h`, `matrix.h`) and against optSolver's C interface (header and library from optSolver's own feature,
+  REQ-001).
+- **Build**: `src/base/solvers/optSolver/buildOptSolverMex.sh`, which runs `runmat mex` with `-I`, `-L` and `-l`
+  for optSolver, Gurobi and MOSEK. The binary goes to `$OPTSOLVER_MEX_DIR` (default
+  `$HOME/.cache/cobratoolbox/optSolver/`), outside the repository. Generated binaries are never committed (IX).
+- **Path**: only `runmatStartup.m` adds `$OPTSOLVER_MEX_DIR`. In MATLAB the function is therefore absent and the
+  two solvers are unavailable; MATLAB keeps the vendor interfaces.
+- **Data**: the gateway hands RunMat's array buffers to optSolver as borrowed pointers. It makes no copy of its own
+  (FR-019). Sparse indices are `mwIndex` (`size_t`), the type `CscRef<usize>` takes.
+- **Environment reuse**: the gateway keeps one backend environment per backend in static storage between calls and
+  frees it in a `mexAtExit` handler, so the licence check runs once per session.
+- **Memory**: `options.memLimitGB` sets the backend memory limit through optSolver's C interface. Exceeding it
+  returns a status; it never ends the process.
 
-Returns a struct, with no error when the feature is built:
+## `caps = optsolver_solve('capabilities')`
+
+Returns a struct and never errors once the MEX file loads:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `backends` | string array or char rows | backends compiled in: `"gurobi"`, `"mosek"` |
-| `gurobi`, `mosek` | struct | per backend: `available` (logical; licence and library load checked by creating an environment), `reason` (char, empty when available), `lp`, `qp`, `conic` (logical), `cones` (char rows of supported cone kinds), `version` (char) |
+| `abiVersion` | double | optSolver C interface version; the gateway refuses a mismatch with `optsolver:abi` |
+| `backends` | char rows | backends compiled in: `gurobi`, `mosek` |
+| `gurobi`, `mosek` | struct | per backend: `available` (logical; licence and library load checked by creating the environment that is then kept), `reason` (char, empty when available), `lp`, `qp`, `conic` (logical), `cones` (char rows of supported cone kinds), `version` (char) |
 
-When RunMat is built without the feature, the name is undefined (`RunMat:UndefinedFunction`); COBRA treats that as
-"not installed".
+When the MEX file is not on the path (MATLAB, or RunMat before the build), `exist('optsolver_solve','file')` is not
+3 and COBRA treats the solvers as not installed.
 
 ## `out = optsolver_solve(problem, options)`
 
@@ -35,7 +49,7 @@ When RunMat is built without the feature, the name is undefined (`RunMat:Undefin
 | `coneDim` | with `F` | 1 x p double | dimension of each cone (order for 9); sums to k |
 | `coneAlpha` | power cones | 1 x p double | alpha per cone (ignored otherwise) |
 
-Cones are numeric arrays, not cells or struct arrays, so the call works under current RunMat cell defects.
+Cones are numeric arrays, not cells or struct arrays, so the call does not depend on RunMat's open cell defects.
 
 ### `options` (struct)
 
@@ -45,6 +59,7 @@ Cones are numeric arrays, not cells or struct arrays, so the call works under cu
 | `primalFeasTol`, `dualFeasTol` | solver default | `Options.primal_feasibility_tolerance`, `dual_feasibility_tolerance` |
 | `timeLimit` | none | `Options.time_limit` |
 | `solverLog` | false | `Options.solver_log` (log printed to the RunMat console) |
+| `memLimitGB` | none | backend memory limit (Gurobi `MemLimit`; the MOSEK equivalent per optSolver's feature) |
 | `rawNames`, `rawValues` | none | `Options.raw`; names as char rows, values as double (integer parameters passed as whole numbers) |
 
 ### `out` (struct)
@@ -64,7 +79,7 @@ Cones are numeric arrays, not cells or struct arrays, so the call works under cu
 
 ### Errors
 
-- An optSolver `Error` is raised as a RunMat error with identifiers `optsolver:invalid`, `optsolver:tooLarge`,
+- An optSolver error is raised as a MEX error (`mexErrMsgIdAndTxt`) with identifiers `optsolver:invalid`, `optsolver:tooLarge`,
   `optsolver:unsupported`, `optsolver:parameterConflict` or `optsolver:solver`, and optSolver's message.
 - `optsolver:unsupported` names the field or problem class. COBRA reports it as a warning and sets `stat = -1`.
 
