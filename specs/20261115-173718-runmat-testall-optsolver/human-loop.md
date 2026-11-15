@@ -19,6 +19,8 @@
 ## Human Decisions
 | Date (UTC) | Gate | Option chosen | Consequence |
 |---|---|---|---|
+| 2026-11-15 | Gate 1 (revision) | "This repo's claude should take the responsibility to ensure that testall can run using runmat and that runmat can use optSolver-* ... write the prompt for new features in the other repo's directly, in addition to copies in this repo's request folder ... record what requests have been met versus what are open ... optSolver already exposes an interface that can be called by rust ... I dont see why there is a blocker." | US4 now P1 with ownership; FR-016-FR-018 and SC-008 added; prompts written in target repos plus copies and a register in requests/; RunMat repo added as a target; blocker assumption removed |
+| 2026-11-15 | Gate 1 | "Revise the spec" (no details given yet) | Waiting for the revisions; then re-run clarify and checklist |
 | 2026-11-15 | clarify | Runtimes "MATLAB and RunMat (Recommended)"; MILP "Defer MILP"; RunMat goal "Full run, all classified (Recommended)"; other repos "Write requests only" | FR-007 LP/QP/CLP in both runtimes; MILP out of scope; no pass-count target; requests written to this feature's requests/ folder (no inbox exists in either repo) |
 | 2026-11-15 | — | "merge all to devel, then new speckit human loop feature: ... testAll ... runmat ... optSolver-gurobi and optSolver-mosek ... matlab-interface-spec ... optSolver repo" | Previous feature merged to local develop; this feature started; Bundle 1 then Gate 1; commits deferred to one per bundle |
 

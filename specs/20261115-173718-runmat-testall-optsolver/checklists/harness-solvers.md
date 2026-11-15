@@ -47,12 +47,12 @@ the spec in the same session (noted "fixed").
 
 ## Cross-repository requirements
 
-- [x] CHK020 Is it unambiguous that this feature edits none of the RunMat, optSolver and matlab-interface-spec repositories? [Clarity, Spec §FR-012, Clarifications]
-- [x] CHK021 Is the location and form of the written requests specified? [Completeness, Spec §FR-012]
+- [x] CHK020 Is it unambiguous what this feature may change in the RunMat, optSolver and matlab-interface-spec repositories (its prompt files only)? [Clarity, Spec §FR-016] (revised at Gate 1)
+- [x] CHK021 Is the location and form of the written requests specified, in the target repository and in `requests/`? [Completeness, Spec §FR-012, FR-013; per-repository location deferred to the plan by FR-016]
 - [x] CHK022 Is a request defined per builtin (not per failing test), listing every affected test? [Clarity, Spec §FR-012, Edge Cases]
 - [x] CHK023 Are the clean-room constraints on request content stated (RunMat behaviour only; no MATLAB output sent to RunMat)? [Consistency, Spec §FR-012, Assumptions]
-- [x] CHK024 Are dependency states (requested, in progress, delivered) defined? [Clarity, Spec §FR-013]
-- [x] CHK025 Is the effect on acceptance of an undelivered optSolver dependency stated? [Dependency, Spec §Assumptions]
+- [x] CHK024 Are request states (open, met) and the evidence for "met" defined? [Clarity, Spec §FR-017] (revised at Gate 1)
+- [x] CHK025 Is the effect on acceptance of an undelivered request stated (gates SC-008 and completion, not the start)? [Dependency, Spec §FR-018, Assumptions] (revised at Gate 1)
 - [x] CHK026 Is the failure classification scheme closed (missing builtin, wrong builtin, COBRA defect, unclassified)? [Clarity, Spec §FR-011]
 
 ## Backward compatibility
@@ -66,3 +66,11 @@ the spec in the same session (noted "fixed").
 
 - [x] CHK031 Does every success criterion have a numeric or binary pass condition, with no pass-count target under RunMat (clarified)? [Measurability, Spec §SC-001-SC-007]
 - [x] CHK032 Does every user story and requirement appear in the Traceability table? [Traceability, Spec §Traceability]
+
+## Gate 1 revision (2026-11-15)
+
+- [x] CHK033 Is ownership of the end-to-end outcome stated with a completion condition? [Clarity, Spec §FR-018, US4]
+- [x] CHK034 Is the RunMat repository covered as a request target, with a clean-room limit on prompt content? [Completeness, Spec §FR-013]
+- [x] CHK035 Is RunMat use of the new solvers given its own measurable criterion? [Measurability, Spec §SC-008]
+- [x] CHK036 Is the follow-up path defined when a delivered request does not fix the problem? [Exception Flow, Spec §US4 scenario 4, FR-018]
+- [x] CHK037 Is the former "optSolver not callable" blocker removed consistently from Background and Assumptions? [Consistency, Spec §Background, Assumptions]

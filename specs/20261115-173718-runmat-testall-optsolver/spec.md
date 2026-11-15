@@ -29,7 +29,8 @@ the /home/rfleming/drive/sbgCloud/code/optSolver repo."
 - **optSolver** (`../optSolver`) is a Rust library that solves matrix-form problems through native Gurobi and
   MOSEK interfaces, with one solver-independent problem, options and result format and independent verification of
   each solution. Today: LP through Gurobi; LP, QP and conic problems through MOSEK; Gurobi QP and second-order cone
-  (feature 003). It has no integer (MILP) backend and no interface callable from a MATLAB-language program.
+  (feature 003). It has no integer (MILP) backend. Its public interface is a Rust API, so RunMat, itself written in
+  Rust, can link it directly; MATLAB cannot call a Rust API without a native entry point such as a MEX file.
 - **matlab-interface-spec** (`../matlab-interface-spec`) is a clean-room repository that specifies the observable
   behaviour of MATLAB builtins from black-box observation, with provenance. RunMat implements builtins from it.
 - The maintainer's MATLAB environment is set by a personal `startup.m` (solver environment variables and paths,
@@ -47,7 +48,19 @@ the /home/rfleming/drive/sbgCloud/code/optSolver repo."
 - Q: What counts as success for the RunMat `testAll` run? → A: The harness completes, every test has a status, and
   every failure is classified and routed. There is no pass-count target.
 - Q: How is the work in optSolver and `matlab-interface-spec` run? → A: This feature writes the requests only;
-  the maintainer starts them in those repositories.
+  the maintainer starts them in those repositories. (Revised at Gate 1, below.)
+
+### Session 2026-11-15 (Gate 1 revision)
+
+- Revision: this repository's agent is responsible for the outcome: `testAll` runs under RunMat, and RunMat can use
+  `optSolver-gurobi` and `optSolver-mosek`. The feature is not complete until both hold.
+- Revision: each request for another repository (optSolver, `matlab-interface-spec`, and RunMat where a RunMat
+  feature is needed) is written as a feature prompt directly in that repository, with a copy in this feature's
+  `requests/` folder.
+- Revision: `requests/` also records the state of every request (open or met), so open and met requests can be
+  told apart at any time.
+- Revision: optSolver's Rust interface is not a blocker. RunMat, being Rust, can call it directly; only the MATLAB
+  side needs a native entry point.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -134,18 +147,19 @@ optSolver ones where available (MILP keeps the existing selection).
 
 ---
 
-### User Story 4 - Turn RunMat gaps into specifications and optSolver gaps into features (Priority: P2)
+### User Story 4 - Drive the gaps in the other repositories to closure (Priority: P1)
 
-Each failure under RunMat that is caused by a MATLAB builtin RunMat lacks or implements wrongly becomes a new or
-revised specification in `matlab-interface-spec`, through that repository's own process. Each change optSolver
-needs (for example an integer backend or an interface callable from RunMat) becomes a feature in the optSolver
-repository, through its own process.
+This repository's agent owns the outcome. Each failure under RunMat caused by a MATLAB builtin that RunMat lacks or
+implements wrongly becomes a feature prompt in `matlab-interface-spec` for a new or revised specification. Each
+change optSolver needs becomes a feature prompt in the optSolver repository. Each change RunMat itself needs that is
+not a builtin specification (for example linking optSolver) becomes a feature prompt in the RunMat repository. Every
+prompt is written directly in the target repository, copied to this feature's `requests/` folder, and tracked there
+until it is met.
 
-**Why this priority**: it is how the gaps get closed, but the harness and solvers deliver value first.
+**Why this priority**: the outcome (testAll under RunMat with optSolver solvers) depends on these repositories.
 
-**Independent Test**: for a recorded RunMat failure attributed to a builtin, a specification request exists that
-references it; for each optSolver capability this feature relies on, a feature request exists and its state is
-recorded.
+**Independent Test**: for each request, the prompt exists in the target repository and in `requests/`, and the
+register in `requests/` shows it open or met; a met request names the evidence.
 
 **Acceptance Scenarios**:
 
@@ -155,8 +169,11 @@ recorded.
 2. **Given** a failure classified as a missing or wrong builtin, **When** it is processed, **Then** a request for a
    new or revised `matlab-interface-spec` specification is written, ready for that repository's process, and the
    failure record points to it.
-3. **Given** a capability this feature needs from optSolver, **When** it is missing, **Then** an optSolver feature
-   request is written, and this feature records the dependency and its state.
+3. **Given** a capability this feature needs from optSolver or RunMat, **When** it is missing, **Then** a feature
+   prompt is written in that repository and copied to `requests/`, and the register records it as open.
+4. **Given** a request is delivered in its repository, **When** this repository's agent re-runs the affected tests
+   or solves, **Then** the register marks the request met with the delivering commit and the re-test result, or
+   keeps it open with the reason and writes a follow-up prompt.
 
 ---
 
@@ -218,13 +235,22 @@ recorded.
 - **FR-011**: Every RunMat failure seen by the harness MUST be recorded with the test, the failing call and the
   observed behaviour, and classified (missing builtin, wrong builtin, COBRA defect, unclassified). The record MUST
   extend the existing findings inbox or its successor, not a competing list.
-- **FR-012**: Each missing or wrong builtin (one per builtin, listing every affected test) MUST be written up as a
-  request for a new or revised specification in `matlab-interface-spec`, ready for that repository's own process
-  and constitution (clean room, provenance, human review). The request records RunMat's observed behaviour only.
-  This feature writes requests; it MUST NOT edit the RunMat, optSolver or `matlab-interface-spec` repositories
-  (clarified). Requests are kept in this feature's `requests/` folder, neither repository having an inbox.
-- **FR-013**: Each optSolver capability this feature needs and lacks MUST be written up as a feature request for
-  the optSolver repository, and recorded as a dependency with its state (requested, in progress, delivered).
+- **FR-012**: Each missing or wrong builtin (one per builtin, listing every affected test) MUST be written as a
+  feature prompt for a new or revised specification directly in the `matlab-interface-spec` repository, ready for
+  that repository's own process and constitution (clean room, provenance, human review), with a copy in this
+  feature's `requests/` folder. The prompt records RunMat's observed behaviour only.
+- **FR-013**: Each capability this feature needs from optSolver, or from RunMat other than a builtin specification
+  (for example making optSolver callable from RunMat), MUST be written as a feature prompt directly in that
+  repository, with a copy in `requests/`. A prompt for the RunMat repository MUST NOT contain MATLAB output or
+  documentation (clean room).
+- **FR-016**: In each other repository, this feature MUST only add its prompt files (in one agreed request
+  location per repository, set in the plan); every other change there is made by that repository's own features.
+- **FR-017**: `requests/` MUST hold a register with one entry per request: identifier, target repository, the
+  prompt's path there, the date written, state (open or met), and for a met request the delivering commit and the
+  re-test in this repository that confirms it.
+- **FR-018**: This repository's agent MUST follow every open request to closure: re-test when it is delivered, mark
+  it met, or write a follow-up prompt. The feature is complete only when `testAll` runs to the end under RunMat
+  (SC-001) and `optSolver-gurobi` and `optSolver-mosek` solve under RunMat (SC-008).
 - **FR-014**: Any COBRA code path that exists only because RunMat diverges from MATLAB MUST follow constitution
   VIII-Runtime (opt-in, marker, register, reproducer, re-check).
 - **FR-015**: The new solver interfaces MUST have tests that pass in MATLAB, comparing them with the vendor MATLAB
@@ -239,8 +265,8 @@ recorded.
   request or COBRA fix that addresses it.
 - **Local configuration**: machine-specific values for the RunMat start-up (RunMat binary, solver library and
   licence locations, model paths); not committed.
-- **Cross-repository dependency**: an optSolver feature or a `matlab-interface-spec` specification this feature
-  relies on, with its state.
+- **Request**: a feature prompt this feature wrote in another repository (optSolver, `matlab-interface-spec` or
+  RunMat), its copy in `requests/`, and its register entry (state open or met, evidence when met).
 
 ## Success Criteria *(mandatory)*
 
@@ -258,21 +284,25 @@ recorded.
   the same run with no commercial solver available; the difference is recorded.
 - **SC-006**: 100% of the RunMat failures in a harness run are classified, and every failure classified as a missing
   or wrong builtin links to a written specification request. No pass-count target applies (clarified).
-- **SC-007**: Every optSolver capability the feature relies on is recorded as a dependency with its delivery state.
+- **SC-007**: Every request the feature relies on appears in the `requests/` register with its state, and its prompt
+  exists both in the target repository and in `requests/`.
+- **SC-008**: Under RunMat, the SC-003 problem set solved with `optSolver-gurobi` and `optSolver-mosek` gives the
+  same statuses and objectives as in MATLAB, with primal and dual values within `feasTol`.
 
 ## Assumptions
 
-- RunMat is built from `../runmat` by the maintainer; this feature records which commit and binary it used and
-  does not build or change RunMat. The binary's own library needs (for example HDF5) are met by the local
+- RunMat is built from `../runmat`; this feature records which commit and binary it used and changes RunMat only
+  through feature prompts. The binary's own library needs (for example HDF5) are met by the local
   configuration for the harness process only.
 - The clean-room rules of `matlab-interface-spec` and of the earlier RunMat work apply: no MATLAB output or
-  documentation is sent to the RunMat repository; specifications are written only in `matlab-interface-spec`,
-  under its constitution.
-- Work in optSolver and `matlab-interface-spec` is started by the maintainer in those repositories, through their
-  own Spec Kit processes and human gates; this feature writes the requests and tracks their state, and its own
+  documentation is sent to the RunMat repository; builtin specifications are written only in
+  `matlab-interface-spec`, under its constitution.
+- Work requested in optSolver, `matlab-interface-spec` and RunMat is carried out in those repositories, through
+  their own Spec Kit processes and human gates. This feature writes the prompts there and tracks them; its code
   changes stay in this repository.
-- The new solvers depend on optSolver being callable from MATLAB-language code; until that optSolver feature is
-  delivered, US2 and the solver part of US3 cannot be verified.
+- optSolver's Rust interface can be linked by RunMat directly. MATLAB needs a native entry point (for example a
+  MEX file built against optSolver); which repository provides it is decided in the plan. Delivery of these
+  requests gates SC-008, not the start of this feature.
 - `test/testAll.m` already has an opt-in RunMat path and a debt register from `20261104-001324-runmat-init-mode`;
   this feature extends them rather than adding a second mechanism.
 - The personal `~/Documents/MATLAB/startup.m` is not edited; the RunMat start-up is a separate artefact.
@@ -285,5 +315,6 @@ recorded.
 | US1, FR-001-FR-005, SC-001, SC-002, SC-004 | harness run records and MATLAB fast-mode `testAll` comparison | test/testAll.m, harness |
 | US2, FR-007-FR-010, FR-015, SC-003 | new solver interface tests under test/verifiedTests/base/solvers/ | solveCobraLP, solveCobraQP, solveCobraCLP, changeCobraSolver |
 | US3, FR-006 | start-up check in the harness | RunMat start-up |
-| US4, FR-011-FR-013, SC-005-SC-007 | failure records and dependency list in this feature directory | — (no source function) |
+| US4, FR-011-FR-013, FR-016-FR-018, SC-005-SC-007 | failure records and the `requests/` register in this feature directory | — (no source function) |
+| FR-018, SC-008 | solver problem set run under RunMat by the harness | solveCobraLP, solveCobraQP, solveCobraCLP |
 | FR-014 | RunMat debt re-check | test/runtimeCompatibility/RunMat |
