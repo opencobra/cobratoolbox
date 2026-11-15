@@ -28,7 +28,7 @@ code, then the harness, then the requests.
 
 ## Phase 1: Setup (baselines)
 
-- [ ] T001 Record the MATLAB fast-mode `testAll` baseline on this branch's merge base with develop (`22d753ccc`;
+- [X] T001 Record the MATLAB fast-mode `testAll` baseline on this branch's merge base with develop (`22d753ccc`;
   analyze I1; re-take it if the branch is rebased) with the existing
   snapshot driver. Store per-test statuses in `results/20261115-runmat-testall-optsolver/baseline/`
   (SC-004 reference).
@@ -80,7 +80,7 @@ code, then the harness, then the requests.
 - [X] T010 [US1] Run the harness on a 5-test subset (`--tests`), then twice on the full fast-mode suite
   (`--no-solvers`; SC-001, SC-002). Confirm that no MATLAB process is started by the harness and that every test
   has one line. Store the runs under `results/runmat-testAll/`.
-- [ ] T011 [US1] Run the comparison against T001 (FR-005) and save the report in this feature directory under
+- [X] T011 [US1] Run the comparison against T001 (FR-005) and save the report in this feature directory under
   `measurements/runmat-vs-matlab-1.md`.
 - [X] T012 [US1] Write or extend `test/runtimeCompatibility/RunMat/README.md`: set-up, commands, output files and the
   comparison. Reference VIII-Runtime; do not restate it.
@@ -141,7 +141,7 @@ code, then the harness, then the requests.
 - [X] T021 [US2] In MATLAB, run `testMapSolverStatus`, `testChangeCobraSolver`, `testSolveCobraLP`,
   `testSolveCobraQP`, `testCobraSolverState` and `testOptSolverInterface`. The last must skip. Run `checkcode` on
   every edited and new `.m` file; there must be no new messages.
-- [ ] T022 [US2] Run MATLAB fast-mode `testAll` on this branch and compare with T001 (SC-004): identical per-test
+- [X] T022 [US2] Run MATLAB fast-mode `testAll` on this branch and compare with T001 (SC-004): identical per-test
   statuses. List any difference and stop if one appears.
 
 **Checkpoint**: MATLAB is unchanged; the solver layer is ready for the `optsolver_solve` MEX gateway.
@@ -167,7 +167,7 @@ code, then the harness, then the requests.
   `../../projects/variationalKinetics/repo/requests/from-cobratoolbox/REQ-003-solveCobraCLP-optsolver.md`:
   route `solveCobraCLP` to `optSolver_mosek` (and `optSolver_gurobi` for quadratic-only cones) through
   `optsolver_solve`. Copy it to `requests/` and register it (target confirmed at Gate 2).
-- [ ] T025 [US4] Classify every failure of the T010 runs into `failures.tsv` (R6 classes), using the console
+- [X] T025 [US4] Classify every failure of the T010 runs into `failures.tsv` (R6 classes), using the console
   output. Group the failures by builtin or by defect.
   - Write one request per builtin to `../matlab-interface-spec/requests/from-cobratoolbox/` (RunMat behaviour only).
     The user has authorised subagents to carry builtin requests through `matlab-interface-spec` and then RunMat,
@@ -194,9 +194,9 @@ code, then the harness, then the requests.
 
 ## Phase 6: Polish
 
-- [ ] T028 Run `test/runtimeCompatibility/RunMat/recheckRunMat.sh` with the current RunMat binary (FR-014): markers
+- [X] T028 Run `test/runtimeCompatibility/RunMat/recheckRunMat.sh` with the current RunMat binary (FR-014): markers
   and register entries match. Add a register entry only if a workaround was unavoidable.
-- [ ] T029 Run the `matlab-core:matlab-review-code` checklist on the MATLAB diff and `shellcheck` (if installed) on
+- [X] T029 Run the `matlab-core:matlab-review-code` checklist on the MATLAB diff and `shellcheck` (if installed) on
   the two shell scripts. Record the results.
 - [ ] T030 Write the implementation receipt at
   `specs/20261115-173718-runmat-testall-optsolver/agent-runs/<UTC>-runmat-testall-optsolver/implementation-receipt.md`
