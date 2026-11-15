@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 2 in progress
+- Status: Bundle 2 done except Gate 2; waiting for the Harvey baseline (T001), which sets the SC-001 margin
 - Active feature directory: specs/20261114-235801-sparse-left-nullspace-basis
 - Last completed bundle: 1 (requirements; branch from develop 7c037df16)
 - Source code modified by this workflow: no
@@ -11,9 +11,9 @@
 - specify: invoked 2026-11-14
 - clarify: invoked 2026-11-15 (3 Q: on by default; at most 2x time; SC-001 margin set at Gate 2 from measurement)
 - checklist: checklists/requirements.md (from specify)
-- plan:
-- tasks:
-- analyze:
+- plan: invoked 2026-11-15 (R0-R7 with prototypes: ecoli exact 238; Recon3D 42,233 -> about 34,560)
+- tasks: invoked 2026-11-15 (17 tasks)
+- analyze: invoked 2026-11-15 (0 critical, 1 high C1, 1 medium U1, 3 low)
 - implement:
 
 ## Human Decisions
