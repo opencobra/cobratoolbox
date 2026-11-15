@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Run testAll under RunMat with optSolver-gurobi and optSolver-mosek
+# Specification Quality Checklist: Run testAll under RunMat with optSolver_gurobi and optSolver_mosek
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-11-15
@@ -31,7 +31,7 @@
 
 ## Notes
 
-- Function and solver names (`testAll`, `solveCobra*`, `changeCobraSolver`, `optSolver-gurobi`) are the
+- Function and solver names (`testAll`, `solveCobra*`, `changeCobraSolver`, `optSolver_gurobi`) are the
   toolbox's public interface named by the user, not implementation choices, as in earlier specs here.
 - How optSolver is reached from MATLAB-language code (shared library, MEX or other) is left to the plan.
 - Open scope questions (MATLAB use of the new solvers, the MILP and MOSEK-MILP dependency, the RunMat pass target,

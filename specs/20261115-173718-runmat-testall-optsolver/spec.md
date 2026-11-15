@@ -41,7 +41,7 @@ the /home/rfleming/drive/sbgCloud/code/optSolver repo."
 
 ### Session 2026-11-15
 
-- Q: Should `optSolver-gurobi` and `optSolver-mosek` also work when the toolbox runs in MATLAB? → A: Yes, in MATLAB
+- Q: Should `optSolver_gurobi` and `optSolver_mosek` also work when the toolbox runs in MATLAB? → A: Yes, in MATLAB
   and RunMat. (Superseded at Gate 1, below: RunMat only.)
 - Q: optSolver has no integer backend; what about `solveCobraMILP`? → A: Defer MILP. This feature delivers LP, QP
   and conic (CLP) only; MILP through optSolver is a follow-up.
@@ -53,15 +53,19 @@ the /home/rfleming/drive/sbgCloud/code/optSolver repo."
 ### Session 2026-11-15 (Gate 1 revision)
 
 - Revision: this repository's agent is responsible for the outcome: `testAll` runs under RunMat, and RunMat can use
-  `optSolver-gurobi` and `optSolver-mosek`. The feature is not complete until both hold.
+  `optSolver_gurobi` and `optSolver_mosek`. The feature is not complete until both hold.
 - Revision: each request for another repository (optSolver, `matlab-interface-spec`, and RunMat where a RunMat
   feature is needed) is written as a feature prompt directly in that repository, with a copy in this feature's
   `requests/` folder.
 - Revision: `requests/` also records the state of every request (open or met), so open and met requests can be
   told apart at any time.
 - Revision: optSolver's Rust interface is not a blocker. RunMat, being Rust, can call it directly.
+- Naming (plan, 2026-11-15): the solvers are `optSolver_gurobi` and `optSolver_mosek`, because a hyphen is not
+  valid in the solver registry's struct field names (user's choice).
+- CLP (plan, 2026-11-15): `solveCobraCLP` lives in the variational kinetics repository. Here `optSolver_mosek` is
+  registered for CLP; routing `solveCobraCLP` to it is a request to that repository.
 - Revision (supersedes the first clarification): MATLAB does not call optSolver; it keeps the existing vendor
-  MATLAB interfaces to Gurobi and MOSEK. `optSolver-gurobi` and `optSolver-mosek` are for RunMat. The vendor
+  MATLAB interfaces to Gurobi and MOSEK. `optSolver_gurobi` and `optSolver_mosek` are for RunMat. The vendor
   interfaces in MATLAB provide the reference results the optSolver solvers are checked against.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -96,8 +100,9 @@ path and environment; it completes and writes a result file with one status per 
 
 ### User Story 2 - Solve LP, QP and conic problems through optSolver (Priority: P1)
 
-Under RunMat, where the vendors' MATLAB interfaces cannot load, a user selects `optSolver-gurobi` or
-`optSolver-mosek` with `changeCobraSolver`, and `solveCobraLP`, `solveCobraQP` and `solveCobraCLP` solve through
+Under RunMat, where the vendors' MATLAB interfaces cannot load, a user selects `optSolver_gurobi` or
+`optSolver_mosek` with `changeCobraSolver`, and `solveCobraLP` and `solveCobraQP` (and `solveCobraCLP`, through its
+own repository's request) solve through
 optSolver, returning the toolbox's usual solution structure. In MATLAB nothing changes: `gurobi` and `mosek` keep
 using the vendor interfaces.
 
@@ -110,7 +115,7 @@ small problems; compare status, objective, primal and dual values with reference
 
 **Acceptance Scenarios**:
 
-1. **Given** `changeCobraSolver('optSolver-gurobi', 'LP')` succeeds, **When** `solveCobraLP` solves a feasible
+1. **Given** `changeCobraSolver('optSolver_gurobi', 'LP')` succeeds, **When** `solveCobraLP` solves a feasible
    LP under RunMat, **Then** `.stat = 1`, `.origStat` holds optSolver's status, and the objective, primal and dual
    values agree with the reference recorded from `gurobi` in MATLAB within the toolbox's feasibility tolerance
    (`feasTol`).
@@ -121,7 +126,7 @@ small problems; compare status, objective, primal and dual values with reference
 3. **Given** an infeasible or unbounded problem, **When** it is solved through either new solver, **Then** `.stat`
    follows the toolbox's canonical meaning (0 infeasible, 2 unbounded, -1 other) and `.origStat` keeps optSolver's
    own status.
-4. **Given** the toolbox runs in MATLAB, **When** a user asks for `optSolver-gurobi` or `optSolver-mosek`, **Then**
+4. **Given** the toolbox runs in MATLAB, **When** a user asks for `optSolver_gurobi` or `optSolver_mosek`, **Then**
    `changeCobraSolver` reports them unavailable, as for any solver that is not installed, and solver choice,
    defaults and every result in MATLAB are unchanged.
 
@@ -143,7 +148,7 @@ optSolver ones where available (MILP keeps the existing selection).
 **Acceptance Scenarios**:
 
 1. **Given** a local configuration with the solver library and licence locations, **When** the RunMat start-up
-   runs, **Then** the toolbox is initialised and `optSolver-gurobi`/`optSolver-mosek` are selected for the problem
+   runs, **Then** the toolbox is initialised and `optSolver_gurobi`/`optSolver_mosek` are selected for the problem
    types they support.
 2. **Given** a configuration value is missing or wrong (for example the Gurobi library cannot be found), **When**
    the start-up runs, **Then** it names the missing value and continues with the solvers that are available,
@@ -171,7 +176,7 @@ register in `requests/` shows it open or met; a met request names the evidence.
 
 1. **Given** a harness run, **When** a test fails because of a RunMat builtin, **Then** the failure is recorded
    with the builtin's name, the call that fails and the observed behaviour, and it is classified as a missing
-   builtin, a wrong builtin, a COBRA defect or an unclassified failure.
+   builtin, a wrong builtin, a RunMat language or runtime defect, a COBRA defect or an unclassified failure.
 2. **Given** a failure classified as a missing or wrong builtin, **When** it is processed, **Then** a request for a
    new or revised `matlab-interface-spec` specification is written, ready for that repository's process, and the
    failure record points to it.
@@ -222,9 +227,10 @@ register in `requests/` shows it open or met; a met request names the evidence.
   licences, toolbox and model paths, initialisation in the RunMat mode, solver selection), taking machine-specific
   values from a local configuration that is not committed. A documented template of that configuration MUST be
   provided.
-- **FR-007**: New solver names `optSolver-gurobi` and `optSolver-mosek` MUST be accepted by `changeCobraSolver`
+- **FR-007**: New solver names `optSolver_gurobi` and `optSolver_mosek` MUST be accepted by `changeCobraSolver`
   for the problem types each backend supports among LP, QP and CLP, and MUST be solved by `solveCobraLP`,
-  `solveCobraQP` and `solveCobraCLP` through optSolver, under RunMat. They are available where their entry point
+  `solveCobraQP` through optSolver, under RunMat; `optSolver_mosek` is also registered for CLP so that
+  `solveCobraCLP` (variational kinetics repository) can route to it. They are available where their entry point
   exists, as any solver is; in MATLAB it does not exist and the vendor interfaces are used (clarified at Gate 1).
   No code may test which runtime is running to choose a path. MILP through optSolver is out of scope (clarified); for MILP,
   `changeCobraSolver` MUST report both new solvers unavailable; selecting either for `'all'` MUST set the types it
@@ -240,8 +246,10 @@ register in `requests/` shows it open or met; a met request names the evidence.
 - **FR-010**: Selecting the new solvers MUST NOT change any default; existing solver names and their results MUST
   be unchanged.
 - **FR-011**: Every RunMat failure seen by the harness MUST be recorded with the test, the failing call and the
-  observed behaviour, and classified (missing builtin, wrong builtin, COBRA defect, unclassified). The record MUST
-  extend the existing findings inbox or its successor, not a competing list.
+  observed behaviour, and classified (missing builtin, wrong builtin, RunMat language or runtime defect, COBRA
+  defect, unclassified). A RunMat language or runtime defect becomes a RunMat request (FR-013); a COBRA defect
+  becomes a follow-up feature in this repository. The record MUST extend the existing findings inbox or its
+  successor, not a competing list.
 - **FR-012**: Each missing or wrong builtin (one per builtin, listing every affected test) MUST be written as a
   feature prompt for a new or revised specification directly in the `matlab-interface-spec` repository, ready for
   that repository's own process and constitution (clean room, provenance, human review), with a copy in this
@@ -257,7 +265,7 @@ register in `requests/` shows it open or met; a met request names the evidence.
   re-test in this repository that confirms it.
 - **FR-018**: This repository's agent MUST follow every open request to closure: re-test when it is delivered, mark
   it met, or write a follow-up prompt. The feature is complete only when `testAll` runs to the end under RunMat
-  (SC-001) and `optSolver-gurobi` and `optSolver-mosek` solve under RunMat (SC-008).
+  (SC-001) and `optSolver_gurobi` and `optSolver_mosek` solve under RunMat (SC-008).
 - **FR-014**: Any COBRA code path that exists only because RunMat diverges from MATLAB MUST follow constitution
   VIII-Runtime (opt-in, marker, register, reproducer, re-check).
 - **FR-015**: The new solver interfaces MUST have tests that run under RunMat and compare them, for every supported
@@ -295,7 +303,7 @@ register in `requests/` shows it open or met; a met request names the evidence.
   or wrong builtin links to a written specification request. No pass-count target applies (clarified).
 - **SC-007**: Every request the feature relies on appears in the `requests/` register with its state, and its prompt
   exists both in the target repository and in `requests/`.
-- **SC-008**: Under RunMat, `optSolver-gurobi` and `optSolver-mosek` are selected by the RunMat start-up and solve
+- **SC-008**: Under RunMat, `optSolver_gurobi` and `optSolver_mosek` are selected by the RunMat start-up and solve
   the LP, QP and CLP problems of `testAll`'s solver tests; every such test either passes or has a classified failure
   with an open request.
 
@@ -325,8 +333,8 @@ register in `requests/` shows it open or met; a met request names the evidence.
 | Requirement / scenario | Test | Source |
 |---|---|---|
 | US1, FR-001-FR-005, SC-001, SC-002, SC-004 | harness run records and MATLAB fast-mode `testAll` comparison | test/testAll.m, harness |
-| US2, FR-007-FR-010, FR-015, SC-003 | new solver interface tests under test/verifiedTests/base/solvers/ | solveCobraLP, solveCobraQP, solveCobraCLP, changeCobraSolver |
+| US2, FR-007-FR-010, FR-015, SC-003 | new solver interface tests under test/verifiedTests/base/testSolvers/ | solveCobraLP, solveCobraQP, mapSolverStatus, changeCobraSolver |
 | US3, FR-006 | start-up check in the harness | RunMat start-up |
 | US4, FR-011-FR-013, FR-016-FR-018, SC-005-SC-007 | failure records and the `requests/` register in this feature directory | — (no source function) |
-| FR-018, SC-008 | solver problem set run under RunMat by the harness | solveCobraLP, solveCobraQP, solveCobraCLP |
+| FR-018, SC-008 | solver problem set run under RunMat by the harness | solveCobraLP, solveCobraQP |
 | FR-014 | RunMat debt re-check | test/runtimeCompatibility/RunMat |
