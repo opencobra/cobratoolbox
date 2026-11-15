@@ -19,6 +19,7 @@
 ## Human Decisions
 | Date (UTC) | Gate | Option chosen | Consequence |
 |---|---|---|---|
+| 2026-11-15 | T013 result (after merge) | "Default off, then fix (Recommended)" | Prepared Harvey with the aim on: 2,213/2,215, killed by unknown SIGTERM at 25,163 s, basis 448,093 nnz (baseline 112,547 at 2,200). sparseBasis default to be set false through Spec Kit; follow-up feature to fix the Harvey behaviour; raw-Harvey aim-on run held |
 | 2026-11-15 | Gate 3 (in place of) | "merge all to devel" | Committed and merged into local develop with T013 Harvey runs still pending; Harvey results and the help note's Harvey numbers follow as a closeout commit. No push |
 | 2026-11-15 | T015 (implementation) | "testGreedyExtremeRayBasisResume should rely on a locally available test file not one in specs" | Scope widened by the user: its iDopaNeuroC reference is now greedyIDopaNeuroCLeftBaseline.mat beside the test (byte-identical copy of specs/20261025-235131-greedy-initial-basis/baseline/iDopaNeuroCLeft.mat); test passes from the tree |
 | 2026-11-15 | T010 (implementation) | "Pool 1, relax SC-002" | No default was exact on ecoli and good on Recon3D; pool 1, capped exchange; SC-002/FR-002 revised to lighter than aim off and within 2% of the minimum |

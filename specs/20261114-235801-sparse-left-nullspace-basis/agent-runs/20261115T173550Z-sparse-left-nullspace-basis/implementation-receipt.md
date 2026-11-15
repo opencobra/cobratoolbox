@@ -68,8 +68,10 @@ tools, testCheckNullspaceBasis, testNullspaceAccuracyTarget, external/, deprecat
 ## Unresolved issues
 
 1. **T013 Harvey is incomplete at the merge.**
-   - Prepared Harvey with the aim on (`benchmarkSparse('harvey', 20261115, 28800)`) started about 17:10 UTC, and
-     overlaps a few minutes of the Resume test rerun.
+   - Prepared Harvey with the aim on (`benchmarkSparse('harvey', 20261115, 28800)`) started 2026-11-15T12:09Z (not 17:10 as first written), and
+     overlaps a few minutes of the Resume test rerun. Outcome (recorded after the merge, measurements/benchmark.md):
+     killed by an unknown SIGTERM at 25,163 s at 2,213/2,215 rays, basis 448,093 non-zeros, about 4x the
+     baseline; the maintainer chose to set the default off and fix in a follow-up.
    - Raw Harvey with the aim on (3 h, US1 scenario 2) is still to run.
    - SC-001, SC-005 and the Harvey part of FR-007's help note are to be recorded in `measurements/benchmark.md`
      and the help text after these runs, as a follow-up commit.
