@@ -19,7 +19,8 @@
 #
 # Output (contract: specs/20261115-173718-runmat-testall-optsolver/contracts/harness-interface.md):
 #   run.json       provenance: commit, RunMat binary and version, configuration path, solvers, limits, times
-#   results.tsv    test, status (passed | failed | skipped | not runnable), seconds, reason
+#   results.tsv    test, status (passed | failed | skipped | not runnable), seconds, reason; a test is named by its
+#                  path under test/ without the extension (some file names occur in more than one folder)
 #   failures.tsv   test, class (unclassified until classified), call, observed, request
 #   console/       the console output of each segment
 #
@@ -187,7 +188,7 @@ else
     note "testAll could not list the tests under RunMat (${reason:-no error message}); listed with the same pattern instead"
     (cd "$ROOT/test" && find verifiedTests -name 'test*.m' -type f | LC_ALL=C sort) \
         | { if [ -n "$TESTS" ]; then grep -E -- "$TESTS"; else cat; fi; } \
-        | sed -E 's#.*/##; s#\.m$##' > "$LIST"
+        | sed -E 's#\.m$##' > "$LIST"
 fi
 rm -f "$RAW.list"
 : > "$RAW"
@@ -201,7 +202,7 @@ while :; do
     cut -f1 "$RAW" "$NOTRUN" | sort -u > "$OUT/done.txt"
     grep -vxF -f "$OUT/done.txt" "$LIST" > "$OUT/remaining.txt"
     [ -s "$OUT/remaining.txt" ] || break
-    regexp="[/\\\\]($(paste -sd'|' "$OUT/remaining.txt"))\\.m\$"
+    regexp="^($(paste -sd'|' "$OUT/remaining.txt"))\\.m\$"
     before=$(wc -l < "$RAW")
     SEGMENT=$((SEGMENT + 1))
     [ -n "$FIRST_RUN_SEGMENT" ] || FIRST_RUN_SEGMENT=$SEGMENT

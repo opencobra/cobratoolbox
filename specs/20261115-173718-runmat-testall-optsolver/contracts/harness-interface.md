@@ -24,7 +24,8 @@ test/runtimeCompatibility/RunMat/runTestAllRunMat.sh [--out DIR] [--time-limit S
   - The RunMat binary path, version and its repository commit (if it is in a git tree).
   - The configuration path (not its contents).
   - The solvers selected per type, the time limit, the start and end times, and the restart count.
-- `results.tsv`: one line per test, with the header
+- `results.tsv`: one line per test, with the header (a test is named by its path under `test/` without the
+  extension, because some test file names occur in more than one folder, e.g. `testCreateBIGraph`)
   `test<TAB>status<TAB>seconds<TAB>reason`.
   - `status` is one of `passed`, `failed`, `skipped`, `not runnable`.
   - `reason` is empty only for `passed`.

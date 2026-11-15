@@ -50,7 +50,7 @@ Output in the `--out` folder:
 
 | File | Content |
 |---|---|
-| `results.tsv` | `test`, `status` (`passed`, `failed`, `skipped`, `not runnable`), `seconds`, `reason` |
+| `results.tsv` | `test` (path under `test/` without `.m`, e.g. `verifiedTests/base/testSolvers/testMapSolverStatus`; some file names occur in two folders), `status` (`passed`, `failed`, `skipped`, `not runnable`), `seconds`, `reason` |
 | `failures.tsv` | one line per non-passed test: `test`, `class`, `call`, `observed`, `request`; `class` starts as `unclassified` |
 | `run.json` | commit, RunMat binary, version and commit, configuration path (not its contents), solvers, limits, times, restarts |
 | `console/` | RunMat console output of each process |

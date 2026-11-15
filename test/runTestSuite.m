@@ -27,10 +27,12 @@ function [results, resultTable] = runTestSuite(testNames)
 %    test/runtimeCompatibility/RunMat/ and by MATLAB runs that are compared with it):
 %
 %    - COBRA_RUNMAT_RESULTS=<file>: append one tab-separated line per finished test to <file>
-%      (test, status, seconds, reason; reason is empty for a passed test), and write the name of the test that
-%      is starting to <file>.current.
-%    - COBRA_RUNMAT_LIST_ONLY=1 (with COBRA_RUNMAT_RESULTS): write the names of the selected tests to
-%      <file>.list, one per line, and return without running any test.
+%      (test, status, seconds, reason; reason is empty for a passed test), and write the test that is
+%      starting to <file>.current. A test is identified by its path under test/ without the extension
+%      (for example verifiedTests/base/testSolvers/testMapSolverStatus), because some test file names occur
+%      in more than one folder.
+%    - COBRA_RUNMAT_LIST_ONLY=1 (with COBRA_RUNMAT_RESULTS): write the selected tests to <file>.list, one
+%      per line, and return without running any test.
 %
 % Author:
 %    - Thomas Pfau Jan 2018.
@@ -88,13 +90,14 @@ for i = 1:numel(testFileNames)
     testName = file;
     fprintf('****************************************************\n\n');
     fprintf('Running %s\n\n',testName);
+    testId = testIdentifier(testFileNames{i});
     if writeResults
-        writeCurrentTest([resultsFile '.current'], testName);
+        writeCurrentTest([resultsFile '.current'], testId);
     end
     testStart = tic;
     results(i) = runScriptFile([file ext]);
     if writeResults
-        appendResultLine(resultsFile, testName, results(i), toc(testStart));
+        appendResultLine(resultsFile, testId, results(i), toc(testStart));
     end
     fprintf('\n\n%s %s!\n',testName,results(i).status);
     if ~results(i).passed
@@ -128,7 +131,7 @@ end
 
 
 function writeTestList(listFile, testFileNames)
-% Write the names (without folder and extension) of the selected tests, one per line.
+% Write the identifiers (path under test/ without extension) of the selected tests, one per line.
 %
 % USAGE:
 %    writeTestList(listFile, testFileNames)
@@ -142,10 +145,25 @@ function writeTestList(listFile, testFileNames)
         error('COBRA:runTestSuite:resultsFile', 'Could not open %s for writing.', listFile);
     end
     for k = 1:numel(testFileNames)
-        [~, testName] = fileparts(testFileNames{k});
-        fprintf(fid, '%s\n', testName);
+        fprintf(fid, '%s\n', testIdentifier(testFileNames{k}));
     end
     fclose(fid);
+end
+
+function testId = testIdentifier(testFileName)
+% Identifier of a test in the result files: its path under test/ without the extension, with '/' separators.
+%
+% USAGE:
+%    testId = testIdentifier(testFileName)
+%
+% INPUT:
+%    testFileName:   path of the test file relative to test/, as listed by rdir
+%
+% OUTPUT:
+%    testId:         for example 'verifiedTests/base/testSolvers/testMapSolverStatus'
+
+    [folder, name] = fileparts(testFileName);
+    testId = strrep(fullfile(folder, name), '\', '/');
 end
 
 function writeCurrentTest(currentFile, testName)
