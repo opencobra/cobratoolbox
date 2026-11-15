@@ -254,8 +254,9 @@ register in `requests/` shows it open or met; a met request names the evidence.
   feature prompt for a new or revised specification directly in the `matlab-interface-spec` repository, ready for
   that repository's own process and constitution (clean room, provenance, human review), with a copy in this
   feature's `requests/` folder. The prompt records RunMat's observed behaviour only.
-- **FR-013**: Each capability this feature needs from optSolver, or from RunMat other than a builtin specification
-  (for example making optSolver callable from RunMat), MUST be written as a feature prompt directly in that
+- **FR-013**: Each capability this feature needs from optSolver, from the variational kinetics repository (home of
+  `solveCobraCLP`; confirmed at Gate 2), or from RunMat other than a builtin specification (for example making
+  optSolver callable from RunMat), MUST be written as a feature prompt directly in that
   repository, with a copy in `requests/`. A prompt for the RunMat repository MUST NOT contain MATLAB output or
   documentation (clean room).
 - **FR-016**: In each other repository, this feature MUST only add its prompt files (in one agreed request

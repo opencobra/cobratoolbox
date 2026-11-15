@@ -65,8 +65,8 @@ If `optsolver_capabilities` is undefined (MATLAB, or RunMat without the feature)
 ### QP (`solveCobraQP` fields A, b, F, c, lb, ub, csense, osense; objective osense·c'x + ½x'Fx, minimised)
 
 - **Objective**: sense `'min'`, c_opt = osense·c, Q = tril(F). Rows as for LP.
-- **Back to COBRA**: x, y = out.y, w = out.z (QP minimises, so there is no osense factor); f = c'x + ½x'Fx as
-  solveCobraQP computes it.
+- **Back to COBRA**: x; y = osense·out.y; w = osense·out.z, the convention of the gurobi QP branch
+  (`solveCobraQP.m:679`, `y = osense*pi`, `w = osense*rc`; analyze H1); f = c'x + ½x'Fx as solveCobraQP computes it.
 
 ### Status → `stat` (mapSolverStatus, cases `optSolver_gurobi` and `optSolver_mosek`, types LP and QP)
 

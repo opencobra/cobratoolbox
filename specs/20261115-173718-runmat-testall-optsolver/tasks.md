@@ -28,7 +28,8 @@ code, then the harness, then the requests.
 
 ## Phase 1: Setup (baselines)
 
-- [ ] T001 Record the MATLAB fast-mode `testAll` baseline on develop `1cf14bd32` with the existing
+- [ ] T001 Record the MATLAB fast-mode `testAll` baseline on this branch's merge base with develop (`22d753ccc`;
+  analyze I1; re-take it if the branch is rebased) with the existing
   snapshot driver. Store per-test statuses in `results/20261115-runmat-testall-optsolver/baseline/`
   (SC-004 reference).
 - [ ] T002 [P] Write `test/runtimeCompatibility/RunMat/runmat.env.template`: one documented line each for
@@ -68,6 +69,7 @@ code, then the harness, then the requests.
   - No machine paths.
 - [ ] T008 [US1] Write `test/runtimeCompatibility/RunMat/runTestAllRunMat.sh` to the harness contract:
   - source the configuration; check every path; refuse a MATLAB `RUNMAT_BIN`;
+  - identify the binary by `RUNMAT_BIN --version` printing `runmat` (analyze A1);
   - write `run.json`; get the test list (list-only mode, or the fallback glob with a note);
   - run `runmatStartup` then `testAll` in RunMat; watch `<file>.current` for the time limit;
   - restart after a crash or time-out with the remaining tests; record `not runnable`;
@@ -149,8 +151,8 @@ code, then the harness, then the requests.
   - The R0 initialisation stop is the first item (REQ-002).
   - Copy every request and register it. SC-006 and SC-007.
 - [ ] T026 [US4] Extend `specs/20261104-134231-runmat-init-exploration/findings.md` with one row per new finding, each
-  pointing to its failure record and request (FR-011: extend, not compete). Commit that inbox as part of this
-  feature, because it is untracked today.
+  pointing to its failure record and request (FR-011: extend, not compete). Commit that inbox in a separate commit
+  that notes its provenance (it was created by the RunMat exploration session; analyze C1).
 - [ ] T027 [US4] Closure loop (FR-018).
   - For each request that the target repository reports delivered: rebuild RunMat if needed, rerun the affected
     tests with the harness, and mark the request met with the delivering commit and the run path, or keep it open

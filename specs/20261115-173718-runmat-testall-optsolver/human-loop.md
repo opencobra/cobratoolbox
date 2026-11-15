@@ -19,6 +19,7 @@
 ## Human Decisions
 | Date (UTC) | Gate | Option chosen | Consequence |
 |---|---|---|---|
+| 2026-11-15 | Gate 2 | "Approve all T001-T031"; VK target "Yes, add it"; default-off feature "After this Gate 2" | All tasks approved; H1, I1, U2, C1, A1 fixes applied to data-model, tasks and spec; variationalKinetics confirmed as a request target; the sparseBasis default-off feature follows this one. Implementation waits for the constitution's invocation |
 | 2026-11-15 | plan (blocker questions) | CLP: "solveCobraCLP is in the variational kinetics repo"; names: "optSolver_gurobi (Recommended)" | Names optSolver_gurobi / optSolver_mosek; CLP registered for optSolver_mosek here, solveCobraCLP routing requested from variationalKinetics (REQ-003, target confirmed at Gate 2) |
 | 2026-11-15 | Gate 1 | "Continue to Bundle 2" | Plan, tasks, analyze, implementation review; stop at Gate 2 |
 | 2026-11-15 | Gate 1 (second revision) | "read my last prompt and then come back to the gate when you have thought about it." and "we dont need matlab to call the rust interface to the solvers because we already have matlab interfaces to those solvers" | First clarification superseded: optSolver-* are RunMat only; MATLAB keeps vendor interfaces and supplies reference results; FR-007, FR-015, SC-003, SC-008, US2 revised |
@@ -28,7 +29,12 @@
 | 2026-11-15 | — | "merge all to devel, then new speckit human loop feature: ... testAll ... runmat ... optSolver-gurobi and optSolver-mosek ... matlab-interface-spec ... optSolver repo" | Previous feature merged to local develop; this feature started; Bundle 1 then Gate 1; commits deferred to one per bundle |
 
 ## Approved Implementation Scope
-- Approved: no
+- Approved: yes (Gate 2, 2026-11-15); path: awaiting the user's invocation
+- Scope: all
+- Tasks approved: T001-T031
+- Tasks deferred: none
+- Files allowed: as in implementation-review.md, plus prompt files under requests/from-cobratoolbox/ in runmat, matlab-interface-spec, variationalKinetics (and optSolver if needed)
+- Files not allowed: as in implementation-review.md
 
 ## Pointers
 - Implementation receipt(s): (none yet)
