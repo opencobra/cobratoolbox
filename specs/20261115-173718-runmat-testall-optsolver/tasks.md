@@ -101,7 +101,8 @@ code, then the harness, then the requests.
     reference, and x, y, w within `feasTol`.
   - It asserts `stat` 0 or 2 on the infeasible and unbounded problems.
   - It asserts that `origStat`/`origStatText` are filled in.
-  - It solves one LP with a memory limit far below its need and asserts `stat = -1` with the native out-of-memory
+  - For each backend that supports a memory limit, it solves one LP with a limit far below its need and asserts
+    `stat = -1` with the native out-of-memory
     status kept, with the RunMat process still running (FR-019).
 - [ ] T015 [US2] Extend `test/verifiedTests/base/testSolvers/testMapSolverStatus.m` with the data-model status
   table, for both names and types LP and QP, including `Optimal` with `Failed` verification → -1. It must fail
@@ -109,7 +110,7 @@ code, then the harness, then the requests.
 - [ ] T016 [US2] In `src/base/solvers/getSetSolver/changeCobraSolver.m`, add availability cases for
   `optSolver_gurobi` and `optSolver_mosek`: available when `exist('optsolver_solve','file') == 3` and
   `optsolver_solve('capabilities')` reports the backend available (`try`/`catch`; the reason is printed at
-  `printLevel > 0`). Leave the substring vendor-path checks unchanged (Gate 2 revision).
+  `printLevel > 0`, including a MEX file found on MATLAB's path that MATLAB cannot load; analyze E1). Leave the substring vendor-path checks unchanged (Gate 2 revision).
 - [ ] T017 [US2] In `src/base/solvers/statusMapping/mapSolverStatus.m`, add the `optSolver_gurobi` and
   `optSolver_mosek` cases for LP and QP (data-model table). T015 passes.
 - [ ] T018 [US2] In `initCobraToolbox.m`:
@@ -119,6 +120,8 @@ code, then the harness, then the requests.
 - [ ] T019 [US2] Write `src/base/solvers/optSolver/solveOptSolverProblem.m` (data-model): COBRA LP or QP fields and
   parameters → `optsolver_solve` input; output → `x, f, y, w, s, stat, origStat, origStatText`. Unsupported
   parameters raise `COBRA:optSolver:unsupportedParameter` warnings. Include H1 help with the sign conventions.
+  `memLimitGB` is read from the solver-specific parameter struct that `solveCobraLP` and `solveCobraQP` already pass
+  through; `getCobraSolverParams.m` is not edited (analyze U3).
 - [ ] T032 [US2] Write `src/base/solvers/optSolver/optsolver_solve.c`, the C MEX gateway, per
   `contracts/optsolver-mex.md`, against optSolver's C interface header (REQ-001):
   - `'capabilities'` call, ABI-version check (`optsolver:abi`), solve call, MEX errors with the contract's

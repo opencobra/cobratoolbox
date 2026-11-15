@@ -266,8 +266,9 @@ register in `requests/` shows it open or met; a met request names the evidence.
   level) where optSolver supports them; unsupported parameters MUST be reported, not silently dropped.
 - **FR-019**: The bridge to optSolver MUST NOT copy the problem data in this repository's code (the backend's own
   model copy is outside its control), MUST reuse the backend environment across solves within one session, and MUST
-  accept a memory limit; a solve that exceeds it MUST return a status (stat -1 with the native status kept), not
-  end the process.
+  accept a memory limit; where the backend supports one, a solve that exceeds it MUST return a status (stat -1
+  with the native status kept), not end the process; where it does not (MOSEK 11.2 has no such parameter), the
+  limit is reported as unsupported (FR-009) unless optSolver provides an equivalent.
 - **FR-010**: Selecting the new solvers MUST NOT change any default; existing solver names and their results MUST
   be unchanged.
 - **FR-011**: Every RunMat failure seen by the harness MUST be recorded with the test, the failing call and the

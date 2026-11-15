@@ -47,7 +47,7 @@ the spec in the same session (noted "fixed").
 
 ## Cross-repository requirements
 
-- [x] CHK020 Is it unambiguous what this feature may change in the RunMat, optSolver and matlab-interface-spec repositories (its prompt files only)? [Clarity, Spec §FR-016] (revised at Gate 1)
+- [x] CHK020 Is it unambiguous what this feature may change in the RunMat, optSolver and matlab-interface-spec repositories (prompt files, plus changes through each repository's own process by user-authorised subagents)? [Clarity, Spec §FR-016] (revised at Gate 1 and Gate 2)
 - [x] CHK021 Is the location and form of the written requests specified, in the target repository and in `requests/`? [Completeness, Spec §FR-012, FR-013; per-repository location deferred to the plan by FR-016]
 - [x] CHK022 Is a request defined per builtin (not per failing test), listing every affected test? [Clarity, Spec §FR-012, Edge Cases]
 - [x] CHK023 Are the clean-room constraints on request content stated (RunMat behaviour only; no MATLAB output sent to RunMat)? [Consistency, Spec §FR-012, Assumptions]

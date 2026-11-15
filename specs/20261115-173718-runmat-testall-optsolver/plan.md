@@ -63,7 +63,8 @@ request to closure (FR-018).
 - MATLAB behaviour identical with the opt-ins off;
 - no runtime detection;
 - the clean room (no MATLAB output to the RunMat repository);
-- other repositories receive prompt files only;
+- other repositories receive prompt files; any other change there goes through that repository's own process,
+  by its maintainer or a user-authorised subagent under its constitution (FR-016);
 - the Harvey MATLAB run of 20261114-235801 keeps running in this tree, so harness runs must not stop it.
 
 **Scale/Scope**:
@@ -100,8 +101,10 @@ request to closure (FR-018).
 - **Spec-driven scope control**: files to edit are listed under Project Structure.
   - **Read-only**: `external/`, `deprecated/`, submodules, the vendor interfaces, `getNullSpace.m`, every
     analysis function, `~/Documents/MATLAB/startup.m`, and the RunMat, optSolver, matlab-interface-spec and
-    variationalKinetics trees except for adding prompt files (FR-016).
-  - **New dependency**: the RunMat `optsolver` feature, which is optional and absent in MATLAB.
+    variationalKinetics trees, except for prompt files and changes made through those repositories' own processes
+    (FR-016); `getCobraSolverParams.m`.
+  - **New dependency**: optSolver's C interface (optSolver feature 005-c-abi), linked only into the RunMat-built
+    MEX file, which is absent in MATLAB.
 - **MATLAB coding standards**:
   - no `evalc`; no `nargin` in new code (use `exist` or `isempty` guards);
   - warnings visible; `try`/`catch` rethrows with the stack;

@@ -20,6 +20,16 @@ one probe run. File references are to those trees.
     is added. `genpath`, `addpath`, `which` and the call itself all work.
   - **Wrong builtin** → `mfilename` is specified in `matlab-interface-spec` and fixed in RunMat by a user-authorised
     subagent (REQ-002).
+  - **Subagent results (2026-11-15)**: the `mfilename` specification is drafted in `matlab-interface-spec`
+    (branch `n17-mfilename`, `c567d72`, 53 MATLAB cases), awaiting that repository's approval gate; the RunMat
+    fix waits for it. Further RunMat defects seen there, each needing its own request: `mfilename` returns a
+    string, not char; option matching ignores case; a script on the path called from a function fails with
+    `RunMat:FunctionNameMismatch`; an anonymous function returned from a path function fails with
+    `RunMat:UndefinedSemanticFunction`.
+  - **System-HDF5 build (done, no RunMat change needed)**: `HDF5_DIR=/usr/lib/x86_64-linux-gnu/hdf5/serial
+    cargo build-no-occt --release` with Anaconda removed from `PATH` and the `CONDA_*` variables unset. The binary
+    needs `libhdf5_serial.so.103` and runs with no `LD_LIBRARY_PATH`
+    (`../runmat/.claude/worktrees/mfilename-fix/target/release/runmat`, unmodified `dabf48a44`).
   - **Stale workaround**: in 0.6.2, `which('initCobraToolbox')` returns the right path, so the D6/D24 branch may be
     removable. `recheckRunMat.sh` decides; a removable entry is removed with its workaround (VIII-Runtime).
 - **Debt register** (`test/runtimeCompatibility/RunMat/debtRegister.md`, measured at v0.6.2 `ebc6509f3`): seven

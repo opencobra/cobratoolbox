@@ -98,8 +98,8 @@ waits for the `mfilename` fix (REQ-002), though the harness records every test e
 
 ## Human Approval
 
-- Approved: pending (the earlier approval of T001-T031 was for the replaced design)
-- Approved option:
-- Approved tasks/scope:
+- Approved: yes
+- Approved option: Approve all, apply fixes (Recommended)
+- Approved tasks/scope: T001-T036; C2, U3, E1 applied
 - Required implementation invocation per constitution: `/speckit-implement` or the agent-assign pipeline
-- Date (UTC):
+- Date (UTC): 2026-11-15

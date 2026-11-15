@@ -10,7 +10,9 @@
   for optSolver, Gurobi and MOSEK. The binary goes to `$OPTSOLVER_MEX_DIR` (default
   `$HOME/.cache/cobratoolbox/optSolver/`), outside the repository. Generated binaries are never committed (IX).
 - **Path**: only `runmatStartup.m` adds `$OPTSOLVER_MEX_DIR`. In MATLAB the function is therefore absent and the
-  two solvers are unavailable; MATLAB keeps the vendor interfaces.
+  two solvers are unavailable; MATLAB keeps the vendor interfaces. If that folder is put on MATLAB's path by hand,
+  MATLAB cannot load the RunMat-built file; `changeCobraSolver` catches the error and reports the solver
+  unavailable with that reason (analyze E1).
 - **Data**: the gateway hands RunMat's array buffers to optSolver as borrowed pointers. It makes no copy of its own
   (FR-019). Sparse indices are `mwIndex` (`size_t`), the type `CscRef<usize>` takes.
 - **Environment reuse**: the gateway keeps one backend environment per backend in static storage between calls and
@@ -59,7 +61,7 @@ Cones are numeric arrays, not cells or struct arrays, so the call does not depen
 | `primalFeasTol`, `dualFeasTol` | solver default | `Options.primal_feasibility_tolerance`, `dual_feasibility_tolerance` |
 | `timeLimit` | none | `Options.time_limit` |
 | `solverLog` | false | `Options.solver_log` (log printed to the RunMat console) |
-| `memLimitGB` | none | backend memory limit (Gurobi `MemLimit`; the MOSEK equivalent per optSolver's feature) |
+| `memLimitGB` | none | backend memory limit, as optSolver's feature 005-c-abi defines it. Gurobi `SoftMemLimit` stops with a status; `MemLimit` would end in an error with no solution, so it is not used. MOSEK 11.2 has no memory-limit parameter; its handling is decided at optSolver's Gate 1 |
 | `rawNames`, `rawValues` | none | `Options.raw`; names as char rows, values as double (integer parameters passed as whole numbers) |
 
 ### `out` (struct)
