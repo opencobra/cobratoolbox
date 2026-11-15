@@ -91,11 +91,11 @@ code, then the harness, then the requests.
 
 ## Phase 4: US2, the optSolver solvers in the solver layer (P1)
 
-- [ ] T013 [US2] Write `research/recordOptSolverReference.m` and run it in MATLAB (R7). Solve 3 LPs (feasible,
+- [X] T013 [US2] Write `research/recordOptSolverReference.m` and run it in MATLAB (R7). Solve 3 LPs (feasible,
   infeasible, unbounded), the ecoli_core FBA LP and 2 convex QPs with `gurobi` and `mosek` through the vendor
   interfaces. Save problems and references (status, objective, x, y, w, solver versions) to
   `test/verifiedTests/base/testSolvers/optSolverReference.mat`.
-- [ ] T014 [US2] Write `test/verifiedTests/base/testSolvers/testOptSolverInterface.m`.
+- [X] T014 [US2] Write `test/verifiedTests/base/testSolvers/testOptSolverInterface.m`.
   - `prepareTest` requires `optSolver_gurobi` or `optSolver_mosek`, so the test skips in MATLAB.
   - For each available optSolver solver and each fixture problem, it asserts the same `stat` and objective as the
     reference, and x, y, w within `feasTol`.
@@ -104,20 +104,20 @@ code, then the harness, then the requests.
   - For each backend that supports a memory limit, it solves one LP with a limit far below its need and asserts
     `stat = -1` with the native out-of-memory
     status kept, with the RunMat process still running (FR-019).
-- [ ] T015 [US2] Extend `test/verifiedTests/base/testSolvers/testMapSolverStatus.m` with the data-model status
+- [X] T015 [US2] Extend `test/verifiedTests/base/testSolvers/testMapSolverStatus.m` with the data-model status
   table, for both names and types LP and QP, including `Optimal` with `Failed` verification → -1. It must fail
   before T017.
-- [ ] T016 [US2] In `src/base/solvers/getSetSolver/changeCobraSolver.m`, add availability cases for
+- [X] T016 [US2] In `src/base/solvers/getSetSolver/changeCobraSolver.m`, add availability cases for
   `optSolver_gurobi` and `optSolver_mosek`: available when `exist('optsolver_solve','file') == 3` and
   `optsolver_solve('capabilities')` reports the backend available (`try`/`catch`; the reason is printed at
   `printLevel > 0`, including a MEX file found on MATLAB's path that MATLAB cannot load; analyze E1). Leave the substring vendor-path checks unchanged (Gate 2 revision).
-- [ ] T017 [US2] In `src/base/solvers/statusMapping/mapSolverStatus.m`, add the `optSolver_gurobi` and
+- [X] T017 [US2] In `src/base/solvers/statusMapping/mapSolverStatus.m`, add the `optSolver_gurobi` and
   `optSolver_mosek` cases for LP and QP (data-model table). T015 passes.
-- [ ] T018 [US2] In `initCobraToolbox.m`:
+- [X] T018 [US2] In `initCobraToolbox.m`:
   - add `optSolver_gurobi` (LP, QP) and `optSolver_mosek` (LP, QP, CLP) to `SOLVERS`, with `.categ`;
   - add them to the agent/runmat presence check;
   - leave the default solver selection unchanged (FR-010).
-- [ ] T019 [US2] Write `src/base/solvers/optSolver/solveOptSolverProblem.m` (data-model): COBRA LP or QP fields and
+- [X] T019 [US2] Write `src/base/solvers/optSolver/solveOptSolverProblem.m` (data-model): COBRA LP or QP fields and
   parameters → `optsolver_solve` input; output → `x, f, y, w, s, stat, origStat, origStatText`. Unsupported
   parameters raise `COBRA:optSolver:unsupportedParameter` warnings. Include H1 help with the sign conventions.
   `memLimitGB` is read from the solver-specific parameter struct that `solveCobraLP` and `solveCobraQP` already pass
@@ -130,15 +130,15 @@ code, then the harness, then the requests.
   - one backend environment per backend kept in static storage, freed in a `mexAtExit` handler;
   - `memLimitGB` passed through.
   Blocked until optSolver's C interface is delivered; T019 and T020 do not wait for it.
-- [ ] T033 [US2] Write `src/base/solvers/optSolver/buildOptSolverMex.sh`: reads the local configuration, runs
+- [X] T033 [US2] Write `src/base/solvers/optSolver/buildOptSolverMex.sh`: reads the local configuration, runs
   `runmat mex` with `-I$OPTSOLVER_INCLUDE_DIR -L$OPTSOLVER_LIB_DIR -l<optSolver C library>` and the Gurobi and MOSEK
   link flags, writes the binary to `$OPTSOLVER_MEX_DIR`, never into the repository. `shellcheck` clean.
 - [ ] T034 [US2] Under RunMat, measure the memory cost of one solve of the largest fixture problem: whether RunMat's
   MEX conversion copies sparse A (RunMat's host-copy accounting), peak memory against nnz(A). Record the result in
   `measurements/optsolver-mex-memory.md`.
-- [ ] T020 [US2] Add the `optSolver_gurobi` / `optSolver_mosek` cases to `solveCobraLP.m` and `solveCobraQP.m`,
+- [X] T020 [US2] Add the `optSolver_gurobi` / `optSolver_mosek` cases to `solveCobraLP.m` and `solveCobraQP.m`,
   calling `solveOptSolverProblem`; the existing post-processing and residual checks run unchanged.
-- [ ] T021 [US2] In MATLAB, run `testMapSolverStatus`, `testChangeCobraSolver`, `testSolveCobraLP`,
+- [X] T021 [US2] In MATLAB, run `testMapSolverStatus`, `testChangeCobraSolver`, `testSolveCobraLP`,
   `testSolveCobraQP`, `testCobraSolverState` and `testOptSolverInterface`. The last must skip. Run `checkcode` on
   every edited and new `.m` file; there must be no new messages.
 - [ ] T022 [US2] Run MATLAB fast-mode `testAll` on this branch and compare with T001 (SC-004): identical per-test

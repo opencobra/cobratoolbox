@@ -534,6 +534,10 @@ SOLVERS.tomlab_cplex.type = {'LP', 'MILP', 'QP', 'MIQP'};
 %SOLVERS.lindo_old.type = {'LP'};
 %SOLVERS.lindo_legacy.type = {'LP'};
 SOLVERS.lp_solve.type = {'LP'};
+% optSolver through the optsolver_solve MEX gateway, built only for RunMat (feature 20261115-173718); MILP is not
+% supported through optSolver
+SOLVERS.optSolver_gurobi.type = {'LP', 'QP'};
+SOLVERS.optSolver_mosek.type = {'LP', 'QP', 'CLP'};
 %SOLVERS.opti.type = {'LP', 'MILP', 'QP', 'MIQP', 'NLP'};
 
 % definition of category of solvers with active support
@@ -544,6 +548,8 @@ SOLVERS.matlab.categ = 'active';
 SOLVERS.mosek.categ = 'active';
 SOLVERS.pdco.categ = 'active';
 SOLVERS.quadMinos.categ = 'active';
+SOLVERS.optSolver_gurobi.categ = 'active';
+SOLVERS.optSolver_mosek.categ = 'active';
 
 % definition of category of solvers with passive support
 SOLVERS.qpng.categ = 'passive';
@@ -606,7 +612,7 @@ else
     % check that changeCobraSolver itself uses holds, so tests that need a
     % missing solver are skipped rather than failed.
     % changeCobraSolver with validate=0 requires installed=true to set globals.
-    for agentSolver = {'glpk', 'pdco', 'mosek', 'matlab'}
+    for agentSolver = {'glpk', 'pdco', 'mosek', 'matlab', 'optSolver_gurobi', 'optSolver_mosek'}
         sname = agentSolver{1};
         if isfield(SOLVERS, sname)
             solverPresent = isAgentSolverInstalled(sname);
@@ -1085,12 +1091,14 @@ function solverOK = isAgentSolverInstalled(solverName)
 %    solverOK = isAgentSolverInstalled(solverName)
 %
 % INPUT:
-%    solverName:    one of 'glpk', 'mosek', 'pdco' or 'matlab'
+%    solverName:    one of 'glpk', 'mosek', 'pdco', 'matlab',
+%                   'optSolver_gurobi' or 'optSolver_mosek'
 %
 % OUTPUT:
 %    solverOK:      true if the solver's interface (or, for 'matlab', the
-%                   Optimization Toolbox and its license) is available;
-%                   false for any other name
+%                   Optimization Toolbox and its license; for the optSolver
+%                   names, the optsolver_solve MEX gateway and that backend)
+%                   is available; false for any other name
 
 switch solverName
     case 'glpk'
@@ -1101,6 +1109,8 @@ switch solverName
         solverOK = exist('pdco', 'file') >= 2;
     case 'matlab'
         solverOK = ~isempty(ver('optim')) && license('test', 'Optimization_Toolbox');
+    case {'optSolver_gurobi', 'optSolver_mosek'}
+        solverOK = isOptSolverBackendAvailable(strrep(solverName, 'optSolver_', ''));
     otherwise
         solverOK = false;
 end

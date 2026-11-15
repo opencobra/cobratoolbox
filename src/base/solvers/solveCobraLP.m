@@ -1026,6 +1026,15 @@ switch solver
             end
         end
 
+    case {'optSolver_gurobi', 'optSolver_mosek'}
+        % optSolver through the optsolver_solve MEX gateway (built only for RunMat)
+        optSolverResult = solveOptSolverProblem('LP', A, b, c, [], lb, ub, csense, osense, solver, ...
+            problemTypeParams, solverParams);
+        [x, f, y, w] = deal(optSolverResult.x, optSolverResult.f, optSolverResult.y, optSolverResult.w);
+        stat = optSolverResult.stat;
+        origStat = optSolverResult.origStat;
+        origStatText = optSolverResult.origStatText;
+
     case 'optarrow'
         optarrowResult = solveCobraLPOptArrow(LPproblem, problemTypeParams, solverParams);
         x = optarrowResult.x;

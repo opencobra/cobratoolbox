@@ -30,19 +30,27 @@ follows each open request to closure (FR-018).
 
 | ID | Target | Prompt | Written | State | Evidence | Tests |
 |---|---|---|---|---|---|---|
-| REQ-001 | optSolver | Input of `specs/005-c-abi/spec.md` in the optSolver worktree `optSolver-005-c-abi` (branch `005-c-abi`); optSolver's placement document has no destination for incoming requests yet. Copy: `REQ-001-c-interface.md` | 2026-11-15 | open: spec written, at optSolver Gate 1 (needs the maintainer's decision and three answers) | | `testOptSolverInterface` (SC-003, SC-008); T032-T034 |
-| REQ-002 | matlab-interface-spec, then RunMat | Specification: `specifications/mfilename/` on branch `n17-mfilename` (`c567d72`), draft. RunMat: `requests/from-cobratoolbox/REQ-002-mfilename-call-stack.md`. Copy: `REQ-002-mfilename-call-stack.md` | 2026-11-15 | open: specification awaits approval in matlab-interface-spec; RunMat feature not started | | initialisation probe (R0); every test, through `initCobraToolbox` |
-| REQ-003 | variationalKinetics | `requests/from-cobratoolbox/REQ-003-solveCobraCLP-optsolver.md`. Copy: `REQ-003-solveCobraCLP-optsolver.md` | | not yet written (T024) | | — (no COBRA test solves CLP) |
+| REQ-001 | optSolver | Input of `specs/005-c-abi/spec.md` in the optSolver worktree `optSolver-005-c-abi` (branch `005-c-abi`); optSolver's placement document has no destination for incoming requests yet. Copy: `REQ-001-c-interface.md` | 2026-11-15 | open: spec written by a user-authorised subagent, at optSolver Gate 1 (needs the maintainer's decision and three answers) | | `testOptSolverInterface` (SC-003, SC-008); T032-T034 |
+| REQ-002 | matlab-interface-spec, then RunMat | Specification: `specifications/mfilename/` on branch `n17-mfilename` (`c567d72`), draft. RunMat: `requests/from-cobratoolbox/REQ-002-mfilename-call-stack.md`. Copy: `REQ-002-mfilename-call-stack.md` | 2026-11-15 | open: specification awaits approval in matlab-interface-spec; RunMat feature not started | | root detection through `mfilename` |
+| REQ-003 | variationalKinetics | `requests/from-cobratoolbox/REQ-003-solveCobraCLP-optsolver.md`. Copy: `REQ-003-solveCobraCLP-optsolver.md` | 2026-11-15 | open | | — (no COBRA test solves CLP) |
+| REQ-004 | RunMat (approved spec: `subsasgn`) | `requests/from-cobratoolbox/REQ-004-char-indexed-assignment.md`. Copy: `REQ-004-char-indexed-assignment.md` | 2026-11-15 | open | | all 630 tests (start-up stop in `descFileRead`) |
+| REQ-005 | RunMat (approved spec: `strsplit`) | `requests/from-cobratoolbox/REQ-005-strsplit-escape-delimiter.md`. Copy: `REQ-005-strsplit-escape-delimiter.md` | 2026-11-15 | open | | start-up (`descFileRead`); tab-separated readers |
+| REQ-006 | RunMat (spec: `length`) | `requests/from-cobratoolbox/REQ-006-length-empty.md`. Copy: `REQ-006-length-empty.md` | 2026-11-15 | open: spec already approved and complete (matlab-interface-spec `specifications/length/` v0.2.0; no change). RunMat feature `081-length-empty` (worktree `length-empty`, uncommitted) stopped at RunMat Gate 1; overlaps uncommitted RunMat feature `078-length-arrayfun-cell2mat-n13` (worktree `agent-a7af41bfcd1cef13e`), which reports length, arrayfun and cell2mat implemented with its gates approved. User to choose: 081 alone, commit 078 instead, or both | | start-up (`configEnvVars`); `1:length(x)` loops |
+| REQ-007 | matlab-interface-spec (new `dir` spec), then RunMat | `requests/from-cobratoolbox/REQ-007-dir-missing-folder.md` in both. Copy: `REQ-007-dir-missing-folder.md` | 2026-11-15 | open | | optional-file lookups (`runmatStartup` avoids the case with an `exist` check) |
+| REQ-008 | RunMat | `requests/from-cobratoolbox/REQ-008-script-call-from-function.md`. Copy: `REQ-008-script-call-from-function.md` | 2026-11-15 | open | | functions and tests that call scripts |
+| REQ-009 | RunMat | `requests/from-cobratoolbox/REQ-009-anonymous-function-from-path-function.md`. Copy: `REQ-009-anonymous-function-from-path-function.md` | 2026-11-15 | open | | functions returning function handles |
+| REQ-010 | RunMat (approved spec: `specifications/setdiff/` in matlab-interface-spec) | `requests/from-cobratoolbox/REQ-010-setdiff-cellstr.md`. Copy: `REQ-010-setdiff-cellstr.md` | 2026-11-15 | open | | findings X9, X24 |
+| REQ-011 | RunMat (approved spec: `specifications/sort/`) | `requests/from-cobratoolbox/REQ-011-sort-cellstr.md`. Copy: `REQ-011-sort-cellstr.md` | 2026-11-15 | open | | findings X9 |
+| REQ-012 | RunMat (approved spec: `specifications/unique/`) | `requests/from-cobratoolbox/REQ-012-unique-cellstr.md`. Copy: `REQ-012-unique-cellstr.md` | 2026-11-15 | open | | findings X23 |
+| REQ-013 | RunMat (approved spec: `specifications/arrayfun/`) | `requests/from-cobratoolbox/REQ-013-arrayfun-struct.md`. Copy: `REQ-013-arrayfun-struct.md` | 2026-11-15 | open | | findings X19 |
+| REQ-014 | RunMat (approved spec: `specifications/cell2mat/`) | `requests/from-cobratoolbox/REQ-014-cell2mat-struct.md`. Copy: `REQ-014-cell2mat-struct.md` | 2026-11-15 | open | | findings X20 |
+| REQ-015 | RunMat (approved spec: `specifications/strjoin/`) | `requests/from-cobratoolbox/REQ-015-strjoin-cellstr.md`. Copy: `REQ-015-strjoin-cellstr.md` | 2026-11-15 | open | | findings X22 |
+| REQ-016 | RunMat (approved spec: `specifications/subsref/`) | `requests/from-cobratoolbox/REQ-016-logical-mask-cell-orientation.md`. Copy: `REQ-016-logical-mask-cell-orientation.md` | 2026-11-15 | open | | findings X21 |
+| REQ-017 | RunMat (approved spec: `specifications/subsasgn/`; same builtin as REQ-004) | `requests/from-cobratoolbox/REQ-017-numeric-two-subscript-growth.md`. Copy: `REQ-017-numeric-two-subscript-growth.md` | 2026-11-15 | open | | findings X11 |
+| REQ-018 | RunMat (language behaviour; no builtin) | `requests/from-cobratoolbox/REQ-018-unsuppressed-no-output-call.md`. Copy: `REQ-018-unsuppressed-no-output-call.md` | 2026-11-15 | open | | findings X23 |
 
-## Observed, to be written after the first harness classification (T025)
-
-Found by the REQ-002 subagent with the system-HDF5 binary; each needs its own request:
-
-- `mfilename` returns a string, not a char array.
-- `mfilename` option matching ignores case and surrounding spaces.
-- A script on the path called from a function fails with `RunMat:FunctionNameMismatch`.
-- An anonymous function returned from a function on the path fails when called, with
-  `RunMat:UndefinedSemanticFunction`.
+REQ-004, REQ-005 and REQ-006 stop `initCobraToolbox`, found in that order by probing with patched copies kept outside
+the source tree. Further start-up stops cannot be seen until they are met.
 
 ## This repository
 

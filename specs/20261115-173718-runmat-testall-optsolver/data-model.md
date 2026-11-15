@@ -39,8 +39,8 @@
 
 | Name | `.type` | `.categ` | Availability check |
 |---|---|---|---|
-| `optSolver_gurobi` | LP, QP | commercial | `optsolver_solve('capabilities').gurobi.available` |
-| `optSolver_mosek` | LP, QP, CLP | commercial | `optsolver_solve('capabilities').mosek.available` |
+| `optSolver_gurobi` | LP, QP | active | `optsolver_solve('capabilities').gurobi.available` |
+| `optSolver_mosek` | LP, QP, CLP | active | `optsolver_solve('capabilities').mosek.available` |
 
 If `exist('optsolver_solve','file') ~= 3` (MATLAB, or RunMat before the MEX file is built), the solver is not
 installed.
@@ -86,7 +86,8 @@ installed.
 ### Parameters → `options`
 
 - `feasTol` → primalFeasTol and dualFeasTol.
-- `optTol` → raw: Gurobi `OptimalityTol`; MOSEK the parameters `setMosekParam` maps `optTol` to.
+- `optTol` → dualFeasTol (overrides the `feasTol` value), as `setGurobiParam` (`OptimalityTol`) and `setMosekParam`
+  (dual tolerance) use it (implementation, T019).
 - `timeLimit` → timeLimit.
 - `memLimitGB` (new optional COBRA solver parameter, default none) → memLimitGB (FR-019).
 - `printLevel > 0` → solverLog = true.
