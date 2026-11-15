@@ -203,6 +203,11 @@ code, then the harness, then the requests.
   and point `human-loop.md` at it. If the closure loop is still open, write one receipt per implementation
   session, each stating which requests are open.
 - [ ] T031 Commit locally on the feature branch. Push or PR only with the maintainer's explicit confirmation.
+- [X] T037 Scope addition approved by the user on 2026-11-15 ("Add to this feature"): the harness found two test
+  files named `testCreateBIGraph`. Delete `test/verifiedTests/analysis/testTopology/testCreateBIGraph.m`, whose
+  assertions are a subset of `test/verifiedTests/analysis/testReactingMoieties/testCreateBIGraph.m` (the folder of
+  `src/analysis/topology/reactingMoieties/createBIGraph.m`'s other tests; III-Naming). Regenerate
+  `test/known-defects.md` with `python3 .github/scripts/known_defects.py` and run the remaining test.
 
 ---
 
