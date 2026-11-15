@@ -17,6 +17,17 @@ numel(strsplit(s, sprintf('\t')))                         % RunMat: 3
 numel(strsplit(s, '\t', 'CollapseDelimiters', false))     % RunMat: 1
 ```
 
+Also observed (consolidated build `feature/consolidated-cobra-repairs`, 2026-11-15): for char input the pieces are
+strings, not char rows:
+
+```
+c = strsplit('ab cd', ' ');
+class(c{1})            % RunMat: string; size 1x1
+```
+
+so `length(c{1})` is 1, and `x(1, 1:length(c{1})) = c{1}` fails with `RunMat:AssignmentShapeMismatch`. With the
+escape fixed, this is the next stop of `initCobraToolbox` (`descFileRead`).
+
 ## Specification
 
 Approved: `specifications/strsplit/` in matlab-interface-spec, statements 2, 3 and 9: the delimiter given as the
@@ -29,4 +40,4 @@ COBRA reads its tab-separated configuration files with `strsplit(line, '\t', ...
 
 ## Acceptance
 
-All three calls above give 3 pieces.
+All three calls above give 3 pieces, and for char input every piece is a char row (specification statement 1).
