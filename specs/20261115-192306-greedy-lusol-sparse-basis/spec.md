@@ -70,8 +70,12 @@ default of `param.sparseBasis` is still `true` on develop.
   earlier aim stays as an opt-in, benchmarked option (FR-010).
 - Q: How do automated tests obtain Recon3T fullRankFR? → A: A slim fixture under `test/` holds only `N` and its
   provenance; benchmarks load the full instance (FR-011).
-- Q: What wall-time bound must the new default meet on Recon3T fullRankFR? → A: No slower than the current plain search
-  (median over the benchmark seeds), which leaves room over the seed alone for sparsification (SC-001).
+- Q: Which remaining-directions strategy, and is an exact method wanted? → A: The pooled strategy (option (g)) is the
+  default. An exact MILP exchange that certifies the global minimum is available only when explicitly requested,
+  never by default. Every strategy starts from the LUSOL basis (FR-001, FR-006, FR-014).
+- Q: What wall-time bound must the new default meet on Recon3T fullRankFR? → A: Sparsity matters more than time. The
+  default is the sparsest option whose median time is at most 2x that of the current plain search (SC-001). This
+  replaces an earlier answer of "no slower than the plain search".
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -213,6 +217,10 @@ and writes one table plus a log.
   (FR-006) becomes the default sparsity aim. The earlier anchored construction and exchange pass stay available when
   `param.sparseBasis = true` is set, and form one of the benchmarked options (FR-007 (e)). The change of default MUST be
   recorded in the header note of FR-009.
+- **FR-014**: An exact mode, available only when explicitly requested, MUST start from the LUSOL seed and the
+  default completion (when LUSOL is unavailable, from the basis the existing search returns). It MUST then replace rays with strictly sparser independent ones until none can be replaced,
+  and report whether the result is certified a global minimum of the basis weight. It MUST never be on by default
+  and MUST respect the time budget.
 - **FR-011**: Automated tests MUST run on ecoli_core and on Recon3T fullRankFR. For Recon3T fullRankFR the repository
   MUST carry a slim fixture under `test/`, holding only `N = model.S(:, model.SConsistentRxnBool)` (5,795 × 8,734,
   sparse) and a provenance record (source file, its size and date, how `N` was extracted, and a checksum of `N`). The
@@ -239,8 +247,9 @@ and writes one table plus a log.
 ### Measurable Outcomes
 
 - **SC-001**: On Recon3T fullRankFR the default call returns a complete, verified basis, and its median wall time over
-  the benchmark seeds is at most the median wall time of the current search with no seed, the new sparsification off and
-  `param.sparseBasis = false`. Single-run evidence: 30.0 s for the plain search, 12.8 s for the seed alone.
+  the benchmark seeds is at most 2x the median wall time of the current search with no seed, the new sparsification off
+  and `param.sparseBasis = false`. Sparsity (SC-002) has priority: among options that meet this bound, the default is
+  the sparsest. Single-run evidence: 30.0 s for the plain search, 12.8 s for the seed alone.
 - **SC-002**: On Recon3T fullRankFR the median basis weight of the new default is strictly lower than that of the
   seed-only option. The margin is fixed at Gate 2 from the benchmark (measure first, then set).
 - **SC-003**: On ecoli_core the basis weight of the new default is within a margin of the exact minimum. The exact
@@ -277,4 +286,5 @@ and writes one table plus a log.
 | US2-2 / SC-001, SC-002 | benchmark script (specs/<feature>/measurements) — (no test) | src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis |
 | US2-3 / SC-003 | testGreedyExtremeRayBasis (ecoli_core exact minimum) | src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis |
 | US3-1, US3-2 / FR-007, FR-012 | benchmark script — (no test) | src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis |
-| FR-009, FR-010 | testGreedyExtremeRayBasis (defaults) and header review | src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis |
+| FR-009, FR-010 | testGreedyExtremeRayBasis (defaults) and header review |
+| FR-014 | testGreedyExtremeRayBasis (MILP mode on ecoli_core: certified 238) | src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis |
