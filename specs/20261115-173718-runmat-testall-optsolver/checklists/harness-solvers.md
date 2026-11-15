@@ -38,12 +38,12 @@ the spec in the same session (noted "fixed").
 
 - [x] CHK012 Are the problem types each new solver must support stated, with MILP explicitly excluded? [Completeness, Spec §FR-007, Clarifications]
 - [x] CHK013 Is the mapping from optSolver statuses to every canonical `.stat` value specified, including time limit and failed verification? [Clarity, Spec §FR-008] (fixed)
-- [x] CHK014 Is the agreement with the vendor interfaces quantified (status, objective, primal and dual within `feasTol`)? [Measurability, Spec §SC-003, US2]
+- [x] CHK014 Is the agreement with reference results recorded from the vendor interfaces in MATLAB quantified (status, objective, primal and dual within `feasTol`)? [Measurability, Spec §SC-003, FR-015] (revised at Gate 1)
 - [x] CHK015 Is the handling of solver parameters optSolver does not support specified? [Completeness, Spec §FR-009]
 - [x] CHK016 Is the `'all'` selection behaviour defined when a solver lacks MILP? [Edge Case, Spec §FR-007] (fixed)
-- [x] CHK017 Is the case of a missing optSolver library specified in both runtimes? [Edge Case, Spec §Edge Cases] (fixed)
+- [x] CHK017 Is the case of a missing optSolver entry point under RunMat specified? [Edge Case, Spec §Edge Cases] (revised at Gate 1)
 - [x] CHK018 Is sparse, non-densified problem data required for genome-scale models? [Non-Functional, Spec §FR-009]
-- [x] CHK019 Is "both runtimes, one code path, no runtime detection" stated without conflicting with VIII-Runtime? [Consistency, Spec §FR-007, FR-014]
+- [x] CHK019 Is "RunMat only, available where the entry point exists, no runtime test" stated, with the IV/VIII-Runtime question routed to the plan? [Consistency, Spec §FR-007, FR-014, Assumptions] (revised at Gate 1)
 
 ## Cross-repository requirements
 
@@ -74,3 +74,5 @@ the spec in the same session (noted "fixed").
 - [x] CHK035 Is RunMat use of the new solvers given its own measurable criterion? [Measurability, Spec §SC-008]
 - [x] CHK036 Is the follow-up path defined when a delivered request does not fix the problem? [Exception Flow, Spec §US4 scenario 4, FR-018]
 - [x] CHK037 Is the former "optSolver not callable" blocker removed consistently from Background and Assumptions? [Consistency, Spec §Background, Assumptions]
+- [x] CHK038 Is MATLAB behaviour with the new solver names requested (unavailable, nothing else changes) specified? [Coverage, Spec §US2 scenario 4]
+- [x] CHK039 Is the clean-room handling of MATLAB-recorded reference results stated? [Consistency, Spec §FR-015]
