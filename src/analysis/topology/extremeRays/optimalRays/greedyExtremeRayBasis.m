@@ -105,6 +105,29 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %    basis than before; `param.sparseBasis = false` reproduces earlier results exactly.
 %    Acceptance, the accuracy target and every earlier `status` field are unchanged.
 %
+%    CHANGE OF DEFAULT NUMERICAL BEHAVIOUR, November 2026, feature
+%    20261115-192306-greedy-lusol-sparse-basis. The basis now starts from the LUSOL nullspace
+%    basis that the function already computes. After a row permutation that basis is [X; I], so
+%    each column is a fundamental circuit, and a sign-definite column is an EXACT extreme ray,
+%    found without an LP (`param.lusolSeed`, default true). The directions it leaves are filled by
+%    a pooled completion (`param.remainingDirections = 'pooled'`, the default): anchored LPs posed
+%    in the coordinates of the LUSOL basis, with the matroid greedy rule applied to every candidate
+%    generated. `param.sparseBasis` now defaults to false: the pooled completion replaces it as the
+%    default sparsity aim. On the ecoli_core internal matrix the basis weight is the exact minimum,
+%    238 non-zeros, for 10 of 10 seeds (255 with the search alone). On Recon3T fullRankFR (5,795 x
+%    8,734, left nullity 236, gurobi, 5 seeds) 220 rays come from the seed and the weight is 31,700
+%    to 31,703 (median 31,700) in a median 9.1 s, against a median 32,131 in 24.2 s with the search
+%    alone and 35,658 in 38.5 s with the previous defaults. An opt-in exact mode, `'milp'`, then
+%    exchanges rays for strictly sparser ones until none can be replaced and reports a certified
+%    global minimum; it certifies ecoli_core in 2 s, but on Recon3T a 2 h budget gave one exchange
+%    (31,677 non-zeros) without completing the certificate, so it is never on by default. Without LUSOL
+%    (Windows, or `lusol_obj` not on the path) the function warns once and runs the search alone.
+%    A seeded run returns a different, equally valid, basis than before.
+%    `param.lusolSeed = false, param.remainingDirections = 'search', param.sparseBasis = true`
+%    reproduces the previous release exactly, and the same with `param.sparseBasis = false` the
+%    release before feature 20261114-235801. Acceptance, the accuracy target and every earlier
+%    `status` field are unchanged.
+%
 %
 % INPUT:
 %    model:      COBRA model structure with fields:
@@ -125,9 +148,13 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %                  * .solver - LP solver nominated for the duration of this call, restored afterwards on every exit path (default = `'gurobi'`, which returns exact vertices; falls back if it is not installed). Set to `''` to use the session's solver unchanged
 %                  * .initialBasis - supplied partial basis to complete (default = `[]`, none). Left mode: `k x m`, one candidate per row; right mode: `n x k`, one candidate per column, where `m` and `n` are the dimensions of the operative matrix after any consistency restriction. A candidate is rejected if any entry is negative, or if it misses the accuracy target that every accepted ray must meet; of the rest, those that raise the rank are kept in supplied order and the others are reported as dependent. Kept candidates are returned unchanged as the leading rows (right mode: columns) of `Zpos`, survive every restart, and only the missing rays are searched for; if they already span the nullspace no LP is solved
 %                  * .orthogonalBias - bias each random objective toward the part of the nullspace the rays held do not span, more strongly as the basis fills (default = true). false reproduces the objectives, the random stream and the results of earlier releases exactly. Not applied when the nullspace basis has more than `.maxElementsForSpectrum` elements
-%                  * .sparseBasis - aim for the sparsest non-negative basis, with the fewest non-zeros in `Zpos` (default = true): each candidate is an anchored LP that minimises the support of a ray independent of the rays held, candidates are accepted sparsest first, and an exchange pass then replaces large rays with sparser ones while the basis keeps full rank. false reproduces the objectives, the random stream and the results of earlier releases exactly. Acceptance (accuracy target, rank, non-negativity) is unchanged
+%                  * .sparseBasis - aim for the sparsest non-negative basis, with the fewest non-zeros in `Zpos` (default = false since feature 20261115-192306, whose pooled completion replaces it; it applies to directions the search still has to find): each candidate is an anchored LP that minimises the support of a ray independent of the rays held, candidates are accepted sparsest first, and an exchange pass then replaces large rays with sparser ones while the basis keeps full rank. false reproduces the objectives, the random stream and the results of earlier releases exactly. Acceptance (accuracy target, rank, non-negativity) is unchanged
 %                  * .sparseExchangeAttempts - anchored LPs tried per large ray in the exchange pass (default = 10); 0 skips the pass and keeps the anchored construction
-%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.targetedSignFirst` (+1 or -1) orients the targeted direction so that its largest-magnitude entry is positive and tries that sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall, and skips the anchored candidates; `.biasSchedule` (`'linear'`, `'quadratic'` or `'step'`) replaces the default schedule of the orthogonal bias weight, for comparing schedules; `.sparsePoolSize` and `.sparseExchangeThreshold` replace the default pool size and exchange threshold of the sparsest basis aim
+%                  * .lusolSeed - start from the sign-definite columns of the LUSOL nullspace basis, which are exact extreme rays, held after any kept `initialBasis` vectors and judged like them (default = true). false only to reproduce earlier releases; without LUSOL there is no seed and the `greedyExtremeRayBasis:noLUSOL` warning names `computer('arch')`
+%                  * .remainingDirections - how the directions the seed leaves are filled: `'pooled'` (default) pooled anchored LPs in the coordinates of the LUSOL basis and the matroid greedy rule over the pool; `'search'` the randomised search; `'milp'` (opt-in only, slower) `'pooled'`, then MILP exchanges with exact verification until no ray can be replaced by a strictly sparser one, which certifies a global minimum of `nnz(Zpos)` over bases containing the kept `initialBasis` vectors. Every strategy starts from the LUSOL seed; without LUSOL `'pooled'` falls back to `'search'` and `'milp'` exchanges on the basis the search returns
+%                  * .remainingPoolSize - anchors per round of the pooled completion (default = 20)
+%                  * .milpTimeLimit - seconds per MILP in `'milp'` (default = 300); the whole mode also stops at `param.maxTime`
+%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.lusolUnavailable` (logical) behaves as without LUSOL; `.noPoolGreedy` (logical) skips the final pool greedy of the pooled completion. `.targetedSignFirst` (+1 or -1) orients the targeted direction so that its largest-magnitude entry is positive and tries that sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall, and skips the anchored candidates; `.biasSchedule` (`'linear'`, `'quadratic'` or `'step'`) replaces the default schedule of the orthogonal bias weight, for comparing schedules; `.sparsePoolSize` and `.sparseExchangeThreshold` replace the default pool size and exchange threshold of the sparsest basis aim
 %                  * .checkpointFile - MAT-file to which the accepted rays are written while the search runs and on EVERY exit path: normal return, time budget, error and interrupt; a process stopped by signal has lost at most `checkpointInterval` seconds of rays. It holds the LARGEST basis accepted across restarts, always beginning with the kept supplied vectors, as `Zpos` in the caller's orientation (left mode: `k x m`; right mode: `n x k`), with `nBases`, `leftRight`, `raysExpected`, `acceptanceTarget`, `operativeFingerprint`, `elapsedTime`, `savedUtc` and `final` (true only for the verified basis written on return). Resume an interrupted run on the same model and mode with `C = load(file); param.initialBasis = C.Zpos;` (default = `''`, no checkpoint)
 %                  * .checkpointInterval - seconds between checkpoint writes during the search; a write happens at the top of the loop or on acceptance once this much time has passed and unsaved rays exist (default = 300)
 %
@@ -189,6 +216,13 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %                  * .maxRowSupport - the largest number of non-zeros in one ray of `Zpos` (0 if empty)
 %                  * .nAnchoredObjectives - anchored LPs solved, in the construction and the exchange pass
 %                  * .nExchanges - rays replaced by a sparser one in the exchange pass
+%                  * .lusolAvailable - LUSOL was found for `computer('arch')` (and `lusol_obj` is on the path)
+%                  * .lusolSeed - `'on'`, `'off'` (`param.lusolSeed = false`), `'unavailable'` (no LUSOL) or `'notAttempted'` (the call returned before the seed, the supplied basis was complete, or `param.maxTime` was already exhausted)
+%                  * .lusolSeedCandidates, .lusolSeedKept, .lusolSeedDependent, .lusolSeedRejected - sign-definite LUSOL columns, and how many were kept, found dependent (on kept `initialBasis` vectors) or rejected
+%                  * .remainingDirections - strategy used: `'pooled'`, `'search'`, `'milp'`, `'pooledFellBack'` (a non-LUSOL basis without private rows) or `'notAttempted'`
+%                  * .raysPooled, .nPooledLPs, .pooledCutShort - rays kept from the pooled completion, its LPs (also counted in `nLPSolves`), and whether `param.maxTime` cut it short
+%                  * .nMilpSolves, .nMilpExchanges, .milpCutShort - MILPs solved, rays replaced, and whether `param.maxTime` cut the exchange short (all 0/false unless `'milp'`)
+%                  * .globalMinimumCertified - true only in `'milp'` when the final pass proved, MILP by MILP, that no ray can be replaced by a strictly sparser independent one; exact up to replacements whose coordinate along a ray is below 1e-3 per unit mass
 %
 %                Candidates the search judged are counted by `.raysRejectedForAccuracy` and `.raysRejectedForDependence` exactly as before; supplied candidates are never counted there. If kept candidates outnumber the estimated nullity, every one is still returned, `.outcome` is `'complete'`, and the warning `greedyExtremeRayBasis:keptExceedsNullity` is raised.
 %
@@ -384,11 +418,12 @@ if isfield(param, 'testHook') && isstruct(param.testHook) && isfield(param.testH
     biasSchedule = param.testHook.biasSchedule;
 end
 
-% Sparsest basis aim (feature 20261114-235801-sparse-left-nullspace-basis). On by default;
-% false reproduces the objectives, the random stream and the results of the function before
-% that feature exactly.
+% Sparsest basis aim (feature 20261114-235801-sparse-left-nullspace-basis). Off by default since
+% feature 20261115-192306-greedy-lusol-sparse-basis, whose pooled completion replaces it as the
+% default sparsity aim (on Recon3D/Recon3T it made the basis heavier and on prepared Harvey about 4x
+% heavier); true applies it to the directions the search still has to find.
 if ~isfield(param, 'sparseBasis') || isempty(param.sparseBasis)
-    param.sparseBasis = true;
+    param.sparseBasis = false;
 end
 if ~(isscalar(param.sparseBasis) && (islogical(param.sparseBasis) || ...
         (isnumeric(param.sparseBasis) && any(param.sparseBasis == [0 1]))))
@@ -417,6 +452,61 @@ if isfield(param, 'testHook') && isstruct(param.testHook)
         sparseThresholdHook = param.testHook.sparseExchangeThreshold;
     end
 end
+
+% LUSOL seed and completion of the remaining directions (feature
+% 20261115-192306-greedy-lusol-sparse-basis). The basis starts from the sign-definite columns of
+% the LUSOL nullspace basis, which are exact extreme rays, and the directions they leave are
+% filled by the pooled completion ('pooled', default), the randomised search ('search'), or the
+% pooled completion followed by MILP exchanges to a certified minimum ('milp', opt-in only).
+if ~isfield(param, 'lusolSeed') || isempty(param.lusolSeed)
+    param.lusolSeed = true;
+end
+if ~(isscalar(param.lusolSeed) && (islogical(param.lusolSeed) || ...
+        (isnumeric(param.lusolSeed) && any(param.lusolSeed == [0 1]))))
+    error('greedyExtremeRayBasis:invalidParam', ...
+        'param.lusolSeed must be a logical scalar (true or false).');
+end
+param.lusolSeed = logical(param.lusolSeed);
+if ~isfield(param, 'remainingDirections') || isempty(param.remainingDirections)
+    param.remainingDirections = 'pooled';
+end
+if ~((ischar(param.remainingDirections) || (isstring(param.remainingDirections) && ...
+        isscalar(param.remainingDirections))) && ...
+        any(strcmp(char(param.remainingDirections), {'pooled', 'search', 'milp'})))
+    error('greedyExtremeRayBasis:invalidParam', ...
+        'param.remainingDirections must be ''pooled'', ''search'' or ''milp''.');
+end
+param.remainingDirections = char(param.remainingDirections);
+if ~isfield(param, 'remainingPoolSize') || isempty(param.remainingPoolSize)
+    param.remainingPoolSize = 20;
+end
+if ~(isscalar(param.remainingPoolSize) && isnumeric(param.remainingPoolSize) && ...
+        isreal(param.remainingPoolSize) && isfinite(param.remainingPoolSize) && ...
+        param.remainingPoolSize >= 1 && param.remainingPoolSize == round(param.remainingPoolSize))
+    error('greedyExtremeRayBasis:invalidParam', ...
+        'param.remainingPoolSize must be a positive integer.');
+end
+if ~isfield(param, 'milpTimeLimit') || isempty(param.milpTimeLimit)
+    param.milpTimeLimit = 300;
+end
+if ~(isscalar(param.milpTimeLimit) && isnumeric(param.milpTimeLimit) && ...
+        isreal(param.milpTimeLimit) && param.milpTimeLimit > 0)
+    error('greedyExtremeRayBasis:invalidParam', ...
+        'param.milpTimeLimit must be a positive scalar (seconds).');
+end
+% TEST ONLY: behave as if LUSOL were unavailable, and skip the final pool greedy of the pooled
+% completion. Absent, neither changes anything.
+lusolUnavailableHook = false;
+noPoolGreedyHook = false;
+if isfield(param, 'testHook') && isstruct(param.testHook)
+    if isfield(param.testHook, 'lusolUnavailable') && ~isempty(param.testHook.lusolUnavailable)
+        lusolUnavailableHook = logical(param.testHook.lusolUnavailable);
+    end
+    if isfield(param.testHook, 'noPoolGreedy') && ~isempty(param.testHook.noPoolGreedy)
+        noPoolGreedyHook = logical(param.testHook.noPoolGreedy);
+    end
+end
+lusolInfo = emptyLusolInfo();
 
 % Partition of the supplied basis into kept, dependent and rejected vectors. It is
 % reported on every return path, including those that return before the supplied
@@ -471,6 +561,7 @@ if ~isfield(model,'SConsistentRxnBool')
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
     status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
     status = addSparseBasisStatus(status, 'notAttempted', [], 0, 0);
+    status = addLusolStatus(status, lusolInfo);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     warning('greedyExtremeRayBasis:missingField', '%s %s', status.message, status.howToObtain);
     return;
@@ -496,6 +587,7 @@ if ~any(model.SConsistentRxnBool) %check if positive vector in left nullspace
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
     status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
     status = addSparseBasisStatus(status, 'notAttempted', [], 0, 0);
+    status = addLusolStatus(status, lusolInfo);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     return;
 end
@@ -584,14 +676,34 @@ if strcmp(regime, 'badlyScaled')
     status = addInitialBasisStatus(status, initialBasisPartition, 0, 0, 0);
     status = addOrthogonalBiasStatus(status, param.orthogonalBias, 'notInitialised', 0);
     status = addSparseBasisStatus(status, 'notAttempted', [], 0, 0);
+    status = addLusolStatus(status, lusolInfo);
     status.checkpointFile = '';   % returned before the search: nothing to checkpoint
     warning('greedyExtremeRayBasis:badlyScaled', '%s', status.message);
     return
 end
 
 %compute linear basis for left nullspace
+%
+% LUSOL (feature 20261115-192306, research R8). getNullSpace uses a sparse LUSOL factorisation on
+% glnxa64 and maci64, whose basis has the structure the seed and the pooled completion need; on
+% those architectures without lusol_obj on the path it raises an error. Without LUSOL the basis
+% does not start from the LUSOL nullspace: the search finds every ray, and the caller is told so.
+lusolInfo.lusolAvailable = ~lusolUnavailableHook && ...
+    any(strcmp(computer('arch'), {'glnxa64', 'maci64'})) && ~isempty(which('lusol_obj'));
+if ~lusolInfo.lusolAvailable && (param.lusolSeed || ~strcmp(param.remainingDirections, 'search'))
+    warning('greedyExtremeRayBasis:noLUSOL', ['LUSOL is not available on this computer ' ...
+        '(computer(''arch'') = %s), so the basis does not start from the LUSOL nullspace: the ' ...
+        'seed and the pooled completion are skipped and the randomised search finds every ray.'], ...
+        computer('arch'));
+end
 printLevelL=0;
-[Z,rankS]=getNullSpace(model.S',printLevelL);
+if lusolInfo.lusolAvailable || ispc
+    % on Windows getNullSpace has its own non-LUSOL path, unchanged
+    [Z,rankS]=getNullSpace(model.S',printLevelL);
+else
+    Z = null(full(model.S'));
+    rankS = nVar - size(Z, 2);
+end
 
 Z=Z';
 
@@ -625,6 +737,70 @@ if ~isempty(param.initialBasis)
         model.S, acceptanceTarget);
 end
 nKept = size(keptBasis, 1);
+% the caller's kept vectors only; nKept grows below with the seed and the pooled rays
+nKeptSupplied = nKept;
+
+% LUSOL SEED AND POOLED COMPLETION (feature 20261115-192306-greedy-lusol-sparse-basis,
+% research R1-R3).
+%
+% After a row permutation and a positive column scaling, the LUSOL basis is [X; I]: each column
+% j is non-zero on one free metabolite of its own plus pivot metabolites only, so it is the only
+% nullspace vector, up to scale, with support in that set -- a fundamental circuit. A
+% sign-definite circuit is an EXACT extreme ray of {w >= 0 : S'*w = 0}, found without an LP: the
+% seed. Each column also has a private row r_j, non-zero in that column only, so any nullspace
+% vector w equals Z'*lambda with lambda_j = w(r_j)/Z(j,r_j): its coordinates, and its
+% independence from the rays held, are read off d entries of w. The pooled completion uses
+% them to fill the directions the seed leaves (pooledCompletion). Seed and pooled rays are
+% judged like supplied vectors (non-negative, within the acceptance target, raising the rank),
+% are kept after the caller's vectors, and survive every restart; the search only looks for what
+% is still missing.
+tStart = tic;
+remainingStrategy = param.remainingDirections;
+if ~lusolInfo.lusolAvailable && strcmp(remainingStrategy, 'pooled')
+    remainingStrategy = 'search';
+end
+lusolInfo.remainingDirections = remainingStrategy;
+if ~param.lusolSeed
+    lusolInfo.lusolSeed = 'off';
+elseif ~lusolInfo.lusolAvailable
+    lusolInfo.lusolSeed = 'unavailable';
+end
+nSeedKept = 0;
+% the seed and the completion are part of the search: an exhausted budget (param.maxTime = 0) skips them
+if lusolInfo.lusolAvailable && nKept < nVar - rankS && toc(tStart) <= param.maxTime && ...
+        (param.lusolSeed || any(strcmp(remainingStrategy, {'pooled', 'milp'})))
+    [lusolColumns, privateRow, privateValue] = lusolCoordinates(Z');
+    if param.lusolSeed
+        seedRows = lusolSeedRows(lusolColumns);
+        [keptBasis, seedPartition] = partitionCandidates(keptBasis, seedRows, model.S, acceptanceTarget);
+        lusolInfo.lusolSeed = 'on';
+        lusolInfo.lusolSeedCandidates = size(seedRows, 1);
+        lusolInfo.lusolSeedKept = numel(seedPartition.keptIndex);
+        lusolInfo.lusolSeedDependent = numel(seedPartition.dependentIndex);
+        lusolInfo.lusolSeedRejected = numel(seedPartition.rejectedIndex);
+        nSeedKept = lusolInfo.lusolSeedKept;
+        nKept = size(keptBasis, 1);
+    end
+    if any(strcmp(remainingStrategy, {'pooled', 'milp'})) && nKept < nVar - rankS
+        if isempty(privateRow)
+            lusolInfo.remainingDirections = 'pooledFellBack';
+        else
+            [pooledRows, lusolInfo.nPooledLPs, lusolInfo.pooledCutShort] = pooledCompletion( ...
+                lusolColumns, privateRow, privateValue, keptBasis, nVar - rankS, param, ...
+                noPoolGreedyHook, tStart);
+            [keptBasis, pooledPartition] = partitionCandidates(keptBasis, pooledRows, model.S, ...
+                acceptanceTarget);
+            lusolInfo.raysPooled = numel(pooledPartition.keptIndex);
+            nKept = size(keptBasis, 1);
+        end
+    end
+    if param.printLevel > 0
+        fprintf('%s\n', sprintf(['greedyExtremeRayBasis: LUSOL seed %d of %d sign-definite ' ...
+            'columns kept; %d rays from the pooled completion (%d LPs); %d of %d rays held.'], ...
+            lusolInfo.lusolSeedKept, lusolInfo.lusolSeedCandidates, lusolInfo.raysPooled, ...
+            lusolInfo.nPooledLPs, nKept, nVar - rankS));
+    end
+end
 
 % ORTHOGONAL BIAS STATE (research R2). Q is an orthonormal basis of the nullspace, built
 % once; C holds the coordinates of the held rays in it, one row per held ray. The
@@ -645,7 +821,8 @@ end
 
 nBases=nKept;
 nTry=0;
-t1 = tic;
+% the total budget param.maxTime runs from the LUSOL seed and pooled completion, which are part of the search
+t1 = tStart;
 % t2 times the search for the CURRENT basis vector. It must be initialised here, not
 % only when a ray is first accepted: a run in which no ray is ever accepted would
 % otherwise reach toc(t2) with t2 undefined.
@@ -1148,7 +1325,29 @@ if param.printLevel>0
 
     end
     % rays the search had to find per attempt; kept supplied vectors were not searched for
-    fprintf('%s%g\n','Hit fraction ',(nVar-rankS-nKept)/nTry);
+    if nTry > 0
+        fprintf('%s%g\n','Hit fraction ',(nVar-rankS-nKept)/nTry);
+    end
+end
+
+% MILP EXCHANGE (opt-in only: param.remainingDirections = 'milp'; feature 20261115-192306,
+% research R4). A matroid basis is of minimum weight iff no single exchange makes it lighter, so
+% every ray except the caller's kept vectors is offered, largest first, to a MILP for the sparsest
+% independent non-negative replacement; a replacement is used only after it is verified exactly on
+% its support. Without LUSOL it runs on the basis the search returned.
+if strcmp(param.remainingDirections, 'milp') && nBases == nVar - rankS && nBases > nKeptSupplied
+    milpSolverOnEntry = CobraSolverState.getSolver('MILP');
+    if ~strcmp(milpSolverOnEntry, solverUsed) && changeCobraSolver(solverUsed, 'MILP', 0) && ...
+            ~isempty(milpSolverOnEntry)
+        restoreMilpSolver = onCleanup(@() changeCobraSolver(milpSolverOnEntry, 'MILP', 0));
+    end
+    [Zpos(1:nBases, :), lusolInfo.nMilpSolves, lusolInfo.nMilpExchanges, ...
+        lusolInfo.globalMinimumCertified, lusolInfo.milpCutShort] = milpExchange(Zpos(1:nBases, :), ...
+        nKeptSupplied + 1, model.S, acceptanceTarget, param, t1, lusolInfo.lusolAvailable);
+    if lusolInfo.nMilpExchanges > 0 && ~isempty(param.checkpointFile)
+        checkpointState('Zpos') = Zpos(1:nBases, :);
+        checkpointState('dirty') = true;
+    end
 end
 
 % Verify the accuracy and non-negativity that were required, ON THE RETURNED
@@ -1173,12 +1372,12 @@ if nBases > 0
     residualByRow = full(max(abs(Zpos*model.S), [], 2));
 end
 failsTarget = residualByRow > acceptanceTarget;
-if any(failsTarget(1:nKept))
+if any(failsTarget(1:nKeptSupplied))
     % A kept supplied vector passed this very check before the search began and is never
     % modified, so it cannot fail here. If it does, something has altered it, and
     % dropping it silently would return a basis that no longer contains what the caller
-    % supplied.
-    failedKept = find(failsTarget(1:nKept));
+    % supplied. (Seed and pooled rays held after them are dropped like any other ray.)
+    failedKept = find(failsTarget(1:nKeptSupplied));
     error('greedyExtremeRayBasis:keptRowFailedVerification', ...
         ['Kept supplied vector(s) %s failed the final accuracy verification ' ...
         '(largest residual %g against target %g), which they passed on entry.'], ...
@@ -1331,6 +1530,8 @@ status.spectrumTime = spectrumTime;
 status.shortfallKind = shortfallKind;
 status.attainableDimension = attainableDimension;
 status.attainableDimensionAssessed = attainableDimensionAssessed;
+% the LPs of the pooled completion count among the LPs solved
+nLPSolves = nLPSolves + lusolInfo.nPooledLPs;
 status = addInitialBasisStatus(status, initialBasisPartition, nBases, nSignRetries, nLPSolves);
 status = addOrthogonalBiasStatus(status, param.orthogonalBias, biasVerdict, nBiasedObjectives);
 if ~sparseOn
@@ -1341,6 +1542,7 @@ else
     sparseVerdict = 'on';
 end
 status = addSparseBasisStatus(status, sparseVerdict, Zpos, nAnchoredObjectives, nExchanges);
+status = addLusolStatus(status, lusolInfo);
 status.elapsedTime = toc(t1);
 status.checkpointFile = param.checkpointFile;
 if ~isempty(param.checkpointFile)
@@ -2064,4 +2266,451 @@ else
 end
 status.nAnchoredObjectives = nAnchoredObjectives;
 status.nExchanges = nExchanges;
+end
+
+
+function info = emptyLusolInfo()
+% State of the LUSOL seed, the completion of the remaining directions and the MILP exchange
+% (feature 20261115-192306), as reported in status on every return path.
+info = struct();
+info.lusolAvailable = false;
+info.lusolSeed = 'notAttempted';
+info.lusolSeedCandidates = 0;
+info.lusolSeedKept = 0;
+info.lusolSeedDependent = 0;
+info.lusolSeedRejected = 0;
+info.remainingDirections = 'notAttempted';
+info.raysPooled = 0;
+info.nPooledLPs = 0;
+info.pooledCutShort = false;
+info.nMilpSolves = 0;
+info.nMilpExchanges = 0;
+info.globalMinimumCertified = false;
+info.milpCutShort = false;
+end
+
+
+function status = addLusolStatus(status, info)
+% Adds the LUSOL seed and completion fields to a status structure, one at a time.
+names = fieldnames(info);
+for iName = 1:numel(names)
+    status.(names{iName}) = info.(names{iName});
+end
+end
+
+
+function [Zc, privateRow, privateValue] = lusolCoordinates(Zt)
+% The LUSOL nullspace basis Zt (m x d, one basis vector per column) with round-off removed: entries
+% below 1e-9 of their column's largest magnitude are zeroed (research R2: the number of
+% sign-definite columns of Recon3T is flat from 1e-12 to 1e-6). privateRow(j) is a row non-zero in
+% column j only, the one of largest magnitude, and privateValue(j) its entry, so that a nullspace
+% vector w has coordinates w(privateRow)./privateValue in this basis (research R1). Both are empty
+% when some column has no private row, which a LUSOL basis always has but another basis need not.
+[m, d] = size(Zt);
+[iRow, jCol, value] = find(Zt);
+iRow = iRow(:);                             % find returns rows for a one-row matrix
+jCol = jCol(:);
+value = full(value(:));
+colMax = full(max(abs(Zt), [], 1));
+keep = abs(value) >= 1e-9 * reshape(colMax(jCol), [], 1);
+Zc = sparse(iRow(keep), jCol(keep), value(keep), m, d);
+[iRow, jCol, value] = find(Zc);
+iRow = iRow(:);
+jCol = jCol(:);
+value = full(value(:));
+rowCount = full(sum(Zc ~= 0, 2));
+single = rowCount(iRow) == 1;
+privateRow = zeros(1, d);
+privateValue = zeros(1, d);
+best = zeros(1, d);
+for iEntry = reshape(find(single), 1, [])
+    j = jCol(iEntry);
+    if abs(value(iEntry)) > best(j)
+        best(j) = abs(value(iEntry));
+        privateRow(j) = iRow(iEntry);
+        privateValue(j) = value(iEntry);
+    end
+end
+if any(privateRow == 0)
+    privateRow = [];
+    privateValue = [];
+end
+end
+
+
+function seedRows = lusolSeedRows(Zc)
+% The sign-definite columns of the cleaned LUSOL basis, as non-negative rows of unit mass (as the
+% search normalises its rays). Each is a fundamental circuit, so an exact extreme ray (research R1).
+hasNegative = full(any(Zc < 0, 1));
+hasPositive = full(any(Zc > 0, 1));
+signOf = zeros(1, size(Zc, 2));
+signOf(hasPositive & ~hasNegative) = 1;
+signOf(hasNegative & ~hasPositive) = -1;
+selected = find(signOf ~= 0);
+if isempty(selected)
+    seedRows = sparse(0, size(Zc, 1));
+    return
+end
+seedRows = (Zc(:, selected) .* signOf(selected))';
+seedRows = seedRows ./ full(sum(seedRows, 2));
+end
+
+
+function [keptBasis, partition] = partitionCandidates(keptBasis, candidates, S, acceptanceTarget)
+% Appends to keptBasis the candidate rows that pass the acceptance of supplied vectors (no negative
+% entry; largest residual entry within the target; raising the rank), in order, exactly as
+% partitionInitialBasis judges them. The rank of all passing rows is tested at once first, which is
+% what the seed and the pooled rays almost always need, and row by row only if that fails.
+nCandidates = size(candidates, 1);
+partition = emptyInitialBasisPartition(nCandidates);
+if nCandidates == 0
+    return
+end
+isNegative = full(any(candidates < 0, 2));
+residual = full(max(abs(candidates * S), [], 2));
+for iCandidate = 1:nCandidates
+    if isNegative(iCandidate)
+        partition.rejectedIndex(end+1) = iCandidate;
+        partition.rejectedReason{end+1} = 'negative';
+    elseif residual(iCandidate) > acceptanceTarget
+        partition.rejectedIndex(end+1) = iCandidate;
+        partition.rejectedReason{end+1} = 'accuracy';
+    end
+end
+passing = setdiff(1:nCandidates, partition.rejectedIndex);
+if isempty(passing)
+    return
+end
+trialBasis = [keptBasis; candidates(passing, :)];
+supportBool = full(any(trialBasis ~= 0, 1));
+if getRankLUSOL(trialBasis(:, supportBool)) == size(trialBasis, 1)
+    keptBasis = trialBasis;
+    partition.keptIndex = passing;
+    return
+end
+for iCandidate = passing
+    trialBasis = [keptBasis; candidates(iCandidate, :)];
+    supportBool = full(any(trialBasis ~= 0, 1));
+    if size(trialBasis, 1) == 1 || getRankLUSOL(trialBasis(:, supportBool)) == size(trialBasis, 1)
+        keptBasis = trialBasis;
+        partition.keptIndex(end+1) = iCandidate;
+    else
+        partition.dependentIndex(end+1) = iCandidate;
+    end
+end
+end
+
+
+function [rays, nLPs, cutShort] = pooledCompletion(Zc, privateRow, privateValue, held, nTarget, ...
+    param, noPoolGreedy, tStart)
+% Pooled completion of the directions the held rays do not span (research R3, option (g)).
+%
+% Every candidate is the optimal vertex of an anchored LP posed in the coordinates lambda of the
+% LUSOL basis (d free variables, w = Zc*lambda):
+%
+%     minimise 1'*Zc*lambda  subject to  Zc*lambda >= 0,  a'*lambda = 1,
+%
+% so w = Zc*lambda is a non-negative nullspace vector of least mass, on an extreme ray. In rounds,
+% param.remainingPoolSize metabolites that no held ray covers are drawn and anchored (a = Zc(i,:)';
+% an infeasible anchor reaches no non-negative vector and is never drawn again), and the sparsest
+% candidate is accepted. Each is independent of the held rays because they are zero at its anchor.
+% Once every reachable metabolite is covered, a random direction g of the coordinates, orthogonal
+% to those held, is the anchor (a = g, then -g). Finally the matroid greedy rule is applied to every
+% candidate generated -- sorted by support, each accepted while it raises the rank -- and its
+% basis is kept if it is no heavier: this makes the completion exact on ecoli_core (238), where
+% accepting each round's sparsest alone gives 241.
+[m, d] = size(Zc);
+nMissing = nTarget - size(held, 1);
+rays = sparse(0, m);
+nLPs = 0;
+cutShort = false;
+if nMissing <= 0
+    return
+end
+coordinates = @(W) full(W(:, privateRow)) ./ privateValue;
+Q = orth(coordinates(held)');           % orthonormal basis of the coordinates held
+covered = full(any(held ~= 0, 1));
+unreachable = false(1, m);
+pool = sparse(0, m);
+cost = full(sum(Zc, 1))';
+args = solverArguments(param);
+    function [w, solved] = anchored(anchorRow)
+        LP = struct('A', [Zc; anchorRow], 'b', [zeros(m, 1); 1], 'c', cost, ...
+            'lb', -inf(d, 1), 'ub', inf(d, 1), 'csense', [repmat('G', m, 1); 'E'], 'osense', 1);
+        sol = solveCobraLP(LP, args{:});
+        nLPs = nLPs + 1;
+        w = [];
+        solved = sol.stat == 1 && isfield(sol, 'full') && numel(sol.full) == d;
+        if solved
+            x = Zc * sol.full;
+            x(x < 1e-12 * max(x)) = 0;
+            if any(x > 0)
+                w = sparse(x' / sum(x));
+            else
+                solved = false;
+            end
+        end
+    end
+    function isNew = raisesRank(Qcur, w)
+        lambda = coordinates(w)';
+        residual = lambda - Qcur * (Qcur' * lambda);
+        isNew = norm(residual) > 1e-8 * max(1, norm(lambda));
+    end
+    function Qcur = extend(Qcur, w)
+        lambda = coordinates(w)';
+        r = lambda - Qcur * (Qcur' * lambda);
+        r = r - Qcur * (Qcur' * r);
+        Qcur = [Qcur, r / norm(r)];
+    end
+while size(rays, 1) < nMissing
+    if toc(tStart) > param.maxTime
+        cutShort = true;
+        break
+    end
+    candidatesAt = find(~covered & ~unreachable);
+    if isempty(candidatesAt)
+        break
+    end
+    pick = candidatesAt(randperm(numel(candidatesAt), min(param.remainingPoolSize, numel(candidatesAt))));
+    roundPool = sparse(0, m);
+    for iAnchor = pick
+        w = anchored(Zc(iAnchor, :));
+        if isempty(w)
+            unreachable(iAnchor) = true;
+        else
+            roundPool = [roundPool; w]; %#ok<AGROW>
+        end
+    end
+    if isempty(roundPool)
+        continue
+    end
+    pool = [pool; roundPool]; %#ok<AGROW>
+    [~, order] = sort(full(sum(roundPool ~= 0, 2)));
+    for k = order'
+        if raisesRank(Q, roundPool(k, :))
+            rays = [rays; roundPool(k, :)]; %#ok<AGROW>
+            Q = extend(Q, roundPool(k, :));
+            covered = covered | full(roundPool(k, :) ~= 0);
+            break
+        end
+    end
+end
+% Every reachable metabolite is covered and rays are missing: anchor on the private rows of the
+% basis vectors whose coordinate direction is least spanned (w(r_j) = 1, i.e. lambda_j > 0), all
+% of them in one pool, accepted sparsest first while they raise the rank. Directions chosen at
+% random in the coordinates give far heavier rays (research R3), so they are the last resort.
+tried = false(1, d);
+while size(rays, 1) < nMissing && ~cutShort
+    unspanned = 1 - sum(Q.^2, 2)';            % squared distance of e_j from the span held
+    unspanned(tried) = 0;
+    [value, order] = sort(unspanned, 'descend');
+    order = order(value > 1e-8);
+    order = order(1:min(numel(order), 2 * (nMissing - size(rays, 1))));
+    if isempty(order)
+        break
+    end
+    roundPool = sparse(0, m);
+    for j = order
+        if toc(tStart) > param.maxTime
+            cutShort = true;
+            break
+        end
+        tried(j) = true;
+        w = anchored(Zc(privateRow(j), :));
+        if ~isempty(w)
+            roundPool = [roundPool; w]; %#ok<AGROW>
+        end
+    end
+    pool = [pool; roundPool]; %#ok<AGROW>
+    [~, sortOrder] = sort(full(sum(roundPool ~= 0, 2)));
+    for k = sortOrder'
+        if size(rays, 1) < nMissing && raisesRank(Q, roundPool(k, :))
+            rays = [rays; roundPool(k, :)]; %#ok<AGROW>
+            Q = extend(Q, roundPool(k, :));
+        end
+    end
+end
+while size(rays, 1) < nMissing && ~cutShort
+    if toc(tStart) > param.maxTime
+        cutShort = true;
+        break
+    end
+    g = randn(d, 1);
+    g = g - Q * (Q' * g);
+    w = [];
+    for anchorSign = [1, -1]
+        w = anchored(anchorSign * g');
+        if ~isempty(w)
+            break
+        end
+    end
+    if isempty(w) || ~raisesRank(Q, w)
+        break                                   % the rest is not reachable with non-negative weights
+    end
+    rays = [rays; w]; %#ok<AGROW>
+    pool = [pool; w]; %#ok<AGROW>
+    Q = extend(Q, w);
+end
+if ~noPoolGreedy && size(rays, 1) == nMissing && ~isempty(pool)
+    Q2 = orth(coordinates(held)');
+    rays2 = sparse(0, m);
+    [~, order] = sort(full(sum(pool ~= 0, 2)));
+    for k = order'
+        if raisesRank(Q2, pool(k, :))
+            rays2 = [rays2; pool(k, :)]; %#ok<AGROW>
+            Q2 = extend(Q2, pool(k, :));
+            if size(rays2, 1) == nMissing
+                break
+            end
+        end
+    end
+    if size(rays2, 1) == nMissing && nnz(rays2) <= nnz(rays)
+        rays = rays2;
+    end
+end
+end
+
+
+function [B, nSolves, nExchanges, certified, cutShort] = milpExchange(B, first, S, acceptanceTarget, ...
+    param, t1, lusolAvailable)
+% MILP exchange to a basis of minimum weight (opt-in; research R4). B is the complete basis, one ray
+% per row; rays first:end may be replaced (the rows before are the caller's kept vectors). For ray k,
+% the vectors that can replace it are the non-negative nullspace vectors w with a non-zero
+% coordinate alpha_k = g_k'*w along it, g_k = B'*((B*B')\e_k). For each sign s, the MILP
+%
+%     minimise 1'*z  s.t.  S'*w = 0, 1'*w = 1, 0 <= w <= z, z binary, s*g_k'*w >= delta,
+%                          1'*z <= nnz(ray k) - 1
+%
+% finds a strictly sparser replacement or proves there is none (infeasible). Its tolerances are
+% 1e-9 and its gap 0: with gurobi's defaults, entries below the feasibility tolerance escape w <= z
+% and a false support of 423 was found for a true 5,353 on Recon3T. Every candidate is therefore
+% verified EXACTLY on its support (verifiedOnSupport) and that vector, not the MILP's w, replaces
+% the ray if the basis keeps full rank and it meets the acceptance target. Passes repeat, largest
+% ray first, until one makes no exchange; the basis is then certified a global minimum of the
+% weight if every MILP of that pass proved infeasibility. delta = 1e-3 of the coordinate of the ray
+% itself per unit mass keeps the constraint above solver tolerances: replacements whose coordinate
+% is smaller are not considered.
+[nB, m] = size(B);
+n = size(S, 2);
+delta = 1e-3;
+nSolves = 0;
+nExchanges = 0;
+certified = false;
+cutShort = false;
+milpArgs = {'timeLimit', param.milpTimeLimit, 'feasTol', 1e-9, 'intTol', 1e-9, ...
+    'relMipGapTol', 0, 'printLevel', max(param.printLevel - 2, 0)};
+changed = true;
+while changed
+    changed = false;
+    allProved = true;
+    support = full(sum(B ~= 0, 2));
+    eligible = first:nB;
+    [~, order] = sort(support(eligible), 'descend');
+    eligible = eligible(order);
+    G = (full(B * B') \ B)';                % m x nB, column k is g_k
+    for k = eligible
+        if toc(t1) > param.maxTime
+            cutShort = true;
+            allProved = false;
+            break
+        end
+        if support(k) <= 1
+            continue
+        end
+        g = full(G(:, k)) * full(sum(B(k, :)));
+        best = [];
+        for s = [1, -1]
+            MILP = struct();
+            MILP.A = [S', sparse(n, m); ones(1, m), sparse(1, m); speye(m), -speye(m); ...
+                s * g', sparse(1, m); sparse(1, m), ones(1, m)];
+            MILP.b = [zeros(n, 1); 1; zeros(m, 1); delta; support(k) - 1];
+            MILP.c = [zeros(m, 1); ones(m, 1)];
+            MILP.lb = zeros(2*m, 1);
+            MILP.ub = ones(2*m, 1);
+            MILP.csense = [repmat('E', n + 1, 1); repmat('L', m, 1); 'G'; 'L'];
+            MILP.osense = 1;
+            MILP.vartype = [repmat('C', m, 1); repmat('B', m, 1)];
+            MILP.x0 = [];
+            sol = solveCobraMILP(MILP, milpArgs{:});
+            nSolves = nSolves + 1;
+            if sol.stat == 0
+                continue                            % proved: no sparser replacement of this sign
+            elseif sol.stat ~= 1 || ~isfield(sol, 'full') || isempty(sol.full)
+                allProved = false;                  % time limit or failure: not proved
+                continue
+            end
+            supportZ = find(sol.full(m + 1:end) > 0.5)';
+            w = verifiedOnSupport(S, supportZ, s * g, delta, param, lusolAvailable);
+            if isempty(w)
+                allProved = false;                  % the MILP's vector did not survive exact checking
+            elseif nnz(w) < support(k) && (isempty(best) || nnz(w) < nnz(best))
+                best = w;
+            end
+        end
+        if ~isempty(best) && full(max(abs(best * S))) <= acceptanceTarget
+            trial = B;
+            trial(k, :) = best;
+            supportBool = full(any(trial ~= 0, 1));
+            if getRankLUSOL(trial(:, supportBool)) == nB
+                if param.printLevel > 0
+                    fprintf('%s\n', sprintf('greedyExtremeRayBasis: MILP exchange, ray %d: %d -> %d non-zeros.', ...
+                        k, support(k), nnz(best)));
+                end
+                B = trial;
+                nExchanges = nExchanges + 1;
+                changed = true;
+                break                               % recompute the coordinates of the new basis
+            end
+        elseif ~isempty(best)
+            allProved = false;
+        end
+    end
+    if cutShort
+        break
+    end
+end
+certified = ~cutShort && allProved;
+end
+
+
+function w = verifiedOnSupport(S, supportZ, g, delta, param, lusolAvailable)
+% Exact check of a MILP support (research R4): the non-negative left-nullspace vectors of S
+% supported on supportZ are K*c with K a basis of the nullspace of S(supportZ,:)'; an LP over c
+% finds one of unit mass with coordinate g'*w >= delta, or none. Returns it as a row, or empty.
+m = size(S, 1);
+w = [];
+if isempty(supportZ)
+    return
+end
+A = S(supportZ, :);
+A = A(:, full(any(A ~= 0, 1)));
+K = [];
+if lusolAvailable
+    try
+        K = getNullSpace(A', 0);
+    catch
+        K = [];
+    end
+end
+if isempty(K) || norm(A' * K, inf) > 1e-9
+    K = null(full(A'));
+end
+if isempty(K)
+    return
+end
+q = size(K, 2);
+LP = struct('A', [K; ones(1, numel(supportZ)) * K; g(supportZ)' * K], ...
+    'b', [zeros(numel(supportZ), 1); 1; delta], 'c', zeros(q, 1), 'lb', -inf(q, 1), 'ub', inf(q, 1), ...
+    'csense', [repmat('G', numel(supportZ), 1); 'E'; 'G'], 'osense', 1);
+args = solverArguments(param);
+sol = solveCobraLP(LP, args{:});
+if sol.stat ~= 1
+    return
+end
+v = full(K * sol.full);
+v(v < 1e-12 * max(v)) = 0;
+if ~any(v > 0)
+    return
+end
+w = sparse(1, supportZ, v / sum(v), 1, m);
 end

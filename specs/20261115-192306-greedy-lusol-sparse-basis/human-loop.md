@@ -1,10 +1,10 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 2 complete, awaiting Gate 2
+- Status: Bundle 3 (implementation) complete; Bundle 4 verified; awaiting Gate 3
 - Active feature directory: specs/20261115-192306-greedy-lusol-sparse-basis
 - Last completed bundle: 1 (requirements), awaiting Gate 1
-- Source code modified by this workflow: no
+- Source code modified by this workflow: yes (after /speckit-implement)
 
 ## Core Command Ledger
 - constitution:   checked
@@ -14,7 +14,7 @@
 - plan:           invoked (Phase 0: baselines, options b-h, certificate; default g; MILP opt-in)
 - tasks:          invoked (24 tasks)
 - analyze:        invoked (0 critical; H1 MILP tolerance leakage confirmed and fixed)
-- implement:
+- implement:      invoked (/speckit-implement, 2026-11-16); T001-T024 done
 
 ## Human Decisions
 | Date (UTC) | Gate | Option chosen | Consequence |
@@ -28,13 +28,18 @@
 | 2026-11-15 | Phase 0 direction (user message) | "go ahead and implement g, and add the option to do it via MILP if that can compute the global minimum" | Plan: option g is the default remaining-directions strategy; optional MILP exchange mode (certified global minimum, slower). Implementation still waits for Gate 2 + /speckit-implement (Principle VI) |
 | 2026-11-15 | User message | "dont include MILP by default, only if explictly requested" | MILP mode opt-in only (FR-014) |
 | 2026-11-15 | User message | "in any case it should start with a basis from LUSOL" | Every strategy starts from the LUSOL seed; lusolSeed=false only for reproduction |
+| 2026-11-15 | Gate 2 | "Approve all (Recommended)" | T001–T024 approved; margins 31,750 / 238; awaiting /speckit-implement or the agent-assign pipeline |
+| 2026-11-15 | Implement | "/speckit-implement" | T001-T024 implemented and verified; receipt written |
 | 2026-11-15 | Scope | Recon3T_problem_3_fullRankFR + ecoli_core for all tests and benchmarks | Recon3DModel_301 not used; Harvey out of scope |
 
 ## Approved Implementation Scope
-- Approved: no
+- Approved: yes (Gate 2, 2026-11-15)
+- Scope: all (T001–T024)
+- Files allowed: greedyExtremeRayBasis.m, testGreedyExtremeRayBasis.m, new fixtures beside it, specs/<feature>/**
+- Files not allowed: getNullSpace.m, nullSpaceOperator*.m, external/, any other src/ file
 
 ## Pointers
-- Implementation receipt(s):
+- Implementation receipt(s): specs/20261115-192306-greedy-lusol-sparse-basis/agent-runs/20261116T042625Z-lusol-pooled/implementation-receipt.md
 - Implementation review: specs/20261115-192306-greedy-lusol-sparse-basis/implementation-review.md
 - Pre-spec evidence: this session, MATLAB MCP, develop 1cf14bd32 (numbers in spec.md Background)
 

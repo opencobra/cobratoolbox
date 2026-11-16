@@ -9,7 +9,7 @@ additive, except the documented change of default of `param.sparseBasis`.
 |---|---|---|---|
 | `param.lusolSeed` | logical scalar | `true` | Hold the sign-definite columns of the LUSOL nullspace basis as the first rays, after any kept `initialBasis` vectors. `false` is for reproducing earlier releases only |
 | `param.remainingDirections` | char | `'pooled'` | How the directions the seed does not cover are filled. `'pooled'`: pooled anchored λ-space LPs with the matroid greedy rule over the pool. `'search'`: the existing randomised search. `'milp'`: `'pooled'`, then MILP exchanges until no ray can be replaced by a strictly sparser one; slower, and never the default |
-| `param.remainingPoolSize` | positive integer | `10` | Anchors per round in `'pooled'` and `'milp'` |
+| `param.remainingPoolSize` | positive integer | `20` | Anchors per round in `'pooled'` and `'milp'` (20 is exact on ecoli_core for 10 of 10 seeds, 10 for 9 of 10) |
 | `param.milpTimeLimit` | positive scalar, seconds | `300` | Time limit of each MILP in `'milp'` |
 | `param.sparseBasis` | logical scalar | **`false`** (was `true`) | The anchored construction of feature 20261114-235801; opt-in, applied by the existing search to directions still missing |
 | `param.testHook.lusolUnavailable` | logical | absent | TEST ONLY: behave as if LUSOL were unavailable |

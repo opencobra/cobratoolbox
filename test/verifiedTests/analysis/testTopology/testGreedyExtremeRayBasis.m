@@ -18,19 +18,38 @@
 %     src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis.m
 %
 % Tier (Constitution III-Coverage):
-%     Tier 3 - optimisation; hand-built matrices and ecoli_core_model, needs an LP solver.
-%     The sections at the end replace findExtremePool and solveCobraLP with stubs in a temporary
-%     folder, to obtain rays and failures that no working LP solver returns on a small matrix.
+%     Tier 3 - optimisation; hand-built matrices and ecoli_core_model, needs an LP solver (and a MILP solver for
+%     the opt-in MILP exchange). The sections at the end replace findExtremePool and solveCobraLP with stubs in a
+%     temporary folder, to obtain rays and failures that no working LP solver returns on a small matrix.
+%     Escalation to a genome-scale instance (Recon3T fullRankFR, from the slim fixture greedyRecon3TfullRankFR.mat)
+%     in the LUSOL seed and pooled completion sections: it is the instance whose 16 directions not covered by the
+%     seed exercise the pooled completion, and the user directed it for this feature (20261115-192306, FR-011).
 %
-% Coverage exemptions:
-%     Line 687: unreachable, untruncatedRay clips each candidate at zero.
-%     Lines 800-805: unreachable, a kept vector passed the same residual metric before the search and is never modified.
-%     Lines 808-811, 913: unreachable, each accepted ray passed the same metric at acceptance, so no row is dropped here, and the search only ends with a complete basis or a timeout.
-%     Lines 839-841: unreachable, rays are clipped at zero and supplied vectors with a negative entry are rejected.
-%     Line 1112: unreachable, the caller requires nBases > 0, and Z is empty only when the nullspace is, in which case the search does not run.
-%     Line 1128: unreachable, the Z of a nullspace of dimension above nBases always has a part outside the span of the rays.
-%     Lines 1141, 1152-1153: unreachable, the direction is orthogonal to a non-zero non-negative ray, so it has entries of both signs and the shifted objective is not zero.
-%     Line 1157: unreachable, the direction is a column of a matrix with nVar rows.
+% Coverage exemptions (line numbers of greedyExtremeRayBasis.m as of feature 20261115-192306; measured with
+% specs/20261115-192306-greedy-lusol-sparse-basis/measurements/coverageGreedy.m):
+%     Unreachable:
+%     Line 1184: findExtremePool's ray is clipped at zero by untruncatedRay, so no negative coefficient arrives.
+%     Lines 1380-1385: a kept supplied vector passed the same residual metric before the search and is never modified.
+%     Lines 1388-1391, 1495: each accepted ray passed the same metric at acceptance, so no row is dropped here, and the search only ends with a complete basis or a timeout.
+%     Lines 1421-1423: rays are clipped at zero and supplied vectors with a negative entry are rejected.
+%     Line 1764: the caller requires nBases > 0, and Z is empty only when the nullspace is, in which case the search does not run.
+%     Line 1780: the Z of a nullspace of dimension above nBases always has a part outside the span of the rays.
+%     Lines 1793, 1805-1806: the direction is orthogonal to a non-zero non-negative ray, so it has entries of both signs and the shifted objective is not zero.
+%     Line 1810: the direction is a column of a matrix with nVar rows.
+%     Lines 786, 2335-2336: a LUSOL basis is [X; I] after a permutation, so every column has a private row; only a non-LUSOL basis lacks one, and without LUSOL the completion is not attempted.
+%     Lines 2373-2374, 2376-2377, 2382: seed and pooled rays are clipped at zero and are exact LP vertices or exact circuits; no rejection was observed on any instance measured.
+%     Line 2428: the caller calls the completion only when rays are missing.
+%     Line 2450: the anchor row sets one entry of w to 1, so an optimal w is never zero.
+%     Lines 2683, 2699, 2708, 2713: the MILP's support carries a vector of unit mass with the required coordinate, so the exact check on it finds one.
+%     Lines 2691-2692: getNullSpace on the support matrix has not failed on any instance; the dense fallback below it is tested.
+%     Lines 2645, 2665: a MILP replacement that fails the exact check or the acceptance target; observed only with gurobi's default tolerances, which the exchange no longer uses (research R4).
+%     Depend on wall-clock time (param.maxTime or param.milpTimeLimit ending a step):
+%     Lines 2467-2468, 2515-2516, 2535-2536 (pooled completion), 2613-2615, 2639-2640, 2669 (MILP exchange).
+%     Pre-existing gaps, not introduced by feature 20261115-192306 and left to a follow-up:
+%     Lines 418, 449, 452, 2035, 2037, 2191-2192, 2217: test hooks of the bias schedule and the sparsest-basis aim, used only by research scripts.
+%     Lines 901-905, 909, 996-997: failure or exclusion of the reachability LP of the sparsest-basis aim.
+%     Lines 925-927, 1220-1222, 1300-1301, 1592, 1615-1619: checkpoint writes during the search, covered by testGreedyExtremeRayBasisResume.
+%     Lines 1209, 1238-1242, 2065, 2070, 2129-2130, 2227-2228, 2245-2246: the biased objective kind, phase B of the sparsest-basis aim, early returns of the orthogonal bias, caller solver settings, and the time cut and printing of its exchange pass.
 %
 % Known defects documented (NOT tested, NOT fixed here):
 %     - DEFECT: glpk, one of the solvers the routine falls back on, cannot run the search
@@ -43,6 +62,7 @@
 % Authors:
 %     - Feature 20260914-204640-greedy-left-nullspace-conditioning, September 2026
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.
+%     - LUSOL seed, pooled completion and MILP exchange: feature 20261115-192306-greedy-lusol-sparse-basis, 2026-11-16.
 %
 % Reference:
 %     specs/20260914-204640-greedy-left-nullspace-conditioning/spec.md
@@ -74,6 +94,9 @@ tolRankSpan = [1e-9, 1e-10, 1e-11, 1e-12];
 
 param.printLevel = 0;
 param.maxNewBasisTime = 60;
+% The sections up to the LUSOL seed test the randomised search, so they run it as before feature
+% 20261115-192306 (no LUSOL seed, no pooled completion, the sparsest-basis aim on); see withPreviousDefaults.
+param = withPreviousDefaults(param);
 
 % Fixtures with an exactly known non-negative left nullspace
 %
@@ -396,6 +419,7 @@ for k = 1:length(solvers.LP)
         % undefined total budget.
         budgetParam.printLevel = 0;
         budgetParam.maxNewBasisTime = 3;              % deliberately NOT setting maxTime
+        budgetParam = withPreviousDefaults(budgetParam);
         warnState = warning('off', 'all');
         [~, ~, statusBudget] = greedyExtremeRayBasis(ecoliModel, budgetParam);
         warning(warnState);
@@ -720,6 +744,7 @@ basisModel = @(N) struct('S', sparse(N), 'SConsistentRxnBool', true(size(N, 2), 
 scaledRay = @(r) full(r(:)')/min(full(r(r > 0)));
 isIntegerRay = @(r) all(abs(r - round(r)) < 1e-9);
 ibParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'solver', '');
+ibParam = withPreviousDefaults(ibParam);
 
 % fixture 1, the dimer: N = [-1 0 2; 1 -2 0; 0 1 -1], rank 2, nullity 1. The supplied
 % conserved moiety vector already spans the left nullspace, so nothing is searched.
@@ -866,6 +891,7 @@ assert(verifyCobraFunctionError('greedyExtremeRayBasis', 'inputs', {struct('S', 
 
 cycleModel = basisModel(F1.S);
 quietParam = struct('printLevel', 0, 'maxNewBasisTime', 60);
+quietParam = withPreviousDefaults(quietParam);
 % prepareTest lists the solvers of its own default; these two are the vertex solvers that matter here
 workingSolvers = {};
 for candidate = {'gurobi', 'glpk'}
@@ -896,6 +922,7 @@ if numel(workingSolvers) == 2
     if ~isempty(unavailableSolver)
         % (the basis supplied is complete: glpk has nothing to solve, see the known defect)
         missingParam = struct('printLevel', 1, 'solver', unavailableSolver, 'initialBasis', [1 1 1]);
+        missingParam = withPreviousDefaults(missingParam);
         consoleText = evalc('[~, ~, status] = greedyExtremeRayBasis(cycleModel, missingParam);');
         assert(strcmp(status.solverUsed, 'glpk') && status.solverChanged, ...
             'The first vertex solver other than the current one must be used.');
@@ -917,6 +944,7 @@ assert(strcmp(status.outcome, 'complete') && size(Zpos, 2) == size(ecoli.model.S
 
 %% Printing: a complete basis, a completed supplied basis, and an incomplete basis
 printParam = struct('printLevel', 1, 'maxNewBasisTime', 60);
+printParam = withPreviousDefaults(printParam);
 consoleText = evalc('[Zpos, ~, status] = greedyExtremeRayBasis(cycleModel, printParam);');
 assert(strcmp(status.outcome, 'complete'), 'The basis of a closed cycle must be complete.');
 assert(contains(consoleText, '1 extreme rays. Basis complete.') && contains(consoleText, 'Hit fraction') && ...
@@ -939,6 +967,7 @@ assert(contains(consoleText, 'exhausted param.maxTime') && contains(consoleText,
 if ~isempty(vertexSolvers)
     stallModel = basisModel([1; 1; 0; 0]);
     stallParam = struct('printLevel', 3, 'maxNewBasisTime', 0.3, 'maxTime', 1.5);
+    stallParam = withPreviousDefaults(stallParam);
     rng(20261104, 'twister');
     consoleText = evalc('[Zpos, ~, status] = greedyExtremeRayBasis(stallModel, stallParam);');
     assert(status.nRestarts >= 1 && status.timedOut && strcmp(status.shortfallKind, 'structural'), ...
@@ -951,12 +980,14 @@ if ~isempty(vertexSolvers)
 
     % the supplied vectors survive a restart
     stallParam = struct('printLevel', 0, 'maxNewBasisTime', 0.2, 'maxTime', 0.6, 'initialBasis', [0 0 1 0]);
+    stallParam = withPreviousDefaults(stallParam);
     [Zpos, ~, status] = greedyExtremeRayBasis(stallModel, stallParam);
     assert(status.nRestarts >= 1 && isequal(full(Zpos(1, :)), [0 0 1 0]) && status.initialBasisKept == 1, ...
         'A restart must keep the supplied vector.');
 
     % the sign retry is printed
     retryParam = struct('printLevel', 3, 'maxNewBasisTime', 60, 'solver', '', 'initialBasis', [1 1 0]);
+    retryParam = withPreviousDefaults(retryParam);
     retryParam.testHook = struct('targetedSignFirst', -1, 'forceTargeted', true);
     consoleText = evalc('[~, ~, status] = greedyExtremeRayBasis(basisModel(S4), retryParam);');
     assert(status.nSignRetries == 1 && contains(consoleText, 're-solving with the opposite sign.'), ...
@@ -967,6 +998,7 @@ end
 % 1e-12 is within the accuracy target eps*1e4, so [0 1] is accepted, while the rank of S is two;
 % only the fallback target (matrix above the spectrum ceiling) has this regime not assessed
 keptParam = struct('printLevel', 0, 'maxElementsForSpectrum', 0, 'initialBasis', [0 1], 'solver', '');
+keptParam = withPreviousDefaults(keptParam);
 lastwarn('');
 [Zpos, ~, status] = greedyExtremeRayBasis(basisModel(sparse([1e4 0; 0 1e-12])), keptParam);
 assert(strcmp(status.outcome, 'complete') && isequal(full(Zpos), [0 1]) && status.raysExpected == 0, ...
@@ -976,6 +1008,7 @@ assert(contains(lastwarn, '1 supplied vectors were kept as independent'), 'The d
 %% Paired comparison of solvers on each search state
 if ~isempty(workingSolvers)
     compareParam = struct('printLevel', 2, 'maxNewBasisTime', 60, 'solver', '');
+    compareParam = withPreviousDefaults(compareParam);
     % printLevel 2 because glpk stops on a negative print level, see the known defect
     compareParam.compareSolvers = workingSolvers(:)';
     rng(20261104, 'twister');
@@ -1021,6 +1054,7 @@ for k = 1:numel(fixture.baseline)
     end
     offParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'solver', 'gurobi', ...
         'leftRight', b.leftRight, 'orthogonalBias', false, 'sparseBasis', false);
+    offParam = withPreviousDefaults(offParam);
     rng(b.seed, 'twister');
     [Zpos, ~, status] = greedyExtremeRayBasis(fixtureModel, offParam);
     if ~strcmp(status.solverUsed, b.solverUsed)
@@ -1045,6 +1079,7 @@ for side = ["left", "right"]
         biasModel = struct('S', ecoliModel.S', 'SConsistentRxnBool', true(size(ecoliModel.S, 1), 1));
     end
     biasParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'leftRight', leftRight, 'sparseBasis', false);
+    biasParam = withPreviousDefaults(biasParam);
     rng(20261114, 'twister');
     [Zpos, ~, status] = greedyExtremeRayBasis(biasModel, biasParam);
     assert(strcmp(status.outcome, 'complete') && status.raysFound == status.raysExpected, ...
@@ -1059,6 +1094,7 @@ end
 
 % above the size gate the bias is not initialised and the search is unbiased
 gateParam = struct('printLevel', 0, 'maxNewBasisTime', 60, 'maxElementsForSpectrum', 1);
+gateParam = withPreviousDefaults(gateParam);
 rng(20261114, 'twister');
 [~, ~, status] = greedyExtremeRayBasis(struct('S', ecoliModel.S, ...
     'SConsistentRxnBool', true(size(ecoliModel.S, 2), 1)), gateParam);
@@ -1089,6 +1125,7 @@ assert(isfield(status, 'orthogonalBias') && isfield(status, 'nBiasedObjectives')
 sparseFixture = load(fullfile(fileDir, 'greedySparseFixture.mat'));
 sparseModel = struct('S', sparseFixture.S, 'SConsistentRxnBool', true(size(sparseFixture.S, 2), 1));
 sparseParam = struct('printLevel', 0, 'maxNewBasisTime', 60);
+sparseParam = withPreviousDefaults(sparseParam);
 for seed = 1:3
     rng(seed, 'twister');
     [Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, sparseParam);
@@ -1123,7 +1160,7 @@ assert(isequal(ZposFirst, ZposSecond), 'The sparse basis must be reproducible fr
 rng(1, 'twister');
 [ZposR, ~, statusR] = greedyExtremeRayBasis(struct('S', sparseFixture.S', ...
     'SConsistentRxnBool', true(size(sparseFixture.S, 1), 1)), ...
-    struct('printLevel', 0, 'maxNewBasisTime', 60, 'leftRight', 'right'));
+    withPreviousDefaults(struct('printLevel', 0, 'maxNewBasisTime', 60, 'leftRight', 'right')));
 assert(strcmp(statusR.outcome, 'complete') && all(ZposR(:) >= 0) && ...
     statusR.residualAbsolute <= statusR.acceptanceTarget && strcmp(statusR.sparseBasis, 'on') && ...
     statusR.basisNonzeros == nnz(ZposR) && statusR.maxRowSupport == full(max(sum(ZposR ~= 0, 1))), ...
@@ -1132,7 +1169,7 @@ assert(strcmp(statusR.outcome, 'complete') && all(ZposR(:) >= 0) && ...
 % a structural shortfall stays structural: G1 creates mass from nothing
 G1sparse = struct('S', sparse([1, -1; 1, 0; 0, 1]), 'SConsistentRxnBool', true(2, 1));
 warnState = warning('off', 'greedyExtremeRayBasis:incompleteBasis');
-[~, ~, status] = greedyExtremeRayBasis(G1sparse, struct('printLevel', 0, 'maxNewBasisTime', 1, 'maxTime', 2));
+[~, ~, status] = greedyExtremeRayBasis(G1sparse, withPreviousDefaults(struct('printLevel', 0, 'maxNewBasisTime', 1, 'maxTime', 2)));
 warning(warnState);
 if status.raysFound < status.raysExpected
     assert(strcmp(status.shortfallKind, 'structural'), ...
@@ -1143,14 +1180,14 @@ end
 rng(1, 'twister');
 supplied = sparseFixture.exactRays(1:2, :);
 [Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, ...
-    struct('printLevel', 0, 'maxNewBasisTime', 60, 'initialBasis', supplied));
+    withPreviousDefaults(struct('printLevel', 0, 'maxNewBasisTime', 60, 'initialBasis', supplied)));
 assert(status.initialBasisKept == 2 && isequal(Zpos(1:2, :), sparse(supplied)) && ...
     strcmp(status.outcome, 'complete'), 'The supplied vectors must lead the sparse basis, unchanged.');
 
 % the aim off is reported, with no anchored LP
 rng(1, 'twister');
 [~, ~, status] = greedyExtremeRayBasis(sparseModel, ...
-    struct('printLevel', 0, 'maxNewBasisTime', 60, 'sparseBasis', false));
+    withPreviousDefaults(struct('printLevel', 0, 'maxNewBasisTime', 60, 'sparseBasis', false)));
 assert(strcmp(status.sparseBasis, 'off') && status.nAnchoredObjectives == 0 && status.nExchanges == 0, ...
     'With param.sparseBasis = false no anchored LP may be solved.');
 
@@ -1171,6 +1208,235 @@ end
 assert(strcmp(status.sparseBasis, 'notAttempted') && status.basisNonzeros == 0 && ...
     status.maxRowSupport == 0 && status.nAnchoredObjectives == 0 && status.nExchanges == 0, ...
     'The sparse basis fields must be present on every return.');
+
+%% LUSOL seed (feature 20261115-192306-greedy-lusol-sparse-basis, US1; FR-001, FR-002, FR-008)
+% By default the basis starts from the sign-definite columns of the LUSOL nullspace basis, which are
+% exact extreme rays (fundamental circuits, research R1). On the ecoli_core internal fixture 6 of its
+% 11 LUSOL columns are sign-definite, on the Recon3T fullRankFR fixture 220 of 236. The Recon3T
+% instance is genome scale on purpose (user directive, spec FR-011): it is the instance whose 16
+% directions not covered by the seed exercise the pooled completion. It is loaded from the slim
+% fixture greedyRecon3TfullRankFR.mat (N only, with provenance), not from a distributed model.
+recon3t = load(fullfile(fileDir, 'greedyRecon3TfullRankFR.mat'));
+recon3tModel = struct('S', recon3t.N, 'SConsistentRxnBool', true(size(recon3t.N, 2), 1));
+seedCases = {sparseModel, 6, 11, 'ecoli_core fixture'; recon3tModel, 220, 236, 'Recon3T fullRankFR fixture'};
+lusolOnPath = any(strcmp(computer('arch'), {'glnxa64', 'maci64'})) && ~isempty(which('lusol_obj'));
+if ~lusolOnPath
+    fprintf('%s\n', 'LUSOL seed sections skipped: LUSOL is not available on this computer.');
+end
+for iCase = 1:size(seedCases, 1) * lusolOnPath
+    caseModel = seedCases{iCase, 1};
+    rng(1, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(caseModel, struct('printLevel', 0));
+    % the seed is used, every sign-definite column is kept, and none is rejected
+    assert(status.lusolAvailable && strcmp(status.lusolSeed, 'on') && ...
+        status.lusolSeedCandidates == seedCases{iCase, 2} && status.lusolSeedKept == seedCases{iCase, 2} && ...
+        status.lusolSeedRejected == 0 && status.lusolSeedDependent == 0, ...
+        sprintf('%s: %d of %d seed columns kept, %d expected.', seedCases{iCase, 4}, ...
+        status.lusolSeedKept, status.lusolSeedCandidates, seedCases{iCase, 2}));
+    % the basis is complete, non-negative and every row meets the acceptance target, which proves
+    % the seeded rows are rays of the left nullspace to the accuracy a rank determination needs
+    assert(strcmp(status.outcome, 'complete') && size(Zpos, 1) == seedCases{iCase, 3} && all(Zpos(:) >= 0) && ...
+        full(max(max(abs(Zpos * caseModel.S)))) <= status.acceptanceTarget && ...
+        getRankLUSOL(Zpos(:, full(any(Zpos ~= 0, 1)))) == seedCases{iCase, 3}, ...
+        sprintf('%s: the seeded basis must be complete, non-negative, accurate and of full rank.', seedCases{iCase, 4}));
+end
+if lusolOnPath
+    % the seed rows are the sign-definite LUSOL columns themselves: same supports (ecoli_core)
+    Zlusol = getNullSpace(sparseModel.S', 0);
+    colMax = full(max(abs(Zlusol), [], 1));
+    Zlusol(abs(Zlusol) < 1e-9 * colMax) = 0;
+    signDefinite = full(all(Zlusol >= 0, 1) | all(Zlusol <= 0, 1));
+    rng(1, 'twister');
+    Zpos = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0));
+    seedSupports = sortrows(full(Zlusol(:, signDefinite) ~= 0)');
+    assert(isequal(sortrows(full(Zpos(1:nnz(signDefinite), :) ~= 0)), seedSupports), ...
+        'The seed rows must have the supports of the sign-definite LUSOL columns.');
+end
+
+%% LUSOL unavailable: one visible warning, and the search finds every ray (FR-003, SC-005)
+% param.testHook.lusolUnavailable makes the function behave as on a computer without LUSOL. The
+% warning names computer('arch'); it is issued once per call and is not suppressed.
+warningState = warning('on', 'greedyExtremeRayBasis:noLUSOL');
+lastwarn('');
+rng(1, 'twister');
+[Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0, ...
+    'testHook', struct('lusolUnavailable', true)));
+[warnMessage, warnId] = lastwarn;
+warning(warningState);
+assert(strcmp(warnId, 'greedyExtremeRayBasis:noLUSOL') && contains(warnMessage, computer('arch')), ...
+    'Without LUSOL the noLUSOL warning naming computer(''arch'') must be issued.');
+assert(~status.lusolAvailable && strcmp(status.lusolSeed, 'unavailable') && ...
+    strcmp(status.remainingDirections, 'search') && strcmp(status.outcome, 'complete') && ...
+    all(Zpos(:) >= 0) && status.residualAbsolute <= status.acceptanceTarget, ...
+    'Without LUSOL the search must still return a complete, verified basis.');
+% the warning is not issued when neither the seed nor the pooled completion was asked for
+lastwarn('');
+rng(1, 'twister');
+greedyExtremeRayBasis(sparseModel, struct('printLevel', 0, 'lusolSeed', false, ...
+    'remainingDirections', 'search', 'testHook', struct('lusolUnavailable', true)));
+[~, warnId] = lastwarn;
+assert(~strcmp(warnId, 'greedyExtremeRayBasis:noLUSOL'), ...
+    'The noLUSOL warning must not be issued when the seed and the completion are off.');
+
+%% Reproduction of earlier releases, bit for bit (FR-004, SC-004)
+% greedyReproductionReference.mat holds the output of develop 1cf14bd32 (before this feature) with
+% rng(1) and gurobi on the ecoli_core fixture: P with param.sparseBasis = false, D with the defaults
+% of that release (sparseBasis = true). lusolSeed = false and remainingDirections = 'search' must
+% reproduce both. Recon3T is not compared bit for bit here: on a genome-scale LP gurobi's vertex can
+% depend on CPU load (a run beside the test suite differed), so its reproduction is recorded by the
+% benchmark of the feature instead (specs/20261115-192306-greedy-lusol-sparse-basis/measurements).
+reference = load(fullfile(fileDir, 'greedyReproductionReference.mat'));
+reproCases = {sparseModel, 'ecoli'};
+if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 'gurobi'))
+    for iCase = 1:size(reproCases, 1)
+        for config = {'P', 'D'}
+            rng(1, 'twister');
+            [Zpos, ~, status] = greedyExtremeRayBasis(reproCases{iCase, 1}, struct('printLevel', 0, ...
+                'solver', 'gurobi', 'lusolSeed', false, 'remainingDirections', 'search', ...
+                'sparseBasis', strcmp(config{1}, 'D')));
+            expected = reference.(reproCases{iCase, 2}).(config{1});
+            assert(isequal(Zpos, expected.Zpos) && status.raysFound == expected.raysFound && ...
+                status.nLPSolves == expected.nLPSolves, ...
+                sprintf('%s, %s: the reproduction settings must give the release''s output bit for bit.', ...
+                reproCases{iCase, 2}, config{1}));
+            assert(strcmp(status.lusolSeed, 'off') && strcmp(status.remainingDirections, 'search'), ...
+                'The reproduction settings must report the seed off and the search.');
+        end
+    end
+else
+    fprintf('%s\n', 'Reproduction section skipped: the reference was recorded with gurobi.');
+end
+
+%% Supplied vectors keep precedence over the seed, and right mode is symmetric (FR-005)
+if lusolOnPath
+    rng(1, 'twister');
+    ZposLeft = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0));
+    supplied = ZposLeft([1, end], :);              % one seed ray and one pooled ray
+    rng(1, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0, 'initialBasis', supplied));
+    assert(isequal(Zpos(1:2, :), supplied) && status.initialBasisKept == 2 && ...
+        status.lusolSeedDependent >= 1 && strcmp(status.outcome, 'complete') && ...
+        status.lusolSeedKept + status.raysPooled + status.initialBasisKept == size(Zpos, 1), ...
+        'Supplied vectors must lead unchanged; a seed they already span is reported dependent.');
+    rightModel = struct('S', sparseModel.S', 'SConsistentRxnBool', true(size(sparseModel.S, 1), 1));
+    rng(1, 'twister');
+    ZposRight = greedyExtremeRayBasis(rightModel, struct('printLevel', 0, 'leftRight', 'right'));
+    assert(isequal(ZposRight, ZposLeft'), 'Right mode must return the transpose of left mode.');
+end
+
+%% Pooled completion of the remaining directions (US2; FR-006, FR-013, SC-002, SC-003)
+% The default completion reaches the minimum weight of the ecoli_core fixture, 238 non-zeros, found
+% by enumerating every elementary support; on the Recon3T fullRankFR fixture the weight must be at
+% most 31,750 (Gate 2 margin: the prototype and the benchmark give 31,700 to 31,703). Recorded with
+% gurobi; another solver can return different vertices, so the weights are checked with gurobi only.
+if lusolOnPath && strcmp(CobraSolverState.getSolver('LP'), 'gurobi')
+    for seed = 1:3
+        rng(seed, 'twister');
+        [Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0));
+        assert(strcmp(status.outcome, 'complete') && strcmp(status.remainingDirections, 'pooled') && ...
+            status.raysPooled == 5 && nnz(Zpos) == sparseFixture.exactWeight && ...
+            status.basisNonzeros == nnz(Zpos) && status.nPooledLPs > 0, ...
+            sprintf('Pooled completion, ecoli_core seed %d: %d non-zeros, minimum %d.', seed, ...
+            nnz(Zpos), sparseFixture.exactWeight));
+    end
+    rng(1, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(recon3tModel, struct('printLevel', 0));
+    assert(strcmp(status.outcome, 'complete') && status.lusolSeedKept + status.raysPooled == 236 && ...
+        nnz(Zpos) <= 31750 && strcmp(status.sparseBasis, 'off'), ...
+        sprintf('Pooled completion, Recon3T: %d non-zeros, at most 31,750 expected.', nnz(Zpos)));
+end
+
+%% MILP exchange, opt-in only: a certified minimum (FR-014)
+% With param.remainingDirections = 'milp' the basis is improved by exchanges until no ray can be
+% replaced by a strictly sparser one, which certifies a global minimum of the weight. Started from a
+% deliberately worse basis (testHook.noPoolGreedy, pool of 5: 253 non-zeros for rng(1)), it must make
+% exchanges and reach the enumerated minimum 238.
+milpSolvers = prepareTest('needsMILP', true);
+if lusolOnPath && any(strcmp(milpSolvers.MILP, 'gurobi')) && strcmp(CobraSolverState.getSolver('LP'), 'gurobi')
+    changeCobraSolver('gurobi', 'MILP', 0);
+    rng(1, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0, 'remainingDirections', 'milp'));
+    assert(status.globalMinimumCertified && nnz(Zpos) == sparseFixture.exactWeight && status.nMilpSolves > 0, ...
+        'MILP mode from the default completion must certify the minimum 238.');
+    rng(1, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0, ...
+        'remainingDirections', 'milp', 'remainingPoolSize', 5, 'testHook', struct('noPoolGreedy', true)));
+    assert(status.nMilpExchanges > 0 && status.globalMinimumCertified && ...
+        nnz(Zpos) == sparseFixture.exactWeight && all(Zpos(:) >= 0) && ...
+        status.residualAbsolute <= status.acceptanceTarget, ...
+        sprintf('MILP mode from a worse basis: %d non-zeros after %d exchanges.', nnz(Zpos), status.nMilpExchanges));
+    % the MILP mode is never on by default
+    rng(1, 'twister');
+    [~, ~, status] = greedyExtremeRayBasis(sparseModel, struct('printLevel', 0));
+    assert(status.nMilpSolves == 0 && ~status.globalMinimumCertified, 'The MILP exchange must be opt-in.');
+end
+
+%% Edge cases of the seed, the completion and the MILP exchange
+if lusolOnPath && strcmp(CobraSolverState.getSolver('LP'), 'gurobi')
+    % No sign-definite LUSOL column and no non-negative ray at all: S = [1; 1] has the left nullspace
+    % [1 -1], whose cone {w >= 0} is {0}. The seed is empty, every anchor is unreachable, and the
+    % completion stops; the shortfall is structural, as without this feature.
+    warningState = warning('off', 'greedyExtremeRayBasis:incompleteBasis');
+    rng(1, 'twister');
+    [Zpos, ~, status] = greedyExtremeRayBasis(struct('S', sparse([1; 1]), 'SConsistentRxnBool', true), ...
+        struct('printLevel', 0, 'maxNewBasisTime', 1, 'maxTime', 2));   % the search can find nothing
+    warning(warningState);
+    assert(status.lusolSeedCandidates == 0 && status.lusolSeedKept == 0 && status.raysPooled == 0 && ...
+        size(Zpos, 1) == 0 && strcmp(status.outcome, 'incomplete') && strcmp(status.shortfallKind, 'structural'), ...
+        'With no non-negative ray the seed and the completion must add nothing and the shortfall be structural.');
+
+    % printLevel 1 reports the seed and the completion in one line
+    consoleText = evalc('greedyExtremeRayBasis(sparseModel, struct(''printLevel'', 1));');
+    assert(contains(consoleText, 'LUSOL seed 6 of 6 sign-definite columns kept'), ...
+        'printLevel 1 must report the seed and the completion.');
+
+    if lusolOnPath && any(strcmp(milpSolvers.MILP, 'gurobi'))
+        % a metabolite in no reaction is a ray of support 1, which no exchange can improve; the MILP
+        % solver of the session is used for the call only and restored afterwards
+        oneZeroRow = struct('S', sparse([-1; 1; 0]), 'SConsistentRxnBool', true);
+        milpOnEntry = CobraSolverState.getSolver('MILP');
+        changeCobraSolver('glpk', 'MILP', 0);      % a session MILP solver other than the LP solver, if glpk is present
+        milpBefore = CobraSolverState.getSolver('MILP');
+        rng(1, 'twister');
+        [Zpos, ~, status] = greedyExtremeRayBasis(oneZeroRow, struct('printLevel', 0, 'remainingDirections', 'milp'));
+        assert(strcmp(status.outcome, 'complete') && size(Zpos, 1) == 2 && status.globalMinimumCertified && ...
+            any(full(sum(Zpos ~= 0, 2)) == 1), 'A support-1 ray must be kept and the basis certified.');
+        assert(strcmp(CobraSolverState.getSolver('MILP'), milpBefore), 'The MILP solver of the session must be restored.');
+        changeCobraSolver(milpOnEntry, 'MILP', 0);
+
+        % without LUSOL the exchange runs on the basis the search returns, and verifies supports with a
+        % dense nullspace; the checkpoint holds the exchanged basis; printLevel 1 reports each exchange
+        checkpoint = [tempname '.mat'];
+        warningState = warning('off', 'greedyExtremeRayBasis:noLUSOL');
+        rng(4, 'twister');
+        consoleText = evalc(['[Zpos, ~, status] = greedyExtremeRayBasis(sparseModel, struct(''printLevel'', 1, ' ...
+            '''remainingDirections'', ''milp'', ''checkpointFile'', checkpoint, ' ...
+            '''testHook'', struct(''lusolUnavailable'', true)));']);
+        warning(warningState);
+        saved = load(checkpoint);
+        delete(checkpoint);
+        assert(strcmp(status.lusolSeed, 'unavailable') && status.nMilpExchanges > 0 && ...
+            status.globalMinimumCertified && nnz(Zpos) == sparseFixture.exactWeight && ...
+            isequal(saved.Zpos, Zpos) && contains(consoleText, 'MILP exchange, ray'), ...
+            sprintf(['Without LUSOL the MILP exchange must reach the minimum 238 from the search''s basis ' ...
+            '(%d non-zeros, %d exchanges).'], nnz(Zpos), status.nMilpExchanges));
+    end
+end
+
+%% Parameter validation of the new options
+invalid = {struct('lusolSeed', 'yes'), struct('remainingDirections', 'exact'), ...
+    struct('remainingPoolSize', 0), struct('milpTimeLimit', -1)};
+for iInvalid = 1:numel(invalid)
+    p = invalid{iInvalid};
+    p.printLevel = 0;
+    try
+        greedyExtremeRayBasis(sparseModel, p);
+        error('testGreedyExtremeRayBasis:noError', 'An invalid parameter was accepted.');
+    catch ME
+        assert(strcmp(ME.identifier, 'greedyExtremeRayBasis:invalidParam'), ...
+            sprintf('Invalid %s must raise invalidParam, got %s.', strjoin(fieldnames(invalid{iInvalid}), ''), ME.identifier));
+    end
+end
 
 %% Rays and failures that no LP solver returns here, from stubs of findExtremePool and solveCobraLP
 % each call of findExtremePool takes the next step of a script, kept in the application data
@@ -1223,6 +1489,7 @@ assert(strcmp(zeroRowId, 'greedyExtremeRayBasis:zeroBasisRow'), 'An all-zero row
 % a ray at once, then three seconds without a new ray (restart at 1.5 s), then another three
 restartModel = basisModel([1; 1; 0; 0]);
 restartParam = struct('printLevel', 0, 'maxNewBasisTime', 1.5, 'maxTime', 5.1, 'sparseBasis', false);
+restartParam = withPreviousDefaults(restartParam);
 setappdata(0, 'greedySteps', [ray([0; 0; 1; 0], 0), ray([0; 0; 1; 0], 3), noRay(3)]);
 setappdata(0, 'greedyNextStep', 1);
 setappdata(0, 'greedyLpFails', true);
@@ -1240,6 +1507,7 @@ assert(contains(oneLine, 'Could not compute the attainable dimension (no solver 
 % and so does an attainability LP without an optimal solution
 setappdata(0, 'greedyLpFails', false);
 timeoutParam = struct('printLevel', 0, 'maxTime', -1, 'sparseBasis', false);
+timeoutParam = withPreviousDefaults(timeoutParam);
 [~, ~, status] = greedyExtremeRayBasis(restartModel, timeoutParam);
 assert(strcmp(status.shortfallKind, 'notAssessed'), 'An LP without a solution must not classify the shortfall.');
 
@@ -1257,6 +1525,19 @@ clear removeStubs
 
 % change back to the current directory
 cd(currentDir);
+
+function p = withPreviousDefaults(p)
+% The sections written before feature 20261115-192306-greedy-lusol-sparse-basis test the randomised
+% search and the sparsest-basis aim, so they run them as that release did: no LUSOL seed, no pooled
+% completion, and param.sparseBasis on (its former default). A field the section sets itself is kept.
+previous = struct('lusolSeed', false, 'remainingDirections', 'search', 'sparseBasis', true);
+for name = fieldnames(previous)'
+    if ~isfield(p, name{1})
+        p.(name{1}) = previous.(name{1});
+    end
+end
+end
+
 
 function removeGreedyStubs(stubDir)
 % Remove the stubs and their application data, on every exit from these sections.

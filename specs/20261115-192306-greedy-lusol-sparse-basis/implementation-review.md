@@ -80,9 +80,10 @@ None.
 
 ## Human Approval
 
-- Approved: no
-- Approved option:
-- Approved tasks/scope:
+- Approved: yes (Gate 2)
+- Approved option: "Approve all (Recommended)"
+- Approved tasks/scope: T001–T024; margins SC-002 at most 31,750 (Recon3T), SC-003 exactly 238 (ecoli_core)
 - Required implementation invocation per constitution: `/speckit-implement`, or the agent-assign pipeline
   (assign → validate → execute)
-- Date (UTC):
+- Date (UTC): 2026-11-15
+- Awaiting: the explicit implementation invocation

@@ -12,8 +12,8 @@ reproducibility. They test whether the spec is written well enough, not whether 
   than assuming it? [Completeness, Spec §Background]
 - [x] CHK002 - Are seeded columns required to pass the same acceptance test as LP rays (non-negativity, acceptance
   target, rank)? [Consistency, Spec §FR-002]
-- [ ] CHK003 - Is the tolerance that decides "sign-definite" quantified, or explicitly deferred to the plan with a stated
-  link to the acceptance target? [Clarity, Spec §Edge Cases] — deferred to plan (Phase 0 research must fix it)
+- [x] CHK003 - Is the tolerance that decides "sign-definite" quantified, or explicitly deferred to the plan with a stated
+  link to the acceptance target? [Clarity, Spec §Edge Cases] — resolved in research R2: relative 1e-9 (plateau 1e-12 to 1e-6)
 - [x] CHK004 - Is the handling of all-non-positive columns (sign flip) specified? [Completeness, Spec §FR-001]
 - [x] CHK005 - Is it specified which `getNullSpace` outputs are NOT seeds, namely the non-LUSOL fallback without identity
   structure? [Coverage, Spec §Assumptions]
@@ -46,7 +46,7 @@ reproducibility. They test whether the spec is written well enough, not whether 
 - [x] CHK016 - Is precedence between `param.initialBasis` and the seed defined? [Consistency, Spec §FR-005]
 - [x] CHK017 - Are new `status` fields required and earlier fields kept in meaning? [Completeness, Spec §FR-008]
 - [x] CHK018 - Is right-nullspace mode covered by the same requirements? [Coverage, Spec §Edge Cases, §Assumptions]
-- [ ] CHK019 - Is the interaction with checkpoint resume specified, when a checkpoint already holds seeded rays? [Gap] —
+- [x] CHK019 - Is the interaction with checkpoint resume specified, when a checkpoint already holds seeded rays? [Gap] —
   covered implicitly by FR-005 (supplied first; LUSOL adds only rank-raising columns); the plan should state it
 - [x] CHK020 - Is the "LUSOL unavailable" path specified: a visible, unsuppressed warning naming `computer('arch')`,
   once per call, and continuation without the seed? [Completeness, Spec §FR-003, §SC-005]
@@ -67,5 +67,4 @@ reproducibility. They test whether the spec is written well enough, not whether 
 
 ## Notes
 
-- 24/26 pass. CHK003 and CHK019 are deferred to the plan (Phase 0 research and the baseline measurement), not
-  spec defects; none is blocking.
+- 26/26 pass. CHK003 resolved by research R2; CHK019 by FR-005 + task T011 (seeds dependent on a resumed checkpoint are reported as dependent).

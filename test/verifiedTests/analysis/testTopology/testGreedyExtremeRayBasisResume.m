@@ -66,9 +66,12 @@ else
     % bias is switched off here so that the comparison isolates the resume and checkpoint
     % options, as it did before; off, the function reproduces the earlier objectives exactly.
     % sparseBasis = false likewise (feature 20261114-235801-sparse-left-nullspace-basis), whose
-    % anchored objectives replace the random draws when on.
+    % anchored objectives replace the random draws when on. lusolSeed = false and
+    % remainingDirections = 'search' likewise (feature 20261115-192306-greedy-lusol-sparse-basis),
+    % whose LUSOL seed and pooled completion supply rays before the search when on.
     [ZposD, ZD, sD] = greedyExtremeRayBasis(dopa, struct('printLevel', 0, 'leftRight', 'left', ...
-        'maxNewBasisTime', 30, 'maxTime', 180, 'orthogonalBias', false, 'sparseBasis', false));
+        'maxNewBasisTime', 30, 'maxTime', 180, 'orthogonalBias', false, 'sparseBasis', false, ...
+        'lusolSeed', false, 'remainingDirections', 'search'));
     assert(sD.nRestarts == 0 && reference.status.nRestarts == 0, ...
         'a restart makes the path depend on wall-clock time');
     assert(isequal(ZposD, reference.Zpos) && isequal(ZD, reference.Z), ...
