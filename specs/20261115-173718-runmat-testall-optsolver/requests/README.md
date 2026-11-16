@@ -54,6 +54,7 @@ follows each open request to closure (FR-018).
 | REQ-022 | RunMat (loop semantics) | `requests/from-cobratoolbox/REQ-022-empty-range-after-break.md`. Copy: `REQ-022-empty-range-after-break.md` | 2026-11-16 | open | | start-up (`configEnvVars:181`) |
 | REQ-023 | matlab-interface-spec (brace indexing), then RunMat | `requests/from-cobratoolbox/REQ-023-brace-index-logical-mask.md` in both. Copy: `REQ-023-brace-index-logical-mask.md` | 2026-11-16 | open: spec subagent resumed | | start-up (`initCobraToolbox.m:860`) |
 | REQ-024 | matlab-interface-spec (new `datetime`; `datestr` check), then RunMat | `requests/from-cobratoolbox/REQ-024-datetime-now.md` in both. Copy: `REQ-024-datetime-now.md` | 2026-11-16 | open: spec subagent resumed | | start-up (`initCobraToolbox.m:890`, last line) |
+| REQ-025 | RunMat (spec first if required) | `requests/from-cobratoolbox/REQ-025-run-script-guarded-variable.md`. Copy: `REQ-025-run-script-guarded-variable.md` | 2026-11-16 | open | | every test: `testAll` started with `run` does not compile (`PERFORMANCE_REPORT`) |
 
 REQ-004, REQ-005 and REQ-006 stop `initCobraToolbox`, found in that order by probing with patched copies kept outside
 the source tree. Further start-up stops cannot be seen until they are met.
