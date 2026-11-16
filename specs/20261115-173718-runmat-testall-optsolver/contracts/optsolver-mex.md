@@ -26,7 +26,7 @@ Returns a struct and never errors once the MEX file loads:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `abiVersion` | double | optSolver C interface version; the gateway refuses a mismatch with `optsolver:abi` |
+| `abiVersion` | double | optSolver C interface version as major + minor/1000; the gateway refuses a different major version with `optsolver:abi` (a newer minor version is compatible) |
 | `backends` | char rows | backends compiled in: `gurobi`, `mosek` |
 | `gurobi`, `mosek` | struct | per backend: `available` (logical; licence and library load checked by creating the environment that is then kept), `reason` (char, empty when available), `lp`, `qp`, `conic` (logical), `cones` (char rows of supported cone kinds), `version` (char) |
 
@@ -61,7 +61,7 @@ Cones are numeric arrays, not cells or struct arrays, so the call does not depen
 | `primalFeasTol`, `dualFeasTol` | solver default | `Options.primal_feasibility_tolerance`, `dual_feasibility_tolerance` |
 | `timeLimit` | none | `Options.time_limit` |
 | `solverLog` | false | `Options.solver_log` (log printed to the RunMat console) |
-| `memLimitGB` | none | backend memory limit, as optSolver's feature 005-c-abi defines it. Gurobi `SoftMemLimit` stops with a status; `MemLimit` would end in an error with no solution, so it is not used. MOSEK 11.2 has no memory-limit parameter; its handling is decided at optSolver's Gate 1 |
+| `memLimitGB` | none | backend memory limit in GB (10^9 bytes), optSolver `memory_limit_gb`: Gurobi `SoftMemLimit` (the solve stops with status `StoppedAtLimit`, limit `Memory`). MOSEK 11.2 has no such parameter: optSolver rejects it, so `solveOptSolverProblem` warns `COBRA:optSolver:unsupportedParameter` and does not pass it |
 | `rawNames`, `rawValues` | none | `Options.raw`; names as char rows, values as double (integer parameters passed as whole numbers) |
 
 ### `out` (struct)

@@ -110,7 +110,13 @@ if isstruct(solverParams)
         name = solverFields{k};
         value = solverParams.(name);
         if strcmp(name, 'memLimitGB')
-            options.memLimitGB = value;
+            if strcmp(backend, 'mosek')
+                % MOSEK 11.2 has no memory-limit parameter (optSolver rejects the option for MOSEK)
+                warning('COBRA:optSolver:unsupportedParameter', ...
+                    'solveOptSolverProblem: memLimitGB is not supported by mosek and is not passed.');
+            else
+                options.memLimitGB = value;
+            end
         elseif isnumeric(value) || islogical(value)
             if isscalar(value)
                 rawNames{end + 1, 1} = name; %#ok<AGROW>
