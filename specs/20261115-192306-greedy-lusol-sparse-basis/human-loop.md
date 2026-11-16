@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 3 (implementation) complete; Bundle 4 verified; awaiting Gate 3
+- Status: CLOSED (Gate 3: accepted, merged into local develop at df45d70da, not pushed)
 - Active feature directory: specs/20261115-192306-greedy-lusol-sparse-basis
 - Last completed bundle: 1 (requirements), awaiting Gate 1
 - Source code modified by this workflow: yes (after /speckit-implement)
@@ -30,6 +30,7 @@
 | 2026-11-15 | User message | "in any case it should start with a basis from LUSOL" | Every strategy starts from the LUSOL seed; lusolSeed=false only for reproduction |
 | 2026-11-15 | Gate 2 | "Approve all (Recommended)" | T001–T024 approved; margins 31,750 / 238; awaiting /speckit-implement or the agent-assign pipeline |
 | 2026-11-15 | Implement | "/speckit-implement" | T001-T024 implemented and verified; receipt written |
+| 2026-11-16 | Gate 3 | "Accept, merge to develop (Recommended)" | Merged into local develop (df45d70da); not pushed |
 | 2026-11-15 | Scope | Recon3T_problem_3_fullRankFR + ecoli_core for all tests and benchmarks | Recon3DModel_301 not used; Harvey out of scope |
 
 ## Approved Implementation Scope
