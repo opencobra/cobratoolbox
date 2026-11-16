@@ -1,15 +1,21 @@
 #!/bin/bash
 # Run The COBRA Toolbox test suite (test/testAll.m) under RunMat, without MATLAB, and write one result per test.
 #
-# Usage: runTestAllRunMat.sh [--out DIR] [--time-limit SECONDS] [--tests REGEXP] [--no-solvers]
+# Usage: runTestAllRunMat.sh [--out DIR] [--time-limit SECONDS] [--tests REGEXP] [--no-solvers] [--jobs N]
 #
 #   --out DIR            output folder (default: <repo>/results/runmat-testAll/<UTC timestamp>)
 #   --time-limit S       per-test limit in seconds (default 1800)
 #   --tests REGEXP       only tests whose path under test/ matches REGEXP (passed to testAll as COBRA_TESTS)
 #   --no-solvers         do not select the optSolver solvers (COBRA_RUNMAT_NO_SOLVERS=1)
+#   --jobs N             run the tests in N RunMat processes at once (default 1)
 #
 # Configuration: ${COBRA_RUNMAT_ENV:-$HOME/.config/cobratoolbox/runmat.env}, a shell file made from
 # runmat.env.template in this folder. Licence files are referred to by path only and never read.
+#
+# With --jobs N (N > 1) the test list is made once and split into N shards by test folder, balanced by test count,
+# so that tests sharing a folder (and any files they write there) never run at the same time. Each shard is a
+# normal run of this script in OUT/shard-K (with --list-file, an internal option that supplies the shard's list),
+# and the shards' results are merged into OUT.
 #
 # Each RunMat process ("segment") runs runmatStartup.m and then test/testAll.m with the opt-in result-file hooks
 # (COBRA_RUNMAT_RESULTS; see test/runTestSuite.m). The driver watches the file naming the running test. When a test
@@ -39,17 +45,26 @@ OUT=""
 LIMIT=1800
 TESTS=""
 NO_SOLVERS=0
+JOBS=1
+LIST_FILE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
         --time-limit) [ $# -ge 2 ] || usage; LIMIT=$2; shift 2 ;;
         --tests) [ $# -ge 2 ] || usage; TESTS=$2; shift 2 ;;
         --no-solvers) NO_SOLVERS=1; shift ;;
+        --jobs) [ $# -ge 2 ] || usage; JOBS=$2; shift 2 ;;
+        --list-file) [ $# -ge 2 ] || usage; LIST_FILE=$2; shift 2 ;;
         -h|--help) usage ;;
         *) echo "unknown argument: $1" >&2; usage ;;
     esac
 done
 case "$LIMIT" in ''|*[!0-9]*) echo "--time-limit must be a whole number of seconds" >&2; exit 2 ;; esac
+case "$JOBS" in ''|*[!0-9]*|0) echo "--jobs must be a positive whole number" >&2; exit 2 ;; esac
+if [ -n "$LIST_FILE" ] && [ ! -f "$LIST_FILE" ]; then
+    echo "--list-file not found: $LIST_FILE" >&2
+    exit 2
+fi
 
 # --- configuration -------------------------------------------------------------------------------------------
 CONFIG=${COBRA_RUNMAT_ENV:-$HOME/.config/cobratoolbox/runmat.env}
@@ -179,8 +194,14 @@ last_error() {
 
 # --- test list -----------------------------------------------------------------------------------------------
 LIST_SOURCE="testAll"
-SEGMENT=$((SEGMENT + 1))
-COBRA_RUNMAT_LIST_ONLY=1 COBRA_TESTS="$TESTS" run_segment "segment-$SEGMENT-list"
+if [ -n "$LIST_FILE" ]; then
+    # a shard of a parallel run: the parent made the list
+    LIST_SOURCE="parent"
+    cp "$LIST_FILE" "$RAW.list"
+else
+    SEGMENT=$((SEGMENT + 1))
+    COBRA_RUNMAT_LIST_ONLY=1 COBRA_TESTS="$TESTS" run_segment "segment-$SEGMENT-list"
+fi
 if [ -s "$RAW.list" ]; then
     cp "$RAW.list" "$LIST"
 else
@@ -196,10 +217,51 @@ rm -f "$RAW.list"
 TOTAL=$(wc -l < "$LIST")
 echo "tests selected: $TOTAL (list from $LIST_SOURCE)" >&2
 
-# --- segments ------------------------------------------------------------------------------------------------
+# --- parallel shards (--jobs N) -------------------------------------------------------------------------------
 RESTARTS=0
 FIRST_RUN_SEGMENT=""
-while :; do
+SHARDS=0
+if [ "$JOBS" -gt 1 ] && [ "$TOTAL" -gt 0 ]; then
+    # Assign whole folders to shards, largest folder first, each to the shard with the fewest tests so far.
+    awk -F/ '{ dir = $0; sub("/[^/]*$", "", dir); n[dir]++ } END { for (d in n) printf "%d\t%s\n", n[d], d }' "$LIST" \
+        | LC_ALL=C sort -t$'\t' -k1,1nr -k2,2 \
+        | awk -F'\t' -v jobs="$JOBS" '{ best = 1; for (k = 2; k <= jobs; k++) if (load[k] < load[best]) best = k;
+                                       load[best] += $1; printf "%d\t%s\n", best, $2 }' > "$OUT/shard-folders.tsv"
+    for ((k = 1; k <= JOBS; k++)); do
+        awk -F'\t' -v k="$k" 'NR == FNR { if ($1 == k) mine[$2] = 1; next }
+                               { dir = $0; sub("/[^/]*$", "", dir); if (dir in mine) print }' \
+            "$OUT/shard-folders.tsv" "$LIST" > "$OUT/shard-$k.list"
+        [ -s "$OUT/shard-$k.list" ] || { rm -f "$OUT/shard-$k.list"; continue; }
+        SHARDS=$((SHARDS + 1))
+        args=(--out "$OUT/shard-$k" --time-limit "$LIMIT" --list-file "$OUT/shard-$k.list")
+        [ "$NO_SOLVERS" = 1 ] && args+=(--no-solvers)
+        "$0" "${args[@]}" > "$OUT/console/shard-$k.log" 2>&1 &
+    done
+    echo "running $SHARDS shards in parallel" >&2
+    wait
+    for ((k = 1; k <= JOBS; k++)); do
+        [ -d "$OUT/shard-$k" ] || continue
+        cat "$OUT/shard-$k/raw.tsv" >> "$RAW" 2> /dev/null
+        cat "$OUT/shard-$k/notrunnable.tsv" >> "$NOTRUN" 2> /dev/null
+        if [ -f "$OUT/shard-$k/run.json" ]; then
+            shardSegments=$(sed -n 's/.*"segments": \([0-9]*\).*/\1/p' "$OUT/shard-$k/run.json")
+            shardRestarts=$(sed -n 's/.*"restarts": \([0-9]*\).*/\1/p' "$OUT/shard-$k/run.json")
+            SEGMENT=$((SEGMENT + ${shardSegments:-0}))
+            RESTARTS=$((RESTARTS + ${shardRestarts:-0}))
+            [ -n "$FIRST_RUN_SEGMENT" ] || FIRST_RUN_SEGMENT="shard-$k"
+        fi
+        # tests a shard did not report (for example if it could not start) are recorded as not runnable
+        cut -f1 "$OUT/shard-$k/raw.tsv" "$OUT/shard-$k/notrunnable.tsv" 2> /dev/null | sort -u > "$OUT/done.txt"
+        grep -vxF -f "$OUT/done.txt" "$OUT/shard-$k.list" | while read -r test; do
+            printf '%s\tnot runnable\t\tparallel shard %s produced no result for this test (see console/shard-%s.log)\n' \
+                "$test" "$k" "$k"
+        done >> "$NOTRUN"
+    done
+    rm -f "$OUT/done.txt"
+fi
+
+# --- segments ------------------------------------------------------------------------------------------------
+while [ "$SHARDS" -eq 0 ]; do
     cut -f1 "$RAW" "$NOTRUN" | sort -u > "$OUT/done.txt"
     grep -vxF -f "$OUT/done.txt" "$LIST" > "$OUT/remaining.txt"
     [ -s "$OUT/remaining.txt" ] || break
@@ -258,6 +320,15 @@ json() {
 }
 solver_of() {
     local log="$OUT/console/segment-${FIRST_RUN_SEGMENT:-1}.log"
+    case "${FIRST_RUN_SEGMENT:-}" in
+        shard-*)
+            for candidate in "$OUT/$FIRST_RUN_SEGMENT"/console/segment-*.log; do
+                case "$candidate" in *-list.log) continue ;; esac
+                log=$candidate
+                break
+            done
+            ;;
+    esac
     [ -f "$log" ] || { printf ''; return; }
     grep -E "^ > runmatStartup: $1 solver" "$log" | head -1 | awk '{print $NF}'
 }
@@ -281,6 +352,8 @@ cat > "$OUT/run.json" <<EOF
   "timeLimit": $LIMIT,
   "started": "$STARTED",
   "finished": "$FINISHED",
+  "jobs": $JOBS,
+  "shards": $SHARDS,
   "segments": $SEGMENT,
   "restarts": $RESTARTS,
   "notes": "$(json "$NOTES")"

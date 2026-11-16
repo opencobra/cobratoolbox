@@ -3,7 +3,7 @@
 ## Command
 
 ```
-test/runtimeCompatibility/RunMat/runTestAllRunMat.sh [--out DIR] [--time-limit SECONDS] [--tests REGEXP] [--no-solvers]
+test/runtimeCompatibility/RunMat/runTestAllRunMat.sh [--out DIR] [--time-limit SECONDS] [--tests REGEXP] [--no-solvers] [--jobs N]
 ```
 
 - **Configuration**: `${COBRA_RUNMAT_ENV:-$HOME/.config/cobratoolbox/runmat.env}`, a shell file. Its template is
@@ -13,6 +13,10 @@ test/runtimeCompatibility/RunMat/runTestAllRunMat.sh [--out DIR] [--time-limit S
 - **`--time-limit`**: per-test limit, default 1800.
 - **`--tests`**: passed through as `COBRA_TESTS`.
 - **`--no-solvers`**: runs without optSolver selected, for the SC-005 comparison.
+- **`--jobs N`** (T039): N RunMat processes in parallel, sharded by test folder and balanced by test count; each
+  shard writes `OUT/shard-K/` as a normal run (`--list-file`, internal, passes the shard's list); `results.tsv`,
+  `failures.tsv` and `run.json` in `OUT` are merged. `run.json` gains `jobs` and `shards`; a test a shard did not
+  report is recorded as `not runnable`.
 - **MATLAB**: never started; the command fails if `RUNMAT_BIN` resolves to a MATLAB executable.
 - **Exit codes**: 0 when every test has a result line; 1 when the run could not start; 2 on a usage error. Test
   failures do not change the exit code.

@@ -34,13 +34,18 @@ the reference runtime; the rules for any RunMat-specific code are in the constit
 ## Running the tests
 
 ```
-test/runtimeCompatibility/RunMat/runTestAllRunMat.sh [--out DIR] [--time-limit SECONDS] [--tests REGEXP] [--no-solvers]
+test/runtimeCompatibility/RunMat/runTestAllRunMat.sh [--out DIR] [--time-limit SECONDS] [--tests REGEXP] [--no-solvers] [--jobs N]
 ```
 
 - `--out`: output folder, default `results/runmat-testAll/<UTC timestamp>/` (gitignored).
 - `--time-limit`: per-test limit, default 1800 s. A test that exceeds it is stopped and recorded as `not runnable`.
 - `--tests`: a regular expression on the test path, as `COBRA_TESTS` for `testAll`.
 - `--no-solvers`: run without selecting the optSolver solvers.
+- `--jobs N`: run the tests in N RunMat processes at once (default 1). The test list is made once and split into
+  N shards by test folder, balanced by test count, so tests that share a folder (and any files they write there)
+  never run at the same time. Each shard is a normal run in `OUT/shard-K/`, with its own restarts and time limit;
+  the results are merged into `OUT`. Each RunMat process needs about 1.2 GB and pays the start-up (about 2 minutes)
+  once.
 
 No MATLAB process is started. Each RunMat process runs `runmatStartup` and then `testAll`. When a test crashes RunMat
 or exceeds the time limit, the harness records it and starts RunMat again on the remaining tests. When RunMat stops

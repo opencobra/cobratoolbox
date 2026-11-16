@@ -215,6 +215,12 @@ code, then the harness, then the requests.
   `runmatStartup.m` and the harness to rely on it; measure call cost and start-up time before and after; request
   from RunMat whatever project mode needs (e.g. tolerate files it cannot parse until they are called, as MATLAB
   does). Record the placement under constitution IX in the receipt.
+- [X] T039 Scope addition approved by the user on 2026-11-16 ("yes add it in preparation for getting to the stage you
+  can actually run tests"): `runTestAllRunMat.sh --jobs N` runs the suite in N RunMat processes at once. The test
+  list is made once; tests are sharded by folder (so tests that write files in their own folder never run
+  concurrently), balanced by test count; each shard is a normal harness run with its own output folder, restarts
+  and time limit; the shard results are merged into one `results.tsv`, `failures.tsv` and `run.json`. Default 1
+  (unchanged behaviour). Update the README and the harness contract.
 
 ---
 
