@@ -94,8 +94,8 @@ function [model] = checkModelProperties(model, printLevel)
 %                     * .Rrb - reverse half of the bilinear decomposition of `Fr - Rr` (only set if the `if 0` debug branch is enabled)
 %                     * .rankBilinearFrRr - rank of `[Frb Rrb]` (only set if the `if 0` debug branch is enabled)
 %                     * .rankS - rank of `model.S`
-%                     * .maxSij - maximum magnitude stoichiometric coefficient in `model.S`
-%                     * .minSij - minimum nonzero magnitude stoichiometric coefficient in `model.S`
+%                     * .maxSij - maximum magnitude stoichiometric coefficient in `model.S` (0 if `model.S` has no nonzero)
+%                     * .minSij - minimum nonzero magnitude stoichiometric coefficient in `model.S` (0 if `model.S` has no nonzero)
 
 % .. Author: - Ronan Fleming 2015 - 2022
 % .. Please cite:
@@ -702,12 +702,15 @@ model.FRVp=FRVp;
 model.Fc=Fc;
 model.Rc=Rc;
 
-%sanity check
-if nnz(model.FRrows) ~= nnz(model.FRrows & model.FRdrows)
-    error('')
+%sanity check: every row (column) used for a rank is classified as independent or
+%dependent, none as both, and no other row (column) is classified
+if any(xor(model.FRirows | model.FRdrows, model.FRrows)) || any(model.FRirows & model.FRdrows)
+    error('checkModelProperties:rowClassification', ...
+        'The rows of [F R] used for the rank are not partitioned into independent and dependent rows.')
 end
-if nnz(model.FRVcols) ~= nnz(model.FRVcols & model.FRVdcols)
-    error('')
+if any(xor(model.FRVicols | model.FRVdcols, model.FRVcols)) || any(model.FRVicols & model.FRVdcols)
+    error('checkModelProperties:colClassification', ...
+        'The columns of [F;R] used for the rank are not partitioned into independent and dependent columns.')
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -786,7 +789,11 @@ end
 model.rankS=rankS;
 
 k=1;
-%maximum and minimim magnitude stoichiometric coefficient
-model.maxSij=norm(model.S,inf);
-model.minSij=min(min(abs(model.S)));
+%maximum and minimum nonzero magnitude stoichiometric coefficient (both 0 if S has no nonzero)
+absSij = abs(nonzeros(model.S));
+if isempty(absSij)
+    absSij = 0;
+end
+model.maxSij=full(max(absSij));
+model.minSij=full(min(absSij));
 end
