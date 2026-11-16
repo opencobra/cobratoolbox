@@ -22,7 +22,7 @@
 % Authors:
 %     - variationalKinetics feature 090, 2026-11-16.
 
-global SPY090_FSCS_CALLS
+global SPY090_FSCS_CALLS %#ok<GVMIS> the spy counts calls across the shadowed function
 
 currentDir = pwd;
 fileDir = fileparts(which('testCheckModelPropertiesSkip'));
@@ -56,7 +56,7 @@ fprintf(fid, '%s\n', ...
 fclose(fid);
 addpath(spyDir, '-begin');
 cleanupSpy = onCleanup(@() localRemoveSpy(spyDir));
-clear functions
+clear functions %#ok<CLFUNC> the spy must replace the cached function
 rehash path
 assert(strcmp(which('findStoichConsistentSubset'), fullfile(spyDir, 'findStoichConsistentSubset.m')));
 
@@ -116,6 +116,6 @@ cd(currentDir);
 function localRemoveSpy(spyDir)
 rmpath(spyDir);
 rmdir(spyDir, 's');
-clear functions
+clear functions %#ok<CLFUNC> restore the real function
 rehash path
 end
