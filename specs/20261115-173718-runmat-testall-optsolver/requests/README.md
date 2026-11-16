@@ -51,6 +51,7 @@ follows each open request to closure (FR-018).
 | REQ-019 | matlab-interface-spec (new `cellstr`, `deblank` specs), then RunMat | `requests/from-cobratoolbox/REQ-019-cellstr-deblank-null.md` in both. Copy: `REQ-019-cellstr-deblank-null.md` | 2026-11-15 | open: `cellstr`, `deblank`, `strtrim` 0.2.0 spec approved on matlab-interface-spec local main `0313c27` (conformance check, §8; not pushed); RunMat subagent to import and implement | | start-up (`getDefinedFieldProperties:181`), found by probing past REQ-005 |
 | REQ-020 | RunMat (performance) | `requests/from-cobratoolbox/REQ-020-path-function-call-cost.md`. Copy: `REQ-020-path-function-call-cost.md` | 2026-11-15 | open: sent to the RunMat subagent as a priority | | every test: start-up after `initCobraToolbox` adds about 1000 folders |
 | REQ-021 | RunMat | `requests/from-cobratoolbox/REQ-021-project-mode-parse.md`. Copy: `REQ-021-project-mode-parse.md` | 2026-11-15 | open | | T038 (`runmat.toml` project mode): composition fails on any of 87 unparsable files |
+| REQ-022 | RunMat (loop semantics) | `requests/from-cobratoolbox/REQ-022-empty-range-after-break.md`. Copy: `REQ-022-empty-range-after-break.md` | 2026-11-16 | open | | start-up (`configEnvVars:181`) |
 
 REQ-004, REQ-005 and REQ-006 stop `initCobraToolbox`, found in that order by probing with patched copies kept outside
 the source tree. Further start-up stops cannot be seen until they are met.
