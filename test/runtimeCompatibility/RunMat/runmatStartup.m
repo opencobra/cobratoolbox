@@ -14,7 +14,7 @@ function runmatStartup()
 %    3. adds `$COBRA_MODELS_DIR` and its subfolders when that folder exists;
 %    4. runs `initCobraToolbox(false, 'runmat')`;
 %    5. unless `COBRA_RUNMAT_NO_SOLVERS=1`, selects `optSolver_gurobi` for LP and QP and `optSolver_mosek` for CLP
-%       where they are installed, leaving the defaults otherwise;
+%       where they are installed, and falls back to `pdco` for LP and QP where nothing is selected;
 %    6. prints one line per problem type naming the solver selected, or why none is.
 %
 % Machine-specific values come from environment variables, which runTestAllRunMat.sh sets from the local
@@ -66,6 +66,14 @@ else
     selectIfInstalled('optSolver_gurobi', 'LP');
     selectIfInstalled('optSolver_gurobi', 'QP');
     selectIfInstalled('optSolver_mosek', 'CLP');
+end
+% Fallback: where no solver is selected for LP or QP (for example before the optsolver_solve gateway is built),
+% use pdco, which is written in the MATLAB language and needs no MEX interface.
+if isempty(CBT_LP_SOLVER)
+    selectIfInstalled('pdco', 'LP');
+end
+if isempty(CBT_QP_SOLVER)
+    selectIfInstalled('pdco', 'QP');
 end
 
 fprintf(' > runmatStartup: LP solver   %s\n', solverText(CBT_LP_SOLVER));

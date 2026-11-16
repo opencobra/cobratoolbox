@@ -119,11 +119,12 @@ rm -f "$RAW" "$RAW.current" "$RAW.list" "$NOTRUN" "$LIST"
 touch "$RAW" "$NOTRUN"
 
 # RunMat compiles every .m file in the folder of the script it runs, so the segment script has a folder of its own.
+# testAll is started with run(), as runScriptFile starts each test, rather than by name.
 cat > "$OUT/segment/harnessSegment.m" <<EOF
 addpath('$HERE');
 runmatStartup();
 cd('$ROOT/test');
-testAll
+run('$ROOT/test/testAll.m');
 EOF
 
 unset COBRA_CI
