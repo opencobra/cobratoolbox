@@ -47,6 +47,13 @@ function [model] = checkModelProperties(model, printLevel)
 %                     * .siphonRxnBool - `n` x 1 boolean of reactions exclusively involved in a negative leakage mode
 %                     * .SConsistentMetBool - `m` x 1 boolean vector indicating stoichiometrically consistent `mets`
 %                     * .SConsistentRxnBool - `n` x 1 boolean vector indicating stoichiometrically consistent `rxns`
+%                       (read and reused if both are already present with these sizes: findStoichConsistentSubset
+%                       is then not called, which matters on whole-body models where it does not finish in hours;
+%                       .SInConsistentMetBool and .SInConsistentRxnBool are then set to their complements)
+%                     * .checkModelPropertiesTiming - struct array, one element per step in call order, with fields
+%                       step, seconds, rssBeforeBytes and rssAfterBytes (VmRSS from /proc/self/status, NaN where
+%                       unavailable); a step skipped because its result was supplied has seconds 0 and a step name
+%                       ending in ' (skipped)'
 %                     * .SInConsistentMetBool - `m` x 1 boolean vector indicating stoichiometrically inconsistent `mets`
 %                     * .SInConsistentRxnBool - `n` x 1 boolean vector indicating stoichiometrically inconsistent `rxns`
 %                     * .fluxConsistentMetBool - `m` x 1 boolean vector indicating flux consistent `mets`
@@ -155,14 +162,20 @@ F(F<0)  =    0;
 R       =  model.S;
 R(R<0)  =    0;
 
+% step timing (variationalKinetics feature 090, FR-011): seconds and resident memory per step
+stepTiming = struct('step', {}, 'seconds', {}, 'rssBeforeBytes', {}, 'rssAfterBytes', {});
+
 %vanilla ranks
+[tStep, rssStep] = localStepStart();
 [rankFRvanilla,~,~]      = getRankLUSOL([F R]);
 model.rankFRvanilla=rankFRvanilla;      %rank of [F R], when using all rows
 [rankFRVvanilla,~,~]     = getRankLUSOL([F;R]);
 model.rankFRVvanilla=rankFRVvanilla;    %rank of [F;R], when using all cols
+stepTiming = localStepEnd(stepTiming, 'rankFRvanilla', tStep, rssStep);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+[tStep, rssStep] = localStepStart();
 if ~isfield(model,'SIntRxnBool')  || ~isfield(model,'SIntMetBool')
     %finds the reactions in the model which export/import from the model
     %boundary i.e. mass unbalanced reactions
@@ -176,6 +189,7 @@ else
     end
 end
 model.SIntRxnBool_findSExRxnInd=model.SIntRxnBool;
+stepTiming = localStepEnd(stepTiming, 'findSExRxnInd', tStep, rssStep);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -185,8 +199,10 @@ leakParams.epsilon=getCobraSolverParams('LP', 'feasTol')*10;
 leakParams.eta = getCobraSolverParams('LP', 'feasTol')*10;
 leakParams.method='dc';
 modelBoundsFlag=1;
+[tStep, rssStep] = localStepStart();
 [leakMetBool,leakRxnBool,siphonMetBool,siphonRxnBool,leakY,siphonY,statp,statn]...
     = findMassLeaksAndSiphons(model,model.SIntMetBool,model.SIntRxnBool,modelBoundsFlag,leakParams,printLevel);
+stepTiming = localStepEnd(stepTiming, 'findMassLeaksAndSiphons', tStep, rssStep);
 model.leakMetBool=leakMetBool;
 model.leakRxnBool=leakRxnBool;
 model.siphonMetBool=siphonMetBool;
@@ -201,8 +217,25 @@ fprintf('%s\n\n',' -- findMassLeaksAndSiphons END ---');
 %this is the version for the subsequent cardinality optimisation paper
 massBalanceCheck=1;
 %fileName=model.modelID;
+% Reuse a supplied stoichiometric consistency result (variationalKinetics feature 090, FR-018), as is
+% done above for SIntRxnBool and below for the flux consistency fields: findStoichConsistentSubset does
+% not finish in hours on a whole-body model whose consistency is already certified.
+[tStep, rssStep] = localStepStart();
+if isfield(model,'SConsistentMetBool') && isfield(model,'SConsistentRxnBool') ...
+        && numel(model.SConsistentMetBool)==nMet && numel(model.SConsistentRxnBool)==nRxn
+    model.SConsistentMetBool = logical(model.SConsistentMetBool(:));
+    model.SConsistentRxnBool = logical(model.SConsistentRxnBool(:));
+    model.SInConsistentMetBool = ~model.SConsistentMetBool;
+    model.SInConsistentRxnBool = ~model.SConsistentRxnBool;
+    stepTiming = localStepEnd(stepTiming, 'findStoichConsistentSubset (skipped)', tStep, rssStep, true);
+    if printLevel>0
+        fprintf('%s\n','checkModelProperties: reusing the supplied SConsistentMetBool and SConsistentRxnBool; findStoichConsistentSubset not called.')
+    end
+else
 [SConsistentMetBool,SConsistentRxnBool,SInConsistentMetBool,SInConsistentRxnBool,unknownSConsistencyMetBool,unknownSConsistencyRxnBool,model]=...
     findStoichConsistentSubset(model,massBalanceCheck,printLevel);%,fileName,epsilon)
+    stepTiming = localStepEnd(stepTiming, 'findStoichConsistentSubset', tStep, rssStep);
+end
 %assumes that all stoichiometrically inconsistent reactions are exchange reactions
 %model.SIntRxnBool = model.SIntRxnBool & model.SConsistentRxnBool;
 %model.SIntMetBool = model.SIntMetBool & model.SConsistentMetBool;
@@ -386,6 +419,8 @@ end
 modelRev.mets=model.mets(metBool2);
 modelRev.rxns=model.rxns(rxnBool2);
 
+[tStep, rssStep] = localStepStart();
+fluxConsistencySupplied = isfield(model,'fluxConsistentMetBool') && isfield(model,'fluxConsistentRxnBool');
 if ~isfield(model,'fluxConsistentMetBool') || ~isfield(model,'fluxConsistentRxnBool')
     param.epsilon=getCobraSolverParams('LP', 'feasTol')*10;
     param.modeFlag=0;
@@ -398,6 +433,11 @@ if ~isfield(model,'fluxConsistentMetBool') || ~isfield(model,'fluxConsistentRxnB
     
     model.fluxConsistentRxnBool=false(nRxn,1);
     model.fluxConsistentRxnBool(rxnBool2,:)=fluxConsistentRxnBoolTmp;
+end
+if fluxConsistencySupplied
+    stepTiming = localStepEnd(stepTiming, 'findFluxConsistentSubset (skipped)', tStep, rssStep, true);
+else
+    stepTiming = localStepEnd(stepTiming, 'findFluxConsistentSubset', tStep, rssStep);
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -428,7 +468,9 @@ if 0
 end
 
 % [thermoFluxConsistentMetBool,thermoFluxConsistentRxnBool,model,thermoConsistModel] = findThermoConsistentFluxSubset(model, param, removeMetBool, removeRxnBool)
+[tStep, rssStep] = localStepStart();
 [~,~,~,thermoConsistModel] = findThermoConsistentFluxSubset(model, paramThermoFluxConsistency, ~metBool3, ~rxnBool3);
+stepTiming = localStepEnd(stepTiming, 'findThermoConsistentFluxSubset', tStep, rssStep);
 
 % findThermoConsistentFluxSubset may remove other metabolites and reactions
 boolMet = ismember(model.mets,thermoConsistModel.mets);
@@ -667,7 +709,9 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %rank of [F R]
+[tStep, rssStep] = localStepStart();
 [rankFR,FRp,FRq]      = getRankLUSOL([Fr Rr]);
+stepTiming = localStepEnd(stepTiming, 'rankFR', tStep, rssStep);
 
 %indices of rows that are dependent
 ind=find(model.FRrows);
@@ -686,7 +730,9 @@ model.rankFR=rankFR;                    %rank of [F R], when using only FRrows
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %rank of [F;R]
+[tStep, rssStep] = localStepStart();
 [rankFRV,FRVp,FRVq]  = getRankLUSOL([Fc;Rc]);
+stepTiming = localStepEnd(stepTiming, 'rankFRV', tStep, rssStep);
 
 %boolean of non-exchange columns that are dependent
 vertInd=find(model.FRVcols);
@@ -782,11 +828,55 @@ end
 
 %%Numerical properties of a stoichiometric matrix
 %rank of S
+[tStep, rssStep] = localStepStart();
 [rankS,p,q]= getRankLUSOL(model.S);
 model.rankS=rankS;
+stepTiming = localStepEnd(stepTiming, 'rankS', tStep, rssStep);
 
 k=1;
 %maximum and minimim magnitude stoichiometric coefficient
 model.maxSij=norm(model.S,inf);
 model.minSij=min(min(abs(model.S)));
+model.checkModelPropertiesTiming = stepTiming;
+end
+
+function [tStep, rssBefore] = localStepStart()
+% variationalKinetics feature 090: start a timed step.
+tStep = tic;
+rssBefore = localVmRSS();
+end
+
+function stepTiming = localStepEnd(stepTiming, name, tStep, rssBefore, skipped)
+% variationalKinetics feature 090: close a timed step; a skipped step records 0 seconds.
+if ~exist('skipped','var') || isempty(skipped)
+    skipped = false;
+end
+seconds = toc(tStep);
+if skipped
+    seconds = 0;
+end
+stepTiming(end+1) = struct('step', name, 'seconds', seconds, ...
+    'rssBeforeBytes', rssBefore, 'rssAfterBytes', localVmRSS());
+end
+
+function bytes = localVmRSS()
+% Resident memory of this process from /proc/self/status, in bytes; NaN where unavailable.
+% Read inline so that this COBRA function depends on no caller's code.
+bytes = NaN;
+fid = fopen('/proc/self/status', 'r');
+if fid < 0
+    return
+end
+closer = onCleanup(@() fclose(fid));
+line = fgetl(fid);
+while ischar(line)
+    if strncmp(line, 'VmRSS:', 6)
+        value = sscanf(line(7:end), '%f');
+        if ~isempty(value)
+            bytes = value(1) * 1024;
+        end
+        return
+    end
+    line = fgetl(fid);
+end
 end
