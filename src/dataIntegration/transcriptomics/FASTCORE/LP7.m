@@ -1,10 +1,10 @@
-function [v, basis] = LP7(J, model, LPproblem, epsilon, basis)
+function [v, basis] = LP7(J, model, LPproblem, epsilon, basis, allowNegative)
 % Implementation of LP-7 for input set J (see FASTCORE paper).
 % Maximises the number of feasible fluxes in J whose value is at least epsilon
 %
 % USAGE:
 %
-%    [v, basis] = LP7(J, model, LPproblem, epsilon, basis)
+%    [v, basis] = LP7(J, model, LPproblem, epsilon, basis, allowNegative)
 %
 % INPUTS:
 %    J:            indicies of irreversible reactions
@@ -20,6 +20,12 @@ function [v, basis] = LP7(J, model, LPproblem, epsilon, basis)
 %
 % OPTIONAL INPUT:
 %    basis:        basis to warm-start the LP solve
+%    allowNegative: {(false), true}. false: 0 <= z_j <= epsilon, which forces
+%                  v_j >= 0 for every j in J, so LP7 is infeasible when the
+%                  network forces some v_j in J negative. true: the lower bound
+%                  of z_j is min(0, LPproblem.lb(j)); then z_j = min(v_j, epsilon)
+%                  is feasible for every feasible v, so LP7 is infeasible only if
+%                  the model is. Identical to false when LPproblem.lb(J) >= 0.
 %
 % OUTPUTS:
 %    v:            optimal steady state flux vector
@@ -32,6 +38,7 @@ function [v, basis] = LP7(J, model, LPproblem, epsilon, basis)
 %       - Ronan Fleming 02/12/14 solveCobraLP compatible
 %       - Thomas Pfau Sep 2018 Handling additional Constraints/variables.
 %       - 2020 Ronan Fleming, Cv<=d compatible
+%       - 2026 Ronan Fleming, optional allowNegative (used by fastcc)
 
 nj = numel(J);
 %[m,n] = size(model.S);
@@ -52,7 +59,14 @@ bineq = zeros(nj,1);
 
 % bounds on v and z
 %lb = [LPproblem.lb; -inf*ones(nj,1)];% 24 Nov 2020, this seems wrong
-lb = [LPproblem.lb; zeros(nj,1)];
+if exist('allowNegative','var') && ~isempty(allowNegative) && allowNegative
+    % a reaction in J whose flux the network forces negative gives z_j < 0
+    % instead of an infeasible LP; z_j >= lb_j is implied by z_j <= v_j
+    % (equivalent to the earlier -inf bound, kept finite where lb_j is)
+    lb = [LPproblem.lb; min(0, LPproblem.lb(J(:)))];
+else
+    lb = [LPproblem.lb; zeros(nj,1)];
+end
 ub = [LPproblem.ub; ones(nj,1)*epsilon];
 
 basis=[];

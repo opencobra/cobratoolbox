@@ -116,7 +116,7 @@ V=[];
 
 %v is the flux vector that approximately maximizes the cardinality
 %of the set of irreversible reactions v(J)
-[v, basis] = LP7( J, model, LPproblem, epsilon);
+[v, basis] = LP7( J, model, LPproblem, epsilon, [], true);
 
 %A is the set of reactions in v with absoulte value greater than epsilon
 Supp = find( abs(v) >= 0.99*epsilon );
@@ -162,7 +162,9 @@ while ~isempty( J )
                 [v, basis] = LP3( Ji, model, LPproblem, basis);
             else
                 Ji = J;
-                [v, basis] = LP7( Ji, model, LPproblem, epsilon, basis);
+                % allowNegative: a reversible reaction in Ji whose flux the network
+                % forces negative must not make LP7 infeasible
+                [v, basis] = LP7( Ji, model, LPproblem, epsilon, basis, true);
             end
         case 'nonconvex'
             if singleton
