@@ -26,6 +26,23 @@ follows each open request to closure (FR-018).
   does not fix the failure, the row stays open with the reason and a follow-up request is written.
 - IDs are never reused.
 
+## Driving order (set by this feature; user instruction 2026-11-17: "this repo should be driving the other repos")
+
+RunMat works in this order; matlab-interface-spec specifies in this order. Ranked by COBRA tests unblocked, from
+the full-suite probes `results/runmat-testAll/probe-4f6e-full-j12` and `probe-933f-full-j12` (82 passed, 22
+skipped, 514 failed, 13 not runnable on `runmat-933f65ef7`). Re-ranked after every full-suite run.
+
+| Rank | Request | Why | Tests |
+|---|---|---|---|
+| 1 | REQ-028, REQ-018, REQ-029/034, REQ-036 | the test runner itself: without them no unpatched run records results; REQ-036 ends RunMat after every failure | all 630 |
+| 2 | REQ-032 | `CobraSolverState.get()`: no LP/QP solver can be selected, so every solver-dependent test fails | most |
+| 3 | REQ-039(a)+(b) | wrong callee across folders; one bad file breaks its folder (multiplies every other defect) | ≈120 + multiplier |
+| 4 | REQ-040 | multi-output into brace/field targets | ≈108 |
+| 5 | REQ-035 (103), REQ-044 | models must load as COBRA expects (cellstr, sparse) and `readCbModel` must accept them | most model tests |
+| 6 | REQ-041, REQ-042 | `model.S(:,j)`; `load(f,'v')` then calls | 20 + 38 |
+| 7 | REQ-031, REQ-043, REQ-045, REQ-046, REQ-047, REQ-033, REQ-037, REQ-038 | remaining | ≈60 |
+| 8 | load 0.3.0 (-v7.3 round trip) | COBRA-written v7.3 files only | few |
+
 ## Register
 
 | ID | Target | Prompt | Written | State | Evidence | Tests |
