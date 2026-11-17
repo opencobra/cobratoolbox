@@ -1,0 +1,6 @@
+# REQ-042: a function containing load(...) without an output cannot call user functions
+
+From: The COBRA Toolbox, feature 20261115-173718-runmat-testall-optsolver (2026-11-17). To: RunMat (spec repo only where RunMat finds no approved spec covers it).
+Found in the first full-suite probe (`results/runmat-testAll/probe-4f6e-full-j12`); still failing on `runmat-f043ad69f`. Reproducers (RunMat-observed; MATLAB results recorded on the COBRA side only, in `results/20261115-runmat-testall-optsolver/probe/rc/triage/matlab-results.txt`) under `results/20261115-runmat-testall-optsolver/probe/rc/triage/` in the COBRA repo `/home/rfleming/drive/sbgCloud/code/fork-cobratoolbox`.
+
+A function containing `load(f,'v')` (or `load(f,"v")`), even in a branch never executed, then calling any user function → `MirCallFallbackPolicyUnsupported: MIR workspace-first call fallback policy None is not supported` (and `DynamicWorkspaceCompile` in a `run` script; that variant not pinned). `S = load(f)` works. Reproducers `c4-fallback-policy/L1`, `L2`, `L4`, `L5`. COBRA: Nutrition_Modelling_Toolbox `getDietEnergy.m`, `setFoodRxnsWbm.m` (breaking their folder via REQ-039(b)); testDynamicFBA, testMtFVA, EFMviz tests.

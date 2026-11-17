@@ -1,0 +1,6 @@
+# REQ-040: multiple-output assignment with brace or field targets from a user function (≈108 tests)
+
+From: The COBRA Toolbox, feature 20261115-173718-runmat-testall-optsolver (2026-11-17). To: RunMat (spec repo only where RunMat finds no approved spec covers it).
+Found in the first full-suite probe (`results/runmat-testAll/probe-4f6e-full-j12`); still failing on `runmat-f043ad69f`. Reproducers (RunMat-observed; MATLAB results recorded on the COBRA side only, in `results/20261115-runmat-testall-optsolver/probe/rc/triage/matlab-results.txt`) under `results/20261115-runmat-testall-optsolver/probe/rc/triage/` in the COBRA repo `/home/rfleming/drive/sbgCloud/code/fork-cobratoolbox`.
+
+`[c{:}] = twoout(s.a)`, `[a, s.f] = twoout(s.f)`, `[a{1}, z] = twoout(g{1})`, `[varargout{1:nargout}] = f(varargin{:})`: "dynamic output count is not supported for expanded static calls" (script, compile time) / "... semantic calls" (function, run time). Needs all of: a brace/field target in the output list, an argument that could expand to a list, and a user-defined callee (builtins such as `max`/`deal` work). Reproducers `c2-dynamic-nargout/cases/R`, `cases/Rscript`, `iso3/case1`, `cases/K`. COBRA: GUIDE-style `[varargout{1:nargout}] = gui_mainfcn(...)` (modelBorgifier), `cobraGa.m:135`, `convertOldStyleModel`.
