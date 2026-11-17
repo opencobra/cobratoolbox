@@ -93,8 +93,12 @@ LPproblem.lb(Ir) = -tmp;
 %save the model with only the flips of the reverse reactions
 origModel=model;
 
-%all irreversible reactions should only be in the forward direction
-I  = find(model.lb>=0);
+%all irreversible reactions should only be in the forward direction.
+%Decide irreversibility from the bounds after the flip above: a reaction with
+%lb < 0 and ub <= 0 is forward irreversible once flipped, and must not stay in
+%the reversible set, or a later flip returns it to v <= ub < 0 while LP7
+%requires v >= 0 for it, which makes LP7 infeasible.
+I  = find(LPproblem.lb(N)>=0);
 
 A = [];
 
