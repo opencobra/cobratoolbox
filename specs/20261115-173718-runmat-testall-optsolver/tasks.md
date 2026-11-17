@@ -221,6 +221,11 @@ code, then the harness, then the requests.
   concurrently), balanced by test count; each shard is a normal harness run with its own output folder, restarts
   and time limit; the shard results are merged into one `results.tsv`, `failures.tsv` and `run.json`. Default 1
   (unchanged behaviour). Update the README and the harness contract.
+- [X] T040 Scope addition approved by the user on 2026-11-17 ("Accept proposal"): re-save
+  `test/verifiedTests/analysis/testFVA/refData_distributedFBA.mat` (the only v7.3 MAT-file COBRA's tests load;
+  read by `testFastFVA.m`) as v7, with identical variables and values (checked with `isequaln` in MATLAB), so that
+  RunMat's `load` needs no MATLAB-written v7.3 fixtures; matlab-interface-spec specifies only the v7.3 round trip
+  of files RunMat itself saves.
 
 ---
 
