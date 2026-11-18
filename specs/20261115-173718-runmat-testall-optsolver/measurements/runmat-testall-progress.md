@@ -17,3 +17,8 @@ unlowerable sibling file had broken (testModelBorgifier ×9, testReactingMoietie
 testMetaboAnnotator ×2, testSampling ×2, testRefinement ×2, and single tests elsewhere).
 Largest remaining clusters: NotEnoughInputs ×120 (REQ-039(a)), `model.S(:,j)` ×36 (REQ-041), SliceNonTensor ×28
 (REQ-050), assertions ×24, multi-output targets ×22 (REQ-040), load-then-call ×19 (REQ-042), REQ-032 ×11.
+
+2026-11-18 23:57 (`runmat-384e14aee`, + 112 REQ-039(a) cross-folder callee), subset of the 121 tests that failed
+with NotEnoughInputs on `runmat-9a03b0ed8` (`probe-384e-req039a-j3`): 0 passed; 120 get past NotEnoughInputs. Next
+stops: 112 × readCbModel "no valid models" (REQ-044, REQ-051, REQ-069, REQ-055 in getDefinedFieldProperties /
+verifyModel), 5 × load zero-byte miMATRIX (REQ-065), 2 × libSBML MEX (REQ-077), 2 others.
