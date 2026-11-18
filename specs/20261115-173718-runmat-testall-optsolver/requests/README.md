@@ -35,7 +35,8 @@ skipped, 514 failed, 13 not runnable on `runmat-933f65ef7`). Re-ranked after eve
 | Rank | Request | Why | Tests |
 |---|---|---|---|
 | 1 | REQ-028, REQ-018, REQ-029/034, REQ-036 | the test runner itself: without them no unpatched run records results; REQ-036 ends RunMat after every failure | all 630 |
-| 2 | REQ-032 + REQ-049, REQ-050, REQ-048 (`tril`, `A*x`, sparse horzcat) | solver selection: after REQ-032, `changeCobraSolver` validation hits REQ-049 (solveCobraLP won't compile), then REQ-050 (`rowLower(isL)=-Inf`), then sparse ops | most |
+| 2 | REQ-032 + REQ-079 (onCleanup(@() CobraSolverState.restore(...))) + REQ-049, REQ-050, REQ-048 (`tril`, `A*x`, sparse horzcat) | solver selection: after REQ-032, `changeCobraSolver` validation hits REQ-049 (solveCobraLP won't compile), then REQ-050 (`rowLower(isL)=-Inf`), then sparse ops | most |
+| 2a | REQ-078 errors after a loop with try/catch are swallowed / runaway loop | severe | any |
 | 2b | REQ-065 (load of 96/179 v5 model files), REQ-064, REQ-070, REQ-066 (silent), REQ-051, REQ-055 (+ sum([])), REQ-054 (+ char input, tokens), REQ-059 | silent wrong data (cell rows/growth, `any([])`, regexprep strings, bare `load` in run scripts) | most model tests |
 | 3 | REQ-039(a)+(b) | wrong callee across folders; one bad file breaks its folder (multiplies every other defect) | ≈120 + multiplier |
 | 4 | REQ-040 | multi-output into brace/field targets | ≈108 |
@@ -43,7 +44,7 @@ skipped, 514 failed, 13 not runnable on `runmat-933f65ef7`). Re-ranked after eve
 | 6 | REQ-041, REQ-042 | `model.S(:,j)`; `load(f,'v')` then calls | 20 + 38 |
 | 6a | REQ-067 eval/evalc variables, REQ-069 cellfun uniform cell/struct, REQ-068 regexprep ${}, REQ-071, REQ-072, REQ-074 | about 80+ tests | many |
 | 6b | REQ-052, REQ-056, REQ-057, REQ-053 | `exist` on locals (every solver call), `[cell, []]`, subsasgn with ':', statement cost (time-outs) | many |
-| 7 | REQ-073, REQ-075, REQ-076, REQ-077 (libmex shim for libSBML), REQ-058, REQ-060, REQ-061, REQ-062, REQ-063, REQ-031, REQ-043, REQ-045, REQ-046, REQ-047, REQ-033, REQ-037, REQ-038 | remaining | ≈60 |
+| 7 | REQ-080, REQ-081, REQ-082, REQ-083 (rng streams, silent), REQ-084, REQ-073, REQ-075, REQ-076, REQ-077 (libmex shim for libSBML), REQ-058, REQ-060, REQ-061, REQ-062, REQ-063, REQ-031, REQ-043, REQ-045, REQ-046, REQ-047, REQ-033, REQ-037, REQ-038 | remaining | ≈60 |
 | 8 | load 0.3.0 (-v7.3 round trip) | COBRA-written v7.3 files only | few |
 
 ## Register
@@ -127,6 +128,13 @@ skipped, 514 failed, 13 not runnable on `runmat-933f65ef7`). Re-ranked after eve
 | REQ-075 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-075-builtin-case-insensitive-match.md`. Copy: `REQ-075-builtin-case-insensitive-match.md` | 2026-11-18 | open | Layer-3 probes: a builtin is matched case-insensitively ahead of a path function of different case; impact: sampler tests
 | REQ-076 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-076-misc-builtins-layer3.md`. Copy: `REQ-076-misc-builtins-layer3.md` | 2026-11-18 | open | Layer-3 probes: smaller builtin gaps from layer 3; impact: about 20 tests
 | REQ-077 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-077-libmex-for-prebuilt-mex.md`. Copy: `REQ-077-libmex-for-prebuilt-mex.md` | 2026-11-18 | open | Layer-3 probes: prebuilt MEX files linked against MATLAB's libmex/libmx/libeng cannot load (capability gap); impact: about 16 tests
+| REQ-078 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-078-error-after-loop-caught-by-loop-catch.md`. Copy: `REQ-078-error-after-loop-caught-by-loop-catch.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): an error raised after a loop that contains try/catch is caught by the loop's catch and the loop resumes (runaway loop; errors swallowed); impact: severe: silent error swallowing or hangs
+| REQ-079 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-079-anonymous-calling-no-output-function.md`. Copy: `REQ-079-anonymous-calling-no-output-function.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): calling an anonymous function whose body calls a zero-output function fails, including in onCleanup; impact: solver selection and many tests
+| REQ-080 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-080-anonymous-multiple-outputs.md`. Copy: `REQ-080-anonymous-multiple-outputs.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): an anonymous function asked for more than one output; impact: optimisation tests
+| REQ-081 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-081-end-inside-shortcircuit-operand.md`. Copy: `REQ-081-end-inside-shortcircuit-operand.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): `c{end}` inside an operand of && or || fails ("invalid MIR expression region"); compile error in a script; impact: statistics tests
+| REQ-082 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-082-eps-with-argument.md`. Copy: `REQ-082-eps-with-argument.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): `eps(x)` with an argument is undefined (`eps` alone works); impact: several
+| REQ-083 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-083-rng-matlab-stream.md`. Copy: `REQ-083-rng-matlab-stream.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): `rng('default')` / `rng(seed)` do not reproduce MATLAB's random streams; impact: about 18 tests (silent)
+| REQ-084 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-084-toolboxfree-builtins.md`. Copy: `REQ-084-toolboxfree-builtins.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): builtin gaps for COBRA's toolbox-free statistics functions; impact: about 25 toolboxFree tests
 
 REQ-004, REQ-005 and REQ-006 stop `initCobraToolbox`, found in that order by probing with patched copies kept outside
 the source tree. Further start-up stops cannot be seen until they are met.
