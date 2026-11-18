@@ -26,6 +26,30 @@ follows each open request to closure (FR-018).
   does not fix the failure, the row stays open with the reason and a follow-up request is written.
 - IDs are never reused.
 
+## Driving approach v2 (2026-11-18, to raise the rate of COBRA tests passing under RunMat)
+
+Overnight 2026-11-17/18 the spec repo approved ~10 batches but RunMat shipped 2 features (105, 112): RunMat's
+feature cycle is the bottleneck. Causes seen: features re-pinned to each newer spec version mid-review (each re-pin
+re-runs Gates 1-3); follow-up observation requests for contexts the first spec did not cover (script, handle,
+feval, base workspace, semicolon), one round-trip each; several fixes bundled so one gate failure blocks all;
+≤2 builds at a time. Directives:
+
+1. **Spec repo, context matrix by default.** Every request is observed, in its first batch, across: function;
+   script run with `run` from a function; script run by name; base workspace (`evalin('base', ...)`); anonymous
+   handle and `feval`; statement with and without semicolon; `nargout` 0, 1, 2; and operands empty (0x0, 1x0, 0x1),
+   scalar, row, column, matrix, for each class the COBRA trigger uses. RunMat then needs no follow-up round.
+2. **RunMat, pin once.** A feature stays pinned to the spec versions it passed Gate 1 with. A newer spec version
+   becomes a follow-up feature, unless the feature cannot pass Gate 4 without it.
+3. **RunMat, smallest shippable unit.** One REQ (or one claim group) per feature where the constitution allows;
+   ship each at Gate 4 with a release binary; don't hold a passed feature for a sibling.
+4. **RunMat, capacity.** Reviews in parallel for every feature at the same gate; up to 3 cargo builds at once
+   (separate `CARGO_TARGET_DIR`s) while the load average stays below ~20; ≤2 RunMat processes (the
+   machine-wide cap of 5 RunMat processes stands).
+5. **COBRA, fast feedback.** On each new binary, run the tests it should fix (≤45 min, 3 shards) and send the
+   next stops the same hour; a full run when no subset run is pending. Progress table:
+   `../measurements/runmat-testall-progress.md`.
+6. **Order:** the driving order below; ties broken by tests unblocked per review-hour.
+
 ## Driving order (set by this feature; user instruction 2026-11-17: "this repo should be driving the other repos")
 
 RunMat works in this order; matlab-interface-spec specifies in this order. Ranked by COBRA tests unblocked, from
