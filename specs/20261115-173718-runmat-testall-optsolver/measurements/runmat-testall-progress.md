@@ -11,6 +11,7 @@ REQ-028, REQ-029 and REQ-036; the COBRA functions under test run unmodified. Sol
 | probe-933f-full-j12 | runmat-933f65ef7 | + 094, 099 | 82 | 22 | 514 | 13 | 2 h 39 (12 shards) |
 | probe-4795-full-j3 | runmat-4795e3602 | + 103 | 82 | 22 | 514 | 13 | 3 h 02 (3 shards) |
 | probe-9a03-full-j3 | runmat-9a03b0ed8 | + 105 (REQ-039(b) folder isolation) | **111** | 22 | 485 | 13 | 2 h 49 (3 shards) |
+| probe-3afb-full-j3 | runmat-3afb52c71 | + 112 (REQ-039(a)), 114 (REQ-055) | **115** | 22 | 488 | 6 | ≈5 h (3 shards; one slow shard ran alone — fixed in a7e62aee9) |
 
 2026-11-18 (`runmat-9a03b0ed8`): 29 tests newly passing, none regressed — mostly whole folders that one
 unlowerable sibling file had broken (testModelBorgifier ×9, testReactingMoieties ×3, testModelManipulation ×3,
