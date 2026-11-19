@@ -38,8 +38,10 @@ feval, base workspace, semicolon), one round-trip each; several fixes bundled so
    script run with `run` from a function; script run by name; base workspace (`evalin('base', ...)`); anonymous
    handle and `feval`; statement with and without semicolon; `nargout` 0, 1, 2; and operands empty (0x0, 1x0, 0x1),
    scalar, row, column, matrix, for each class the COBRA trigger uses. RunMat then needs no follow-up round.
-2. **RunMat, pin once.** A feature stays pinned to the spec versions it passed Gate 1 with. A newer spec version
-   becomes a follow-up feature, unless the feature cannot pass Gate 4 without it.
+2. **RunMat, spec pinning: maintainer's rule kept.** Asked directly in the RunMat session (2026-11-19), the
+   maintainer answered "No, keep current rule" (superseding the "Pin once" answer given here on 2026-11-18):
+   features check for newer approved specs before implementing and re-pin; they pause only for in-progress drafts
+   on their own topic. To limit re-pin cycles, the spec repo keeps batches small and approves a topic once.
 3. **RunMat, smallest shippable unit.** One REQ (or one claim group) per feature where the constitution allows;
    ship each at Gate 4 with a release binary; don't hold a passed feature for a sibling.
 4. **RunMat, capacity.** Reviews in parallel for every feature at the same gate; up to 3 cargo builds at once
