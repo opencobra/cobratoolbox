@@ -61,7 +61,7 @@ skipped, 514 failed, 13 not runnable on `runmat-933f65ef7`). Re-ranked after eve
 | Rank | Request | Why | Tests |
 |---|---|---|---|
 | 1 | REQ-028, REQ-018, REQ-029/034, REQ-036 | the test runner itself: without them no unpatched run records results; REQ-036 ends RunMat after every failure | all 630 |
-| 2 | REQ-032 + REQ-079 (onCleanup(@() CobraSolverState.restore(...))) + REQ-049, REQ-050, REQ-048 (`tril`, `A*x`, sparse horzcat) | solver selection: after REQ-032, `changeCobraSolver` validation hits REQ-049 (solveCobraLP won't compile), then REQ-050 (`rowLower(isL)=-Inf`), then sparse ops | most |
+| 2 | REQ-085 (MEX inside run() scripts) + REQ-032 + REQ-079 (onCleanup(@() CobraSolverState.restore(...))) + REQ-049, REQ-050, REQ-048 (`tril`, `A*x`, sparse horzcat) | solver selection: after REQ-032, `changeCobraSolver` validation hits REQ-049 (solveCobraLP won't compile), then REQ-050 (`rowLower(isL)=-Inf`), then sparse ops | most |
 | 2a | REQ-078 errors after a loop with try/catch are swallowed / runaway loop | severe | any |
 | 2b | REQ-065 (load of 96/179 v5 model files), REQ-064, REQ-070, REQ-066 (silent), REQ-051, REQ-055 (+ sum([])), REQ-054 (+ char input, tokens), REQ-059 | silent wrong data (cell rows/growth, `any([])`, regexprep strings, bare `load` in run scripts) | most model tests |
 | 3 | REQ-039(a)+(b) | wrong callee across folders; one bad file breaks its folder (multiplies every other defect) | ≈120 + multiplier |
@@ -161,6 +161,7 @@ skipped, 514 failed, 13 not runnable on `runmat-933f65ef7`). Re-ranked after eve
 | REQ-082 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-082-eps-with-argument.md`. Copy: `REQ-082-eps-with-argument.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): `eps(x)` with an argument is undefined (`eps` alone works); impact: several
 | REQ-083 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-083-rng-matlab-stream.md`. Copy: `REQ-083-rng-matlab-stream.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): `rng('default')` / `rng(seed)` do not reproduce MATLAB's random streams; impact: about 18 tests (silent)
 | REQ-084 | RunMat (spec repo where not covered) | Prompt: `requests/from-cobratoolbox/REQ-084-toolboxfree-builtins.md`. Copy: `REQ-084-toolboxfree-builtins.md` | 2026-11-18 | open | Layer-3 probe (toolboxFree/tools): builtin gaps for COBRA's toolbox-free statistics functions; impact: about 25 toolboxFree tests
+| REQ-085 | RunMat | Prompt: `requests/from-cobratoolbox/REQ-085-mex-inside-run-script.md`. Copy: `REQ-085-mex-inside-run-script.md` | 2026-11-19 | open | `optsolver_solve` works in a function but raises Foreign:ExecutionStackViolation inside a `run()` script; COBRA runs every test with run(), so no optSolver solve can work in a test
 
 REQ-004, REQ-005 and REQ-006 stop `initCobraToolbox`, found in that order by probing with patched copies kept outside
 the source tree. Further start-up stops cannot be seen until they are met.
