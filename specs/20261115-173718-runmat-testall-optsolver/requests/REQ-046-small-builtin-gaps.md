@@ -7,8 +7,10 @@ Reproducers `c8-small/iso`, `iso2`.
 - `cellfun(..., 'Uniform', false)` (abbreviated name-value) rejected.
 - `[sparse, sparse]`, `[sparse, zeros]`, empty sparse in horzcat fail.
 - 2-D cell deletion `c(:,1) = []`, `c(1,:) = []`, `c([1 2]) = []` → UnsupportedCellDeletion.
-- `x = []; x{2} = 2` and `x = ''; x{1} = 'a'` → CellAssignmentOnNonCell (MATLAB converts an empty to a cell).
+- `x = []; x{2} = 2` and `x = ''; x{1} = 'a'` → CellAssignmentOnNonCell.
 - `s = struct('a',{}); s(1).a = 1` → "Index out of bounds".
 - `get(0,'UserData')` unsupported root property.
 - `[m, i] = cellfun(@max, c)` → TransientSequenceBelowDispatch.
 - `gammainc` missing (`cobraChi2cdf`).
+
+_Redacted 2026-11-19 by the COBRA coordinator: MATLAB-observed values removed (clean-room rule); expected behaviour reaches RunMat only through approved matlab-interface-spec specifications._

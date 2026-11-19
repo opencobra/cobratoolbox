@@ -5,10 +5,12 @@ Found by the layer-2 probe (known REQs worked around in overlay copies) on `runm
 
 ## Observed
 
-`isstruct` reports true, `class` says cell; MATLAB returns an 11x1 struct array. Repro `repro/N22*`.
+`isstruct` reports true, `class` says cell. Repro `repro/N22*`.
 
 ## COBRA trigger
 
 convertOldStyleModel.m:409; 6 src and 9 test files; COBRA's runTestSuite saves and restores the warning state.
 
 Impact: several.
+
+_Redacted 2026-11-19 by the COBRA coordinator: MATLAB-observed values removed (clean-room rule); expected behaviour reaches RunMat only through approved matlab-interface-spec specifications._

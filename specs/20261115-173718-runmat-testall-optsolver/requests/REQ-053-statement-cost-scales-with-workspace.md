@@ -5,10 +5,12 @@ Found by the layer-2 probe (known REQs worked around in overlay copies) on `runm
 
 ## Observed
 
-100 iterations of `ischar(x{k})`: 2.0 s with a 20k-string argument in scope, 0.03 s with a scalar; MATLAB ≈0 s. Repro `repro/N13*`.
+100 iterations of `ischar(x{k})`: 2.0 s with a 20k-string argument in scope, 0.03 s with a scalar. Repro `repro/N13*`.
 
 ## COBRA trigger
 
 checkPresentFields spends 74 s on one field of an iJR904-size model; verifyModel takes minutes (seconds in MATLAB); testFBA ≈48 s.
 
 Impact: all model tests (time-outs).
+
+_Redacted 2026-11-19 by the COBRA coordinator: MATLAB-observed values removed (clean-room rule); expected behaviour reaches RunMat only through approved matlab-interface-spec specifications._

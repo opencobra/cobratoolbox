@@ -1,7 +1,7 @@
 # REQ-073: indexing a variable with a comma-separated list `X(c{:})`, and the char `':'` as a subscript
 
 From: The COBRA Toolbox, feature 20261115-173718-runmat-testall-optsolver (2026-11-18). To: RunMat (spec repo where no approved spec covers it).
-Found by the layer-3 probes (known REQs worked around in overlay copies) on `runmat-4795e3602`; reproducers in the COBRA repo `/home/rfleming/drive/sbgCloud/code/fork-cobratoolbox` (MATLAB R2026a results kept on the COBRA side in each probe's `repro/matlab-results.txt`).
+Found by the layer-3 probes (known REQs worked around in overlay copies) on `runmat-4795e3602`; reproducers in the COBRA repo `/home/rfleming/drive/sbgCloud/code/fork-cobratoolbox`.
 
 ## Observed
 
@@ -12,3 +12,5 @@ Found by the layer-3 probes (known REQs worked around in overlay copies) on `run
 generic idiom (`A(idx{:})`).
 
 Impact: some.
+
+_Redacted 2026-11-19 by the COBRA coordinator: MATLAB-observed values removed (clean-room rule); expected behaviour reaches RunMat only through approved matlab-interface-spec specifications._
