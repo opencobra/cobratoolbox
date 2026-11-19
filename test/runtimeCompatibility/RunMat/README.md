@@ -42,7 +42,7 @@ test/runtimeCompatibility/RunMat/runTestAllRunMat.sh [--out DIR] [--time-limit S
 - `--tests`: a regular expression on the test path, as `COBRA_TESTS` for `testAll`.
 - `--no-solvers`: run without selecting the optSolver solvers.
 - `--jobs N`: run the tests in N RunMat processes at once (default 1). The test list is made once and split into
-  N shards by test folder, balanced by test count, so tests that share a folder (and any files they write there)
+  4N shards by test folder (balanced by test count) run from a pool of N processes, so tests that share a folder (and any files they write there)
   never run at the same time. Each shard is a normal run in `OUT/shard-K/`, with its own restarts and time limit;
   the results are merged into `OUT`. Each RunMat process needs about 1.2 GB and pays the start-up (about 2 minutes)
   once.

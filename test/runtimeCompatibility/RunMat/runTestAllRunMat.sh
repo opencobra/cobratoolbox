@@ -222,12 +222,16 @@ RESTARTS=0
 FIRST_RUN_SEGMENT=""
 SHARDS=0
 if [ "$JOBS" -gt 1 ] && [ "$TOTAL" -gt 0 ]; then
-    # Assign whole folders to shards, largest folder first, each to the shard with the fewest tests so far.
+    # Assign whole folders to NSHARD = 4 x JOBS shards (fewer if there are fewer folders), largest folder first, each
+    # to the shard with the fewest tests so far. The shards run from a pool of JOBS RunMat processes, so a shard of slow
+    # tests does not hold up the others: a process that finishes its shard takes the next one.
+    NSHARD=$(awk -F/ '{ dir = $0; sub("/[^/]*$", "", dir); n[dir] = 1 } END { print length(n) }' "$LIST")
+    [ "$NSHARD" -gt $((4 * JOBS)) ] && NSHARD=$((4 * JOBS))
     awk -F/ '{ dir = $0; sub("/[^/]*$", "", dir); n[dir]++ } END { for (d in n) printf "%d\t%s\n", n[d], d }' "$LIST" \
         | LC_ALL=C sort -t$'\t' -k1,1nr -k2,2 \
-        | awk -F'\t' -v jobs="$JOBS" '{ best = 1; for (k = 2; k <= jobs; k++) if (load[k] < load[best]) best = k;
+        | awk -F'\t' -v jobs="$NSHARD" '{ best = 1; for (k = 2; k <= jobs; k++) if (load[k] < load[best]) best = k;
                                        load[best] += $1; printf "%d\t%s\n", best, $2 }' > "$OUT/shard-folders.tsv"
-    for ((k = 1; k <= JOBS; k++)); do
+    for ((k = 1; k <= NSHARD; k++)); do
         awk -F'\t' -v k="$k" 'NR == FNR { if ($1 == k) mine[$2] = 1; next }
                                { dir = $0; sub("/[^/]*$", "", dir); if (dir in mine) print }' \
             "$OUT/shard-folders.tsv" "$LIST" > "$OUT/shard-$k.list"
@@ -235,11 +239,14 @@ if [ "$JOBS" -gt 1 ] && [ "$TOTAL" -gt 0 ]; then
         SHARDS=$((SHARDS + 1))
         args=(--out "$OUT/shard-$k" --time-limit "$LIMIT" --list-file "$OUT/shard-$k.list")
         [ "$NO_SOLVERS" = 1 ] && args+=(--no-solvers)
+        while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do
+            wait -n
+        done
         "$0" "${args[@]}" > "$OUT/console/shard-$k.log" 2>&1 &
     done
-    echo "running $SHARDS shards in parallel" >&2
+    echo "ran $SHARDS shards, $JOBS at a time" >&2
     wait
-    for ((k = 1; k <= JOBS; k++)); do
+    for ((k = 1; k <= NSHARD; k++)); do
         [ -d "$OUT/shard-$k" ] || continue
         cat "$OUT/shard-$k/raw.tsv" >> "$RAW" 2> /dev/null
         cat "$OUT/shard-$k/notrunnable.tsv" >> "$NOTRUN" 2> /dev/null
