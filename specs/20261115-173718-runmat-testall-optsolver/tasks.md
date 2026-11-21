@@ -122,7 +122,7 @@ code, then the harness, then the requests.
   parameters raise `COBRA:optSolver:unsupportedParameter` warnings. Include H1 help with the sign conventions.
   `memLimitGB` is read from the solver-specific parameter struct that `solveCobraLP` and `solveCobraQP` already pass
   through; `getCobraSolverParams.m` is not edited (analyze U3).
-- [ ] T032 [US2] Write `src/base/solvers/optSolver/optsolver_solve.c`, the C MEX gateway, per
+- [X] T032 [US2] Write `src/base/solvers/optSolver/optsolver_solve.c`, the C MEX gateway, per
   `contracts/optsolver-mex.md`, against optSolver's C interface header (REQ-001):
   - `'capabilities'` call, ABI-version check (`optsolver:abi`), solve call, MEX errors with the contract's
     identifiers;
@@ -133,7 +133,7 @@ code, then the harness, then the requests.
 - [X] T033 [US2] Write `src/base/solvers/optSolver/buildOptSolverMex.sh`: reads the local configuration, runs
   `runmat mex` with `-I$OPTSOLVER_INCLUDE_DIR -L$OPTSOLVER_LIB_DIR -l<optSolver C library>` and the Gurobi and MOSEK
   link flags, writes the binary to `$OPTSOLVER_MEX_DIR`, never into the repository. `shellcheck` clean.
-- [ ] T034 [US2] Under RunMat, measure the memory cost of one solve of the largest fixture problem: whether RunMat's
+- [ ] T034 (DISCONTINUED 2026-11-21: RunMat developers take over RunMat work; see human-loop.md) [US2] Under RunMat, measure the memory cost of one solve of the largest fixture problem: whether RunMat's
   MEX conversion copies sparse A (RunMat's host-copy accounting), peak memory against nnz(A). Record the result in
   `measurements/optsolver-mex-memory.md`.
 - [X] T020 [US2] Add the `optSolver_gurobi` / `optSolver_mosek` cases to `solveCobraLP.m` and `solveCobraQP.m`,
@@ -181,7 +181,7 @@ code, then the harness, then the requests.
 - [X] T026 [US4] Extend `specs/20261104-134231-runmat-init-exploration/findings.md` with one row per new finding, each
   pointing to its failure record and request (FR-011: extend, not compete). Commit that inbox in a separate commit
   that notes its provenance (it was created by the RunMat exploration session; analyze C1).
-- [ ] T027 [US4] Closure loop (FR-018).
+- [ ] T027 (DISCONTINUED 2026-11-21: RunMat developers take over RunMat work; see human-loop.md) [US4] Closure loop (FR-018).
   - For each request that the target repository reports delivered: rebuild RunMat if needed, rerun the affected
     tests with the harness, and mark the request met with the delivering commit and the run path, or keep it open
     with the reason and write a follow-up request.
@@ -198,17 +198,17 @@ code, then the harness, then the requests.
   and register entries match. Add a register entry only if a workaround was unavoidable.
 - [X] T029 Run the `matlab-core:matlab-review-code` checklist on the MATLAB diff and `shellcheck` (if installed) on
   the two shell scripts. Record the results.
-- [ ] T030 Write the implementation receipt at
+- [X] T030 Write the implementation receipt at
   `specs/20261115-173718-runmat-testall-optsolver/agent-runs/<UTC>-runmat-testall-optsolver/implementation-receipt.md`
   and point `human-loop.md` at it. If the closure loop is still open, write one receipt per implementation
   session, each stating which requests are open.
-- [ ] T031 Commit locally on the feature branch. Push or PR only with the maintainer's explicit confirmation.
+- [X] T031 Commit locally on the feature branch. Push or PR only with the maintainer's explicit confirmation.
 - [X] T037 Scope addition approved by the user on 2026-11-15 ("Add to this feature"): the harness found two test
   files named `testCreateBIGraph`. Delete `test/verifiedTests/analysis/testTopology/testCreateBIGraph.m`, whose
   assertions are a subset of `test/verifiedTests/analysis/testReactingMoieties/testCreateBIGraph.m` (the folder of
   `src/analysis/topology/reactingMoieties/createBIGraph.m`'s other tests; III-Naming). Regenerate
   `test/known-defects.md` with `python3 .github/scripts/known_defects.py` and run the remaining test.
-- [ ] T038 Scope addition approved by the user on 2026-11-15 ("Yes, add it"; the RunMat start-up need not mirror
+- [ ] T038 (DISCONTINUED 2026-11-21: RunMat developers take over RunMat work; see human-loop.md) Scope addition approved by the user on 2026-11-15 ("Yes, add it"; the RunMat start-up need not mirror
   MATLAB's and should use RunMat's advantages): add a RunMat project manifest `runmat.toml` at the repository root
   (RunMat only; MATLAB ignores it) whose source roots cover the toolbox code the tests need, so RunMat indexes and
   compiles them ahead of time instead of resolving each call through a ~1000-folder search path (REQ-020). Adapt
