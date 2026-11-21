@@ -149,10 +149,13 @@ than an error.
 
 ## Assumptions
 
-- The element and atomic-number reference data was lost rather than removed on purpose. Identical
-  copies (741 bytes, md5 `93caf19f1b54a5d24aa4f6d3f589ba99`) exist in several older local copies of
-  the toolbox, and the function that loads it was never changed to stop needing it. If it was
-  removed deliberately, this feature instead needs a decision on where the data should come from.
+- ~~The element and atomic-number reference data was lost rather than removed on purpose.~~
+  **Settled, no longer an assumption.** It was tracked and was deleted by commit `008e0e4f5`
+  (2020-10-31, "optimizeCbModel supports optimizeCardinality"), which also moved three other files
+  in that directory into `old/`. The deletion was collateral to that reorganisation: the commit is
+  about something else, nothing was moved in its place, and `constructElementalMatrix.m` was left
+  loading it. Restoring the same 741-byte file (md5 `93caf19f1b54a5d24aa4f6d3f589ba99`, identical
+  in the pre-2020 copies and in the parent commit) returns the directory to a working state.
 - Reporting rather than erroring is the intended behaviour of the element-conservation branch: the
   surrounding code records the condition in a flag, and every other branch in that loop reports and
   continues.
