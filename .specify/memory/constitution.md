@@ -1,5 +1,34 @@
 <!--
 Sync Impact Report
+Version change: 1.8.0 -> 1.9.0
+Modified principles:
+- VIII-Runtime (two bullets added): "Runtime scope boundary" - an alternative runtime
+  such as RunMat implements only existing MATLAB built-in functions and MATLAB
+  language/runtime semantics; a function that is not a MATLAB built-in (for example
+  optsolver_solve, the COBRA bridge to the optSolver library) MUST NOT be requested
+  as a runtime builtin and lives in this repository (solver bridges under
+  src/base/solvers/, others per Principle IX). Missing or wrong built-ins are
+  specified in matlab-interface-spec and implemented in the runtime's repository;
+  optSolver changes are new features of the optSolver repository.
+  "Cross-repository work" - with the user's authorisation, an agent here may spawn
+  subagents to write those specifications and implementations in the other
+  repositories; each subagent MUST follow the target repository's own constitution.
+Added sections: none (bullets within VIII-Runtime). Removed sections: none.
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md - the "Alternative-runtime debt" item now
+  also asks for the scope-boundary check (cites VIII-Runtime, does not restate it).
+- ✅ .specify/templates/spec-template.md, tasks-template.md - reviewed; no change.
+Runtime guidance updated:
+- ✅ CLAUDE.md and AGENTS.md - remain thin pointers (Principle X); no change.
+Origin: feature specs/20261115-173718-runmat-testall-optsolver (user decision
+2026-11-15: optsolver_solve is not a MATLAB built-in and belongs in src/base/solvers).
+Rationale for MINOR bump: materially expanded compliance requirement; no principle
+removed or redefined.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
 Version change: 1.7.1 -> 1.8.0
 Modified principles:
 - VIII. Polyglot Interoperability And Cross-Language Fidelity (added sub-clause
@@ -872,6 +901,20 @@ templates and code comments reference it and MUST NOT restate it (Principle X).
   construct, such as evaluating a name from text, MUST still meet VII-A to VII-C.
   The register entry records why no MATLAB-equivalent rewrite exists.
 
+* **Runtime scope boundary.** An alternative runtime implements only existing MATLAB
+  built-in functions and MATLAB language and runtime semantics. A function that is not
+  a MATLAB built-in, for example `optsolver_solve`, the COBRA bridge to the optSolver
+  solver library, MUST NOT be requested as a runtime builtin. It lives in this
+  repository: solver bridges under `src/base/solvers/`, anything else where Principle
+  IX places it. A built-in that the runtime lacks or implements differently from
+  MATLAB is specified in the `matlab-interface-spec` repository and implemented in the
+  runtime's repository. A change to optSolver is a new feature of the optSolver
+  repository.
+* **Cross-repository work.** When the user authorises it, an agent in this repository
+  MAY spawn subagents to write those specifications and implementations in the other
+  repositories. Each subagent MUST follow the target repository's own constitution,
+  including its implementation gates, and MUST NOT disturb uncommitted work there.
+
 Rationale: an unrecorded workaround becomes permanent and silently forks the
 toolbox's behaviour by runtime. An opt-in keeps MATLAB users unaffected. A marker,
 a register and a re-check make the debt visible, keep it bounded, and show when it
@@ -1139,4 +1182,4 @@ Versioning follows semantic versioning:
 When a feature conflicts with the constitution, the constitution controls unless the
 feature first amends it through this governance process.
 
-**Version**: 1.8.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-11-04
+**Version**: 1.9.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-11-15

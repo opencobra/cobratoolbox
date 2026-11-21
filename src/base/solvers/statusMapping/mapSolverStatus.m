@@ -11,10 +11,15 @@ function [stat, origStatText] = mapSolverStatus(solver, problemType, origStat)
 %                    `'tomlab_cplex_tomRun'`, `'cplexlp'`, `'cplex_direct'`,
 %                    `'glpk'`, `'dqqMinos'`, `'quadMinos'`, `'pdco'`,
 %                    `'lp_solve'`, `'mosek_linprog'`, `'matlab'`, `'qpng'`,
-%                    `'gurobi_mex'`)
+%                    `'gurobi_mex'`, `'optSolver_gurobi'`, `'optSolver_mosek'`)
 %    problemType:    problem type: `'LP'`, `'QP'`, `'MILP'` or `'MIQP'`
 %    origStat:       solver-native status code returned by the solver (numeric
-%                    scalar, or the native status string for `gurobi`)
+%                    scalar, or the native status string for `gurobi`). For
+%                    `optSolver_gurobi` and `optSolver_mosek` (LP and QP only), a
+%                    struct with the char fields `status`, `verification`,
+%                    `limitReason`, `verificationFailures` and `rawStatus` of
+%                    `optsolver_solve`'s output, because the canonical status
+%                    depends on both the status and optSolver's verification
 %
 % OUTPUTS:
 %    stat:           canonical COBRA solution status:
@@ -133,6 +138,9 @@ switch upper(problemType)
             case 'pdco'
                 stat = pdcoStatus(origStat);
 
+            case {'optSolver_gurobi', 'optSolver_mosek'}
+                [stat, origStatText] = optSolverStatus(origStat);
+
             otherwise
                 error('COBRA:mapSolverStatus:unmappedSolver', ...
                     'mapSolverStatus: no LP status map for solver ''%s''.', solver);
@@ -161,6 +169,9 @@ switch upper(problemType)
 
             case 'dqqMinos'
                 [stat, origStatText] = dqqStatusMap(origStat);
+
+            case {'optSolver_gurobi', 'optSolver_mosek'}
+                [stat, origStatText] = optSolverStatus(origStat);
 
             otherwise
                 error('COBRA:mapSolverStatus:unmappedSolver', ...
@@ -244,6 +255,36 @@ switch upper(problemType)
         error('COBRA:mapSolverStatus:unmappedProblemType', ...
             'mapSolverStatus: no status map for problemType ''%s''.', problemType);
 end
+end
+
+
+function [stat, origStatText] = optSolverStatus(native)
+% optSolver outcome (feature 20261115-173718-runmat-testall-optsolver, data-model.md):
+% Optimal and Verified -> 1; Optimal and PartiallyVerified -> 3; Optimal with a
+% failed or absent verification -> -1 (an unverified solution is never reported
+% optimal); Infeasible -> 0; Unbounded -> 2; anything else (InfeasibleOrUnbounded,
+% StoppedAtLimit, NumericalDifficulty, NotSolved, an unknown status) -> -1.
+status = char(native.status);
+verification = char(native.verification);
+switch status
+    case 'Optimal'
+        switch verification
+            case 'Verified'
+                stat = 1;
+            case 'PartiallyVerified'
+                stat = 3;
+            otherwise
+                stat = -1;
+        end
+    case 'Infeasible'
+        stat = 0;
+    case 'Unbounded'
+        stat = 2;
+    otherwise
+        stat = -1;
+end
+origStatText = sprintf('%s; limit %s; verification %s %s; %s', status, char(native.limitReason), ...
+    verification, char(native.verificationFailures), char(native.rawStatus));
 end
 
 
