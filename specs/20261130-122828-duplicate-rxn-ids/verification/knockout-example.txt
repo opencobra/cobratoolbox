@@ -1,0 +1,3 @@
+knockoutExample (R2025a, gurobi, 2026-11-30):
+PROBEKO changed knock-out: lb=[0 -10 0 0] ub=[0 10 10 0] f=0 stat=1
+PROBEKO develop knock-out: lb=[0 -10 0 0] ub=[0 10 10 5] f=5 stat=1
