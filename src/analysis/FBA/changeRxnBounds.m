@@ -20,6 +20,14 @@ function model = changeRxnBounds(model, rxnNameList, value, boundType)
 % OUTPUT:
 %    model:          COBRA model structure with modified reaction bounds
 %
+% NOTE:
+%    2026-11-30 (feature 20261130-122828-duplicate-rxn-ids): when a reaction
+%    ID occurs more than once in `model.rxns`, the bound change is applied to
+%    every copy (each copy gets the value and bound type given for that
+%    name), with a warning (identifier `COBRA:changeRxnBounds:duplicateRxns`)
+%    naming the duplicated reactions. Before, only the first copy was
+%    changed, silently.
+%
 % .. Author: -  Markus Herrgard 4/21/06
 
 if (nargin < 4)
@@ -30,11 +38,31 @@ if ((length(value) ~= length(rxnNameList) & length(value) > 1) | (length(boundTy
    error('Inconsistent lenghts of arguments: rxnNameList, value & boundType');
 end
 
-rxnID = findRxnIDs(model,rxnNameList);
+% every copy of a reaction ID that occurs more than once in the model is
+% found; listIndex gives the name each position belongs to
+[rxnID, listIndex] = findRxnIDs(model,rxnNameList);
+if numel(rxnID) > numel(listIndex(rxnID == 0)) + numel(unique(listIndex(rxnID > 0)))
+    % name each duplicated reaction once, with its number of copies
+    copies = accumarray(reshape(listIndex(rxnID > 0), [], 1), 1);
+    rxnNames = cellstr(rxnNameList);
+    [dupNames, firstPos] = unique(rxnNames(copies > 1), 'stable');
+    dupCopies = copies(copies > 1);
+    dupText = strjoin(cellfun(@(id, n) sprintf('%s (%d copies)', id, n), dupNames(:), ...
+        num2cell(dupCopies(firstPos)), 'UniformOutput', false), ', ');
+    warning('COBRA:changeRxnBounds:duplicateRxns', ['changeRxnBounds: these reactions occur ' ...
+        'more than once in the model, and the bounds were changed on all copies: %s'], dupText);
+end
 
 % Remove reactions that are not in the model
 if (iscell(rxnNameList))
-    missingRxns = rxnNameList(rxnID == 0);
+    % one bound and bound type per name: repeat them for every copy of a name
+    if (length(boundType) > 1)
+        boundType = boundType(listIndex);
+    end
+    if (length(value) > 1)
+        value = value(listIndex);
+    end
+    missingRxns = rxnNameList(listIndex(rxnID == 0));
     for i = 1:length(missingRxns)
         warning('Reaction %s not in model',missingRxns{i});
     end

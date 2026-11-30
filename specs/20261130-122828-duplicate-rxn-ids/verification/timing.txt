@@ -1,0 +1,4 @@
+findRxnIDs on Recon3DModel_301 (10600 reactions, no duplicated ID); median of 5 rounds
+case	changed (s)	develop (s)	ratio
+one ID x1000	0.0644	0.0846	0.76
+all IDs x20	0.0707	0.0317	2.23

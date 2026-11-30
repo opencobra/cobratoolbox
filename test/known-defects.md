@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-913 known defects in 499 functions (332 wrong-result, 299 error, 75 unusable-option, 140 cosmetic, 67 limitation).
+919 known defects in 501 functions (335 wrong-result, 300 error, 75 unusable-option, 142 cosmetic, 67 limitation).
 
 ## Summary
 
@@ -798,6 +798,7 @@
 | `src/reconstruction/refinement/addGenes.m` | limitation | A single gene id given as a character array is stored as a column of characters | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addGenes.m` | cosmetic | The error messages name reactions instead of genes | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addMetabolite.m` | cosmetic | The second EXAMPLE of the help text uses the parameter name metCharge and fails | `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m` |
+| `src/reconstruction/refinement/addMultipleReactions.m` | cosmetic | an option given as a matrix stops with a formatting error instead of its message | `test/verifiedTests/reconstruction/testModelManipulation/testBatchAddition.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | error | A formula whose first metabolite has no coefficient stops with an error | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A new metabolite used twice in one call is added twice or loses a coefficient | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A proteins field of another size than the gene list discards the result | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
@@ -828,6 +829,11 @@
 | `src/reconstruction/refinement/mergeTwoModels.m` | wrong-result | A field that cannot be concatenated is dropped with a debug message | `test/verifiedTests/reconstruction/testModelManipulation/testMergeTwoModels.m` |
 | `src/reconstruction/refinement/moveRxn.m` | wrong-result | Reaction-indexed fields are permuted along the wrong dimension when another dimension has the same size | `test/verifiedTests/reconstruction/testRefinement/testMoveRxn.m` |
 | `src/reconstruction/refinement/removeFieldEntriesForType.m` | error | removing genes from a model that has grRules but no rules field fails | `test/verifiedTests/reconstruction/testRemoveFieldEntriesForType/testRemoveFieldEntriesForType.m` |
+| `src/reconstruction/refinement/removeRxns.m` | wrong-result | ctrsRemoveMethod 'exclusive' and 'inclusive' are swapped | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
+| `src/reconstruction/refinement/removeRxns.m` | wrong-result | ctrsRemoveMethod 'infeasible' keeps constraints the removal makes infeasible | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
+| `src/reconstruction/refinement/removeRxns.m` | error | ctrsRemoveMethod 'legacy' fails on a model with C but no ctrs | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
+| `src/reconstruction/refinement/removeRxns.m` | wrong-result | ctrsRemoveMethod 'legacy' returns {''} as ctrsRemovedList although it removes constraints | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
+| `src/reconstruction/refinement/removeRxns.m` | cosmetic | metRemovedList is {''} when metFlag is false | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
 | `src/reconstruction/refinement/updateFieldOrderForType.m` | limitation | An order that repeats indices is accepted | `test/verifiedTests/reconstruction/testModelManipulation/testUpdateFieldOrderForType.m` |
 | `src/reconstruction/refinement/updateFieldOrderForType.m` | unusable-option | The type proteins is accepted but always stops with an error | `test/verifiedTests/reconstruction/testModelManipulation/testUpdateFieldOrderForType.m` |
 | `src/reconstruction/refinement/updateGenes.m` | wrong-result | With two duplicated genes, different genes are merged | `test/verifiedTests/reconstruction/testModelManipulation/testUpdateGenes.m` |
@@ -8109,16 +8115,16 @@
 - **Trigger**: three or more reactions with the same stoichiometry up to scale and direction (for example A->B, B->A and 2A->2B)
 - **Observed**: the direction test compares the first two members of the group only, and the last member (which may differ by a scale factor) is reported as the duplicate
 - **Expected**: every reported duplicate is a duplicate of the kept reaction
-- **Source lines**: 156-162
+- **Source lines**: 162-168
 - **Documented in**: `test/verifiedTests/reconstruction/testCheckDuplicateRxn/testCheckDuplicateRxn.m`
 
 #### the 'rxnAbbr' method returns the unique reactions as the duplicates
 
 - **Severity**: wrong-result
 - **Trigger**: checkDuplicateRxn(model, 'rxnAbbr') on any model
-- **Observed**: removedRxnInd holds the first occurrence of every reaction abbreviation (all reactions when none repeats), so the function reports no duplicates only for an empty model, and removal by name deletes every reaction that has a repeated abbreviation
+- **Observed**: removedRxnInd holds the first occurrence of every reaction abbreviation (all reactions when none repeats), so the function reports no duplicates only for an empty model, and the removal leaves only the later occurrences of repeated abbreviations
 - **Expected**: removedRxnInd holds the repeated occurrences only
-- **Source lines**: 64-72
+- **Source lines**: 70-78
 - **Documented in**: `test/verifiedTests/reconstruction/testCheckDuplicateRxn/testCheckDuplicateRxn.m`
 
 ### `src/reconstruction/modelGeneration/fastLeakTest.m`
@@ -8380,7 +8386,7 @@
 - **Trigger**: verifyModel(model, 'simpleCheck', true, 'fluxConsistency', true)
 - **Observed**: the test is ~(abs(mins) > 1e-12) | (abs(maxs) > 1e-12), which is true for a reaction that can carry flux, so results is not empty and false is returned
 - **Expected**: true when every reaction can carry flux
-- **Source lines**: 195
+- **Source lines**: 219
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 #### every reaction counts as imbalanced in a mass balance without charges
@@ -8389,7 +8395,7 @@
 - **Trigger**: verifyModel(model, 'massBalance', true) on a model without metCharges
 - **Observed**: the charges are set to NaN, a NaN charge imbalance flags the reaction, so that results.massBalance.imBalancedRxnBool is true for mass balanced reactions as well
 - **Expected**: imBalancedRxnBool reflects the elements when the charges are not known
-- **Source lines**: 158
+- **Source lines**: 182
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 #### the fields reported as problematic are the valid ones
@@ -8398,16 +8404,16 @@
 - **Trigger**: verifyModel(model, 'fluxConsistency', true) on a model that lacks one of S, lb, ub, c
 - **Observed**: checkFields returns true for a VALID field, and that vector selects the entries of results.consistency.problematicFields, so the valid fields are listed and the missing one is not
 - **Expected**: the missing or inconsistent fields are listed
-- **Source lines**: 188-190
+- **Source lines**: 212-214
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 #### the report of stoichiometric consistency stops with an error
 
 - **Severity**: error
 - **Trigger**: verifyModel(model, 'stoichiometricConsistency', true) without 'simpleCheck', or with 'simpleCheck' on a stoichiometrically inconsistent model
-- **Observed**: line 224 reads the misspelled, undefined variable ununknownSConsistencyRxnBool
+- **Observed**: line 248 reads the misspelled, undefined variable ununknownSConsistencyRxnBool
 - **Expected**: the booleans of the consistency test are returned in results.stoichiometricConsistency
-- **Source lines**: 218-225
+- **Source lines**: 242-249
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 ### `src/reconstruction/modelGeneration/removeCompartments.m`
@@ -8900,6 +8906,17 @@
 - **Source lines**: 34
 - **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m`
 
+### `src/reconstruction/refinement/addMultipleReactions.m`
+
+#### an option given as a matrix stops with a formatting error instead of its message
+
+- **Severity**: cosmetic
+- **Trigger**: addMultipleReactions(modelBatch, {'ExA', 'CS', 'BToC'}, {'A', 'b', 'c'}, eye(3), 'lb', ones(2, 3))
+- **Observed**: (R2025a, 2026-11-30) error "Formatted arguments must be scalar.": the message passes size(values), a vector, as one formatted argument
+- **Expected**: error "The supplied field lb has dimension 3x2. But should be a 3x1 vector"
+- **Source lines**: 171
+- **Documented in**: `test/verifiedTests/reconstruction/testModelManipulation/testBatchAddition.m`
+
 ### `src/reconstruction/refinement/addReactionGEM.m`
 
 #### A formula whose first metabolite has no coefficient stops with an error
@@ -9199,6 +9216,53 @@
 - **Expected**: the gene reaction rules are rewritten and the model has no rules field
 - **Source lines**: 86-87, 173, 190-196
 - **Documented in**: `test/verifiedTests/reconstruction/testRemoveFieldEntriesForType/testRemoveFieldEntriesForType.m`
+
+### `src/reconstruction/refinement/removeRxns.m`
+
+#### ctrsRemoveMethod 'exclusive' and 'inclusive' are swapped
+
+- **Severity**: wrong-result
+- **Trigger**: m.S = sparse([-1 0 0 0; 1 -1 0 0; 0 1 -1 0; 0 0 1 -1]); m.mets = {'A';'B';'C';'D'}; m.rxns = {'R1';'R2';'R3';'R4'}; m.lb = zeros(4,1); m.ub = 10*ones(4,1); m.c = [0;0;0;1]; m.b = zeros(4,1); m.csense = repmat('E',4,1); m.C = sparse([1 1 0 0; 0 0 1 1; 1 0 0 0; 0 0 0 0]); m.d = [5;6;7;0]; m.dsense = ['L';'L';'L';'L']; m.ctrs = {'mixed12';'mixed34';'only1';'empty'}; [o, mr, cr] = removeRxns(m, {'R1'}) (default 'exclusive') and the same call with 'ctrsRemoveMethod', 'inclusive'
+- **Observed**: (R2025a, 2026-11-25) default: o.ctrs = {'mixed34'}, cr = {'mixed12','only1', 'empty'} (the constraint shared by the removed R1 and the kept R2 is removed); 'inclusive': o.ctrs = {'mixed12';'mixed34'}, cr = {'only1','empty'} (the constraint involving the removed R1 is kept). Lines 188 and 192 pass the kept reactions (selectRxns) as the column set, which inverts the meaning of both modes
+- **Expected**: 'exclusive' (default) removes only constraints exclusively involved in removed reactions (only1, as 'legacy' does); 'inclusive' removes every constraint involving a removed reaction (mixed12 and only1), as the help states
+- **Source lines**: 186-193
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
+
+#### ctrsRemoveMethod 'infeasible' keeps constraints the removal makes infeasible
+
+- **Severity**: wrong-result
+- **Trigger**: m as above with m.C = sparse([1 1 0 0; 1 0 0 0; 0 0 1 1]); m.d = [15;7;1]; m.dsense = ['G';'G';'L']; m.ctrs = {'mixed12';'only1';'mixed34'}; o = removeRxns(m, {'R1'}, 'ctrsRemoveMethod', 'infeasible'); s = optimizeCbModel(o) (glpk)
+- **Observed**: (R2025a, 2026-11-25) o.ctrs = {'mixed12';'only1';'mixed34'}, cr = {''}, s.stat = 0: v2 >= 15 (ub 10) and 0 >= 7 remain. Line 198 tests only constraints that involve no kept reaction (mixed12 is never tested) and line 203 tests feasibility with the removed reactions' coefficients (v1 >= 7, feasible) instead of the kept ones
+- **Expected**: constraints involving a removed reaction that are infeasible without it (mixed12 and only1) are removed and the reduced model stays feasible
+- **Source lines**: 198-203
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
+
+#### ctrsRemoveMethod 'legacy' fails on a model with C but no ctrs
+
+- **Severity**: error
+- **Trigger**: m2 = rmfield(m, 'ctrs') with the four-constraint model of the first entry; removeRxns(m2, {'R1'}, 'ctrsRemoveMethod', 'legacy')
+- **Observed**: (R2025a, 2026-11-25) error "Unrecognized field name "ctrs"." from getEmptyConstraints called at line 183; line 242 would then read selectConstraints, which the 'legacy' branch never defines
+- **Expected**: the empty constraints are removed and ctrsRemovedList is the logical vector of removed rows, as the help documents ctrs as read if present
+- **Source lines**: 183, 242
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
+
+#### ctrsRemoveMethod 'legacy' returns {''} as ctrsRemovedList although it removes constraints
+
+- **Severity**: wrong-result
+- **Trigger**: [o, mr, cr] = removeRxns(m, {'R1'}, 'ctrsRemoveMethod', 'legacy') with the four-constraint model of the first entry
+- **Observed**: (R2025a, 2026-11-25) o.ctrs = {'mixed12';'mixed34'} (only1 and empty removed) but cr = {''}: line 185 sets bool = 0, so line 240 reports nothing removed
+- **Expected**: cr = {'only1';'empty'}, the model.ctrs that were removed
+- **Source lines**: 180-185, 238-240
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
+
+#### metRemovedList is {''} when metFlag is false
+
+- **Severity**: cosmetic
+- **Trigger**: [o, mr] = removeRxns(m, {'R1'}, 'metFlag', false)
+- **Observed**: (R2025a, 2026-11-25) mr = {0x0 char}, a list with one empty identifier
+- **Expected**: an empty cell array: no metabolite was removed
+- **Source lines**: 173
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
 
 ### `src/reconstruction/refinement/updateFieldOrderForType.m`
 
