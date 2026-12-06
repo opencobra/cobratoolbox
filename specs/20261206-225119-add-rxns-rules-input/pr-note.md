@@ -1,4 +1,4 @@
-addMultipleReactions: a rules input sets the grRules and rxnGeneMat of the new reactions
+addMultipleReactions and addReaction: consistent gene rules, kept subsystems, documented coefficients
 
 > **Merge order:** this PR is built on #2733 (duplicate reaction IDs), which also changes `addMultipleReactions`. Please merge it **after #2733, and only if #2733 is approved**. Until then, the diff here also shows #2733's commit; the change of this PR is the last commit.
 
@@ -14,6 +14,12 @@ When reactions are added with `addMultipleReactions(..., 'rules', {...})`, the n
 This PR fixes that, and two smaller defects of the same function:
 - a `rules` input on a model without a `rules` field stopped with an error;
 - an option given as a matrix stopped with "Formatted arguments must be scalar." instead of its own message.
+
+It also fixes `addReaction`, the single-reaction counterpart (details in the second part below):
+- **A new reaction given by a metabolite list without coefficients** stopped with an index error. It now gets -1 for every metabolite, as the help always said.
+- **Changing an existing reaction with a metabolite list but no coefficients** silently paired the reaction's old coefficients with the new list by position. For example, R1: a → b with the list {b, a} became b → a. It now stops with an error that asks for the coefficients.
+- **Changing any property of an existing reaction**, such as a bound or the formula, erased its subsystem. It is now kept.
+- **The help of the second output** said it holds an ID; it holds a position, and the help now says so.
 
 ## The problem, with an example
 
@@ -89,9 +95,91 @@ Results:
 - **Other tests that call `addMultipleReactions`:** testGenerateRules, testMergeTwoModels, testUpdateGenes, testSetFeedingFastingConstraints and testBiomassPrecursorCheck pass. testFastFVA is skipped because it needs IBM CPLEX.
 - **Defect registry:** `test/known-defects.md` is regenerated. The line-171 entry is removed (919 → 918).
 
+## Part 2: addReaction
+
+The examples use a model with R1: a → b, R2: b → and R3: c →.
+
+### 1. A metabolite list without coefficients
+
+The help of `stoichCoeffList` said: "if not provided, all stoichiometries are assumed to be -1 (Exchange, or consumption)". In fact the default was an empty list, and the function read one coefficient per metabolite from it:
+
+| Call | Before | After |
+|---|---|---|
+| `addReaction(m, 'N1', 'metaboliteList', {'a[c]','b[c]'})` | error "Index exceeds array bounds." | N1: -1 a, -1 b |
+| `addReaction(m, 'EX_c', 'metaboliteList', {'c[c]'})` | the same error | EX_c: -1 c |
+| changing R1 with `{'a[c]','c[c]'}` | R1 becomes a → c (its old coefficients -1, +1 paired by position) | error, model unchanged |
+| changing R1 with `{'b[c]','a[c]'}` | **R1 silently reversed** to b → a | error, model unchanged |
+| changing R1 with `{'a[c]','b[c]','c[c]'}` | error "Index exceeds array bounds." | error that asks for the coefficients |
+
+For an existing reaction, the maintainer chose an error over the -1 default, because someone who changes a reaction's metabolites rarely means "all consumed":
+
+```matlab
+% after reading the options
+metsGiven = ~any(strcmp(parser.UsingDefaults, 'metaboliteList'));
+coefsGiven = ~any(strcmp(parser.UsingDefaults, 'stoichCoeffList')) && ~isempty(stoichCoeffList);
+if metsGiven && ~coefsGiven && isempty(reactionFormula)
+    if oldRxnFlag
+        error('COBRA:addReaction:missingStoichCoeffs', ...
+            ['addReaction: %s is already in the model. Give stoichCoeffList with the ', ...
+            'metaboliteList (or use reactionFormula) to change its metabolites.'], rxnID);
+    end
+    stoichCoeffList = -ones(numel(metaboliteList), 1);
+end
+```
+
+The error comes before the model is changed. A metabolite list with coefficients, a formula, or a change that does not touch the metabolites works as before. The deprecated positional signature already required coefficients and is unchanged.
+
+### 2. Changing an existing reaction erased its subsystem
+
+When an existing reaction is changed, its old values are the defaults: bounds, objective, name, gene rule and metabolites. The subsystem default, however, was read from the legacy field `subSystem`. On a model with `subSystems`, the default `{''}` was therefore written over the reaction's subsystem. Changing only R1's lower bound left `subSystems{1}` empty. On a model whose subsystems are stored as text, the entry also changed from text to a cell.
+
+```matlab
+% before
+if (isfield(model,'subSystems'))
+    model.subSystems{rxnPos,1} = subSystem;
+end
+% after: an existing reaction keeps its subsystem unless subSystem is given
+if isfield(model,'subSystems') && ~(oldRxnFlag && any(strcmp(parser.UsingDefaults,'subSystem')))
+    model.subSystems{rxnPos,1} = subSystem;
+end
+```
+
+The entry is now left exactly as it was, in value and type. An explicit `subSystem` still replaces it, and a new reaction without `subSystem` still gets `{''}`.
+
+### 3. The second output
+
+`[model, rxnIDexists] = addReaction(..., 'checkDuplicate', true)` returns the **position** in `model.rxns` of a reaction with the same stoichiometry. The help said "ID". Four functions in the toolbox use it as a position (`getOrgansFromHarvey`, `testATPYieldFromCsources`, `testPathway`, `addSinkReactions`), so the value stays and the help is corrected.
+
+### Documentation
+
+The help of `addReaction` now states the exact behaviour:
+- `metaboliteList` (metabolites not in the model are added);
+- `stoichCoeffList` (-1 for a new reaction; required to change an existing reaction's metabolites, with the error identifier);
+- `subSystem` (kept for an existing reaction unless given);
+- the model fields `.subSystems` and `.subSystem`;
+- `rxnIDexists`;
+- `reactionFormula`: for a new reaction, giving both a formula and a metabolite list stops with an error, while for an existing reaction the formula takes precedence. The old help said both must never be given, which did not match the code.
+
+A dated NOTE describes the before and after.
+
+### Tests
+
+The new `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m` needs no solver. It covers:
+- new reactions without coefficients: two metabolites, one, an empty list, and a metabolite new to the model;
+- given coefficients and formulas;
+- the error for an existing reaction, with four lists, and the change made once coefficients are given;
+- a bound change that keeps the metabolites;
+- subsystems kept on bound and formula changes, with cell and with text subsystems;
+- an explicit `subSystem`, and a new reaction's empty subsystem;
+- `rxnIDexists` as a position, and empty.
+
+With the previous `addReaction` the test fails at its first call. Every changed code line is covered (141 of 188 lines of `addReaction`). The other 36 verified tests that use `addReaction`, directly or through a model-building helper, pass. Two are skipped because they need the Image Processing Toolbox or IBM CPLEX.
+
 ## For the test back-fill
 
-#2730 records these defects, and the duplicate-ID one, in a quarantine test for `addMultipleReactions`. Once #2733 and this PR are merged, all three are fixed: that test can be completed, and 13 functions blocked by `addMultipleReactions` can be tested.
+#2730 records these defects, and the duplicate-ID one, in a quarantine test for `addMultipleReactions`. It also records the three `addReaction` defects, in a quarantine-only `testAddReaction.m` at the same path as the new test here. Whichever PR merges second gets a conflict on that file: keep this PR's version.
+
+Once #2733 and this PR are merged, both functions are free of recorded defects. 28 functions blocked by them can then be tested.
 
 ## Records
 

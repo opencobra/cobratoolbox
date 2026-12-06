@@ -1,4 +1,4 @@
-# Tasks: addMultipleReactions keeps grRules and rxnGeneMat consistent with a rules input
+# Tasks: addMultipleReactions rules input; addReaction subsystems and coefficients
 
 `F` = `specs/20261206-225119-add-rxns-rules-input`; `B` = `specs/20261113-142115-test-backfill-tiers`
 (its `tools/run_coverage.sh` is the coverage runner).
@@ -56,11 +56,41 @@
   - the receipt `F/agent-runs/<timestamp>-implement/implementation-receipt.md`.
 - [X] T013 Privacy scan of the staged diff. Stage `src`, the test, `test/known-defects.md` and `F/`. Commit as the maintainer without a co-author. Do not push.
 
+## Phase 6: addReaction (added 2026-12-06, US3-US5)
+
+**Independent test**: a new `testAddReaction`, with the triggers of research R7 and the unchanged cases.
+
+- [X] T014 Extend `F/verification/extract_baseline.sh` to also write `addReaction.m` (2b5ee4f69) into the folder.
+- [X] T015 [US3] [US4] [US5] Test first: new `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m`. Use the header format of the toolbox tests: Purpose, "Function under test: src/reconstruction/refinement/addReaction.m", "Known defects documented (NOT tested, NOT fixed here): None found.", Authors. It uses `prepareTest()` and no solver, on the model of research R7.
+  - **US3**:
+    - N1 from `{'a[c]','b[c]'}` without coefficients has the column -1 and -1;
+    - an explicit empty `stoichCoeffList` gives the same;
+    - existing R1 changed with `{'a[c]','c[c]'}`, `{'b[c]','a[c]'}` or `{'c[c]'}` and no coefficients stops with `COBRA:addReaction:missingStoichCoeffs`; with coefficients `[-1 1]` the change is made;
+    - with coefficients `[-1 2]`, and with a formula, the results are as given.
+  - **US4**:
+    - R1's bound change keeps `{'Glyc'}`, and the bound is changed;
+    - R2's formula change keeps its subsystem;
+    - a model with text subsystems keeps the text entry, `isequal` with the original;
+    - an explicit `'subSystem', 'New'` gives `{'New'}`;
+    - a new reaction without `subSystem` gets `{''}`.
+  - **US5**: `[r, ex] = addReaction(..., 'checkDuplicate', true)` gives `ex == 1`, `m.rxns{ex}` is `'R1'`, and the model is unchanged.
+
+  Run it with the baseline first (T014): it must fail. Record the result in `F/verification/test-first-addReaction.txt`.
+- [X] T016 [US3] Implement plan "Design: addReaction" 1 in `src/reconstruction/refinement/addReaction.m` (keep CRLF).
+- [X] T017 [US4] Implement plan "Design: addReaction" 2 (the subsystem write guard).
+- [X] T018 [US5] Correct the OUTPUTS help of `rxnIDexists`. Update the help of `stoichCoeffList` (-1 for a new reaction; required when an existing reaction's metaboliteList is changed). Add a dated NOTE (2026-12-06) for T016-T018. T015 passes.
+- [X] T019 Regenerate `test/known-defects.md` (no addReaction entry exists on this branch: check that the count is unchanged).
+- [X] T020 Coverage: `B/tools/run_coverage.sh` for `testAddReaction` and `addReaction.m`, into `F/verification/coverage-addReaction.jsonl`. Every changed line is covered. List the uncovered lines in `F/review.md`.
+- [X] T021 [P] Callers' tests of addReaction on the new code: every `test/verifiedTests/**/test*.m` that calls `addReaction(` (list them with `git grep`), plus testAddReaction, into `F/verification/callers-addReaction.txt`. If any test fails, stop and report before committing.
+- [X] T022 Records: extend `F/review.md`, `F/pr-note.md` (title, summary, an addReaction section with the code before and after, and tests) and a new receipt `F/agent-runs/<timestamp>-implement/implementation-receipt.md`.
+- [X] T023 Privacy scan, stage, and commit as the maintainer without a co-author. Do not push.
+
 ## Dependencies
 
 - T001 and T002 come first. T003 needs T001 and T002.
 - US1: T004, then T005. US2: T006, then T007. Both edit the same two files, so they run in sequence: T004, T005, T006, T007.
 - T008 and T009 follow T007. T010 and T011 follow T009. T012 follows T010 and T011, and T013 comes last.
+- Phase 6 follows T013: T014, then T015, then T016-T018 (same file, in sequence), then T019, then T020 and T021, then T022 and T023.
 
 ## Parallel opportunities
 

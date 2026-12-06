@@ -1,0 +1,33 @@
+# Test first, addReaction (T015), run 2026-12-06
+
+With the base branch's addReaction (2b5ee4f69, written by extract_baseline.sh) first on the path:
+
+```
+RESULT baseline first on the path: <baseline>/addMultipleReactions.m
+RESULT testAddReaction.m: status failed (0 s)
+RESULT   message: Index exceeds array bounds.
+RESULT   at addReaction line 341
+RESULT   at testAddReaction line 39
+RESULT   at run line 112
+```
+
+The first call (line 39, a new reaction from a metaboliteList without coefficients) stops. The later sections are not reached on the base code; their triggers, run alone on the base code (research R7 and R7b), give:
+
+```
+RESULT existing R1 (a->b: -1 1), list {a,c}               -> R1: -1 a[c], 1 c[c]
+RESULT existing R1, list {b,a} (same mets, other order)   -> R1: 1 a[c], -1 b[c]
+RESULT existing R1, list {c} (shorter)                    -> R1: -1 c[c]
+RESULT existing R1, list {a,b,c} (longer)                 -> ERROR: Index exceeds array bounds. (line 341)
+RESULT existing R2 (b->: -1), list {a,c}                  -> ERROR: Index exceeds array bounds. (line 341)
+RESULT 2a subSystems{1} after lowerBound change:  (class cell); lb -5; grRules g1
+RESULT 2b subSystems{2} after formula change: 
+RESULT 2c char subSystems, R1 after change: [] class cell
+RESULT 3 rxnIDexists = 1 (class double), rxns 3
+```
+
+With the new code:
+
+```
+RESULT testAddReaction.m: status passed (0 s)
+RESULT testBatchAddition.m: status passed (1 s)
+```

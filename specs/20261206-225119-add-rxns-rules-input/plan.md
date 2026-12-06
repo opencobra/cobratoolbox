@@ -109,6 +109,52 @@ error('The supplied field %s has dimension %ix%i. But should be a %ix1 vector', 
 The `rxnGeneMat` update (lines 252-264) already reads `newmodel.rules`. It is reached once
 `rulesToUpdate` is right.
 
+## Design: addReaction (US3-US5, added 2026-12-06)
+
+`src/reconstruction/refinement/addReaction.m` uses CRLF line endings, which are kept.
+
+1. **Coefficients (FR-009).** After the options are read (after line 236):
+   ```matlab
+   metsGiven = ~any(strcmp(parser.UsingDefaults, 'metaboliteList'));
+   coefsGiven = ~any(strcmp(parser.UsingDefaults, 'stoichCoeffList')) && ~isempty(stoichCoeffList);
+   if metsGiven && ~coefsGiven && isempty(reactionFormula)
+       if oldRxnFlag
+           % changing an existing reaction: its old coefficients would be paired with the new
+           % list by position, so the coefficients must be given (maintainer, 2026-12-06)
+           error('COBRA:addReaction:missingStoichCoeffs', ...
+               ['addReaction: %s is already in the model. Give stoichCoeffList with the ', ...
+               'metaboliteList (or use reactionFormula) to change its metabolites.'], rxnID);
+       end
+       % a new reaction: the documented default, every coefficient -1
+       stoichCoeffList = -ones(numel(metaboliteList), 1);
+   end
+   ```
+   Before, a new reaction indexed the empty default list and stopped (line 341). An existing
+   reaction reused its old coefficients by position (R1, a -> b, with the list `{b, a}` became
+   b -> a) or stopped when the lists differed in length. The error is raised before the model is
+   changed.
+2. **Subsystem (FR-010).** The subsystem is written only when the reaction is new, or when
+   `subSystem` is given:
+   ```matlab
+   % before
+   if (isfield(model,'subSystems'))
+       model.subSystems{rxnPos,1} = subSystem;
+   end
+   % after
+   if isfield(model,'subSystems') && ~(oldRxnFlag && any(strcmp(parser.UsingDefaults,'subSystem')))
+       model.subSystems{rxnPos,1} = subSystem;
+   end
+   ```
+   This keeps the entry exactly, whatever its type. Reading the default from the legacy field
+   `subSystem` (lines 183-185) is left as it is: it only matters for a model without
+   `subSystems`, where nothing is written.
+3. **Help (FR-011).** The OUTPUTS text of `rxnIDexists` says it is the position in `model.rxns` of
+   the identical reaction. There is a dated NOTE for all three changes.
+
+**Tests**: a new `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m`. It has a
+small `createModel` model and no solver, and covers US3-US5 and the unchanged cases (coefficients
+given, formula, explicit subSystem, new reaction). The callers' tests of addReaction are run (T021).
+
 ## Project Structure
 
 ```text
@@ -118,7 +164,9 @@ specs/20261206-225119-add-rxns-rules-input/
 └── verification/   # baseline script, test-first, coverage, callers, knock-out evidence, receipt
 
 src/reconstruction/refinement/addMultipleReactions.m
+src/reconstruction/refinement/addReaction.m                         # US3-US5 (CRLF)
 test/verifiedTests/reconstruction/testModelManipulation/testBatchAddition.m
+test/verifiedTests/reconstruction/testRefinement/testAddReaction.m  # new (US3-US5)
 test/known-defects.md   # regenerated
 ```
 
