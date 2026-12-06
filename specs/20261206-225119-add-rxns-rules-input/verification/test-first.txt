@@ -1,0 +1,21 @@
+# Test first (T004, T006), run 2026-12-06
+
+With the base branch's addMultipleReactions (2b5ee4f69, written by extract_baseline.sh) first on the path:
+
+```
+RESULT baseline first on the path: <baseline>/addMultipleReactions.m
+RESULT testBatchAddition.m: status failed (1 s)
+RESULT   message: Assertion failed.
+RESULT   at testBatchAddition line 254
+RESULT base: matrix-shaped option: Formatted arguments must be scalar.
+```
+
+- testBatchAddition fails at its first new assertion (line 254): the grRules of N1 are empty.
+- The US2 section is not reached on the base code; its trigger, run alone on the base code, gives "Formatted arguments must be scalar." (above).
+
+With the new code:
+
+```
+RESULT new: matrix-shaped option: The supplied field lb has dimension 3x2. But should be a 3x1 vector
+RESULT testBatchAddition.m: status passed (1 s)
+```

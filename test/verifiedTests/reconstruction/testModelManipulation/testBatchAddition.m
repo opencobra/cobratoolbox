@@ -5,25 +5,24 @@
 %       addGenes based on E.coli Core.
 %     - Duplicate reaction IDs in addMultipleReactions: an existing or repeated ID is skipped
 %       with a warning (feature 20261130-122828-duplicate-rxn-ids).
+%     - A rules input in addMultipleReactions: the grRules and rxnGeneMat of the new reactions
+%       follow the rules, also with a genes list and on a model without a rules field, so a gene
+%       knock-out reaches them; and a matrix-shaped option gives its own message (feature
+%       20261206-225119-add-rxns-rules-input).
 %
 % Function under test:
 %     src/reconstruction/refinement/addMultipleReactions.m
 %     (also addMultipleMetabolites and addGenes)
 %
 % Known defects documented (NOT tested, NOT fixed here):
-%     - DEFECT: an option given as a matrix stops with a formatting error instead of its message
-%       SEVERITY: cosmetic
-%       TRIGGER: addMultipleReactions(modelBatch, {'ExA', 'CS', 'BToC'}, {'A', 'b', 'c'}, eye(3),
-%         'lb', ones(2, 3))
-%       OBSERVED: (R2025a, 2026-11-30) error "Formatted arguments must be scalar.": the message
-%         passes size(values), a vector, as one formatted argument
-%       EXPECTED: error "The supplied field lb has dimension 3x2. But should be a 3x1 vector"
-%       LINES: 171
+%     None found.
 %
 % Authors:
 %     - Thomas Pfau Dec 2017
 %     - Duplicate reaction ID assertions rewritten (they passed because the metabolites were
 %       missing), feature 20261130-122828-duplicate-rxn-ids, 2026-11-30.
+%     - Rules input and option-size message sections, feature 20261206-225119-add-rxns-rules-input,
+%       2026-12-06 (the cosmetic defect of line 171 recorded on 2026-11-30 is fixed).
 
 
 
@@ -244,6 +243,74 @@ modelBatch = addMultipleMetabolites(model,metNames,'metNames',metNames,'metCharg
     'metFormulas', metFormulas, 'metKEGGID',{'C000012','C000023','C000055'});
 modelBatch2 = addMultipleReactions(modelBatch,rxnIDs,{'A','b','c'},[1 -1 0; 0,-2,-1;0,0,1],...
                                    'lb',[-50,30,1],'ub',[0,60,15],'rxnKEGGID',{'R01','R02','R03'});                              
+
+%% A rules input updates grRules and rxnGeneMat (feature 20261206-225119-add-rxns-rules-input)
+fprintf('>> Testing a rules input: grRules and rxnGeneMat of the new reactions\n');
+smallModel = createModel({'R1', 'R2'}, {'', ''}, {'a[c] -> b[c]', 'b[c] -> '}, ...
+    'grRuleList', {'g1', ''}, 'printLevel', 0);
+smallModel = buildRxnGeneMat(smallModel);
+% rules that refer to the model's genes: the grRules and rxnGeneMat rows of N1 and N2 follow them,
+% and the entries of R1 and R2 are unchanged
+ruleModel = addMultipleReactions(smallModel, {'N1', 'N2'}, {'a[c]', 'b[c]'}, [1 0; -1 1], ...
+    'rules', {'x(1)', ''}, 'printLevel', 0);
+assert(isequal(ruleModel.rules, {'x(1)'; ''; 'x(1)'; ''}));
+assert(isequal(ruleModel.grRules, {'g1'; ''; 'g1'; ''}));
+assert(isequal(full(ruleModel.rxnGeneMat), [1; 0; 1; 0]));
+% rules that refer to a gene list: the new gene g9 is added, and grRules and rxnGeneMat name and
+% mark the genes of the resulting model
+ruleModel = addMultipleReactions(smallModel, {'N1', 'N2'}, {'a[c]', 'b[c]'}, [1 0; -1 1], ...
+    'rules', {'x(1) | x(2)', ''}, 'genes', {'g9'; 'g1'}, 'printLevel', 0);
+assert(isequal(ruleModel.genes, {'g1'; 'g9'}));
+assert(isequal(ruleModel.rules{3}, 'x(2) | x(1)'));
+assert(isequal(ruleModel.grRules{3}, 'g9 or g1'));
+assert(isequal(full(ruleModel.rxnGeneMat), [1 0; 0 0; 1 1; 0 0]));
+% a model without a rules field: no error, and the three fields agree, with rules that refer to
+% the model's genes and with rules that refer to a gene list
+noRulesModel = rmfield(smallModel, 'rules');
+ruleModel = addMultipleReactions(noRulesModel, {'N1', 'N2'}, {'a[c]', 'b[c]'}, [1 0; -1 1], ...
+    'rules', {'x(1)', ''}, 'printLevel', 0);
+assert(isequal(ruleModel.rules, {'x(1)'; ''; 'x(1)'; ''}));
+assert(isequal(ruleModel.grRules, {'g1'; ''; 'g1'; ''}));
+assert(isequal(full(ruleModel.rxnGeneMat), [1; 0; 1; 0]));
+ruleModel = addMultipleReactions(noRulesModel, {'N1', 'N2'}, {'a[c]', 'b[c]'}, [1 0; -1 1], ...
+    'rules', {'x(1) | x(2)', ''}, 'genes', {'g9'; 'g1'}, 'printLevel', 0);
+assert(isequal(ruleModel.rules{3}, 'x(2) | x(1)'));
+assert(isequal(ruleModel.grRules{3}, 'g9 or g1'));
+assert(isequal(full(ruleModel.rxnGeneMat(3, :)), [1 1]));
+% a full (not sparse) rxnGeneMat is made sparse when the new rows are set
+denseModel = smallModel;
+denseModel.rxnGeneMat = full(denseModel.rxnGeneMat);
+ruleModel = addMultipleReactions(denseModel, {'N1'}, {'a[c]', 'b[c]'}, [1; -1], 'rules', {'x(1)'}, 'printLevel', 0);
+assert(issparse(ruleModel.rxnGeneMat) && isequal(full(ruleModel.rxnGeneMat), [1; 0; 1]));
+% rules of the wrong length are refused, with and without a gene list
+for genesInput = {{}, {'genes', {'g9'}}}
+    assert(verifyCobraFunctionError('addMultipleReactions', 'inputs', [{smallModel, {'N1', 'N2'}, ...
+        {'a[c]', 'b[c]'}, [1 0; -1 1], 'rules', {'x(1)', '', ''}}, genesInput{1}], ...
+        'testMessage', 'Size of field rules does not fit to the rxnList size'));
+end
+% a model without grRules and rxnGeneMat: these fields are not created (only updated if present)
+ruleModel = addMultipleReactions(rmfield(smallModel, {'grRules', 'rxnGeneMat'}), {'N1'}, ...
+    {'a[c]', 'b[c]'}, [1; -1], 'rules', {'x(1)'}, 'printLevel', 0);
+assert(~isfield(ruleModel, 'grRules') && ~isfield(ruleModel, 'rxnGeneMat'));
+assert(isequal(ruleModel.rules{end}, 'x(1)'));
+% a gene knock-out reaches a reaction added with a rules input: R1 (a -> b) and N1 (a -> b) are
+% both catalysed by g1, so deleting g1 blocks both (before the fix, N1 stayed active)
+koModel = createModel({'EX_a', 'R1', 'EX_b'}, {'', '', ''}, {' -> a[c]', 'a[c] -> b[c]', 'b[c] -> '}, ...
+    'grRuleList', {'', 'g1', ''}, 'printLevel', 0);
+koModel = buildRxnGeneMat(koModel);
+koModel = addMultipleReactions(koModel, {'N1'}, {'a[c]', 'b[c]'}, [-1; 1], 'rules', {'x(1)'}, 'printLevel', 0);
+[deletedModel, ~, constrRxns] = deleteModelGenes(koModel, 'g1');
+assert(isequal(sort(constrRxns(:)), {'N1'; 'R1'}));
+n1 = strcmp(deletedModel.rxns, 'N1');
+assert(deletedModel.lb(n1) == 0 && deletedModel.ub(n1) == 0);
+
+%% A matrix-shaped option gives its own message (feature 20261206-225119-add-rxns-rules-input)
+try
+    addMultipleReactions(modelBatch, {'ExA', 'CS', 'BToC'}, {'A', 'b', 'c'}, eye(3), 'lb', ones(2, 3));
+    error('testBatchAddition:noError', 'addMultipleReactions did not stop on a matrix-shaped option');
+catch ME
+    assert(strcmp(ME.message, 'The supplied field lb has dimension 3x2. But should be a 3x1 vector'));
+end
 
 % change the directory
 cd(currentDir)

@@ -1,0 +1,14 @@
+# Callers' tests (T011), run 2026-12-06 on the new code (gurobi as LP solver), with runFeatureTests.m
+
+```
+RESULT testBatchAddition.m: status passed (1 s)
+RESULT testGenerateRules.m: status passed (4 s)
+RESULT testMergeTwoModels.m: status passed (1 s)
+RESULT testUpdateGenes.m: status passed (6 s)
+RESULT testFastFVA.m: status skipped (0 s)
+RESULT   message: ibm_cplex is a required solver for the test and not available on your system.
+RESULT testSetFeedingFastingConstraints.m: status passed (4 s)
+RESULT testBiomassPrecursorCheck.m: status passed (3 s)
+```
+
+testFastFVA is skipped for a requirement (IBM CPLEX), as in every run on this machine.

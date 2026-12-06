@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-919 known defects in 501 functions (335 wrong-result, 300 error, 75 unusable-option, 142 cosmetic, 67 limitation).
+918 known defects in 500 functions (335 wrong-result, 300 error, 75 unusable-option, 141 cosmetic, 67 limitation).
 
 ## Summary
 
@@ -798,7 +798,6 @@
 | `src/reconstruction/refinement/addGenes.m` | limitation | A single gene id given as a character array is stored as a column of characters | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addGenes.m` | cosmetic | The error messages name reactions instead of genes | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addMetabolite.m` | cosmetic | The second EXAMPLE of the help text uses the parameter name metCharge and fails | `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m` |
-| `src/reconstruction/refinement/addMultipleReactions.m` | cosmetic | an option given as a matrix stops with a formatting error instead of its message | `test/verifiedTests/reconstruction/testModelManipulation/testBatchAddition.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | error | A formula whose first metabolite has no coefficient stops with an error | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A new metabolite used twice in one call is added twice or loses a coefficient | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A proteins field of another size than the gene list discards the result | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
@@ -8905,17 +8904,6 @@
 - **Expected**: the example works; the parameter list of the help text names it Charge, and addMetabolite(model, 'MetWithForm', 'metFormula', 'H3O', 'Charge', 1) works
 - **Source lines**: 34
 - **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m`
-
-### `src/reconstruction/refinement/addMultipleReactions.m`
-
-#### an option given as a matrix stops with a formatting error instead of its message
-
-- **Severity**: cosmetic
-- **Trigger**: addMultipleReactions(modelBatch, {'ExA', 'CS', 'BToC'}, {'A', 'b', 'c'}, eye(3), 'lb', ones(2, 3))
-- **Observed**: (R2025a, 2026-11-30) error "Formatted arguments must be scalar.": the message passes size(values), a vector, as one formatted argument
-- **Expected**: error "The supplied field lb has dimension 3x2. But should be a 3x1 vector"
-- **Source lines**: 171
-- **Documented in**: `test/verifiedTests/reconstruction/testModelManipulation/testBatchAddition.m`
 
 ### `src/reconstruction/refinement/addReactionGEM.m`
 
