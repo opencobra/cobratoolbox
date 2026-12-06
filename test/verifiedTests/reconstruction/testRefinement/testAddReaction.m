@@ -8,7 +8,15 @@
 %         error COBRA:addReaction:missingStoichCoeffs and the model is not changed;
 %       - an existing reaction changed without subSystem keeps its subSystems entry exactly
 %         (value and type), and an explicit subSystem replaces it;
-%       - rxnIDexists is the position in model.rxns of an identical reaction.
+%       - rxnIDexists is the position in model.rxns of an identical reaction;
+%       - the rest of the function: the deprecated positional signature and its errors, an ID
+%         that is already a variable, missing stoichiometry, rxnNames and subSystems fields
+%         created when needed, the legacy subSystem field, repeated metabolites, gene name
+%         translation, printLevel output, several identical reactions, and an inconsistent
+%         model, which now stops instead of being returned corrupted.
+%
+% Tier (Constitution III-Coverage):
+%     Tier 2 - model manipulation, no solver; hand-built three-reaction model (createModel).
 %
 % Function under test:
 %     src/reconstruction/refinement/addReaction.m
@@ -16,11 +24,14 @@
 % Known defects documented (NOT tested, NOT fixed here):
 %     None found.
 %
+% Coverage exemptions:
+%     None.
+%
 % Authors:
 %     - Feature 20261206-225119-add-rxns-rules-input, 2026-12-06 (the three defects recorded on
 %       2026-11-25 by feature 20261113-142115-test-backfill-tiers are fixed and tested here).
-
-prepareTest();
+%     - Full coverage of addReaction and two more fixes (a swallowed append error, a swallowed
+%       parse error of the deprecated signature), same feature, 2026-12-06.
 
 % save the current path
 currentDir = pwd;
@@ -28,6 +39,8 @@ currentDir = pwd;
 % initialize the test
 fileDir = fileparts(which('testAddReaction'));
 cd(fileDir);
+
+prepareTest();
 
 % R1: a -> b (gene g1), R2: b ->, R3: c ->; createModel stores each subsystem as a cell
 model = createModel({'R1', 'R2', 'R3'}, {'', '', ''}, {'a[c] -> b[c]', 'b[c] -> ', 'c[c] -> '}, ...
@@ -127,6 +140,101 @@ assert(contains(lastwarn, 'Model already has the same reaction you tried to add:
 [newModel, rxnIDexists] = addReaction(model, 'N1', 'reactionFormula', 'a[c] -> 2 b[c]', 'checkDuplicate', true);
 assert(isempty(rxnIDexists));
 assert(strcmp(newModel.rxns{end}, 'N1'));
+
+%% The deprecated positional signature
+% addReaction(model, rxnID, formula)
+newModel = addReaction(model, 'N1', 'a[c] -> 2 b[c]');
+assert(isequal(column(newModel, 'N1'), [-1 2 0]));
+assert(newModel.lb(end) == 0 && newModel.ub(end) == 1000);
+% a {ID, name} pair as rxnID
+newModel = addReaction(model, {'N1', 'Name one'}, 'a[c] -> b[c]');
+assert(strcmp(newModel.rxns{end}, 'N1') && strcmp(newModel.rxnNames{end}, 'Name one'));
+% addReaction(model, rxnID, metaboliteList, stoichCoeffList, revFlag, lowerBound, upperBound,
+% objCoeff, subSystem, grRule)
+newModel = addReaction(model, 'N1', {'a[c]', 'b[c]'}, [-1 2]);
+assert(isequal(column(newModel, 'N1'), [-1 2 0]));
+assert(newModel.lb(end) == -1000);
+newModel = addReaction(model, 'N1', {'a[c]', 'b[c]'}, [-1 1], false, 0, 10, 1, 'Sub', 'g2');
+assert(isequal(column(newModel, 'N1'), [-1 1 0]));
+assert(isequal([newModel.lb(end), newModel.ub(end), newModel.c(end)], [0 10 1]));
+assert(isequal(newModel.subSystems{end}, {'Sub'}) && strcmp(newModel.grRules{end}, 'g2'));
+assert(any(strcmp(newModel.genes, 'g2')));
+% a formula with an empty second argument
+newModel = addReaction(model, 'N1', 'a[c] -> b[c]', [], false);
+assert(isequal(column(newModel, 'N1'), [-1 1 0]) && newModel.lb(end) == 0);
+% a metabolite list without coefficients is refused by this signature
+assert(verifyCobraFunctionError('addReaction', 'inputs', {model, 'N1', {'a[c]'}}, ...
+    'testMessage', 'Missing stoichiometry information'));
+% a text that is not a parameter name
+assert(verifyCobraFunctionError('addReaction', 'inputs', {model, 'N1', 'bogus', 5}, 'testMessage', ...
+    '''bogus'' is not a valid parameter name or it does not fit to the deprecated signature of addReaction.'));
+% an invalid input stops with the parser's error (before, a text coefficient was ignored)
+assert(verifyCobraFunctionError('addReaction', 'inputs', {model, 'N1', {'a[c]', 'b[c]'}, 'x'}));
+
+%% Inputs that stop
+% an ID that is already a variable of the model
+modelWithVar = addCOBRAVariables(model, {'V1'});
+assert(verifyCobraFunctionError('addReaction', 'inputs', {modelWithVar, 'V1', 'reactionFormula', 'a[c] -> b[c]'}, ...
+    'testMessage', 'V1 is already the ID of a variable in the model, reactions and variables are not allowed to have the same ID!'));
+% no stoichiometry
+assert(verifyCobraFunctionError('addReaction', 'inputs', {model, 'N1', 'lowerBound', -1}));
+% an inconsistent model (S has more rows than mets): the call stops, before it printed 'test'
+% and returned the reaction added to rxns and the bounds but not to S
+badModel = model;
+badModel.S(end + 1, :) = 0;
+assert(verifyCobraFunctionError('addReaction', 'inputs', {badModel, 'N1', 'reactionFormula', 'a[c] -> b[c]'}));
+
+%% Fields created when needed, and the legacy subSystem field
+% rxnNames: created for a reactionName, otherwise not
+noNames = rmfield(model, 'rxnNames');
+newModel = addReaction(noNames, 'N1', 'reactionFormula', 'a[c] -> b[c]', 'reactionName', 'nm');
+assert(isequal(newModel.rxnNames, {''; ''; ''; 'nm'}));
+newModel = addReaction(noNames, 'N1', 'reactionFormula', 'a[c] -> b[c]');
+assert(~isfield(newModel, 'rxnNames'));
+% subSystems: created for a subSystem, otherwise not
+noSub = rmfield(model, 'subSystems');
+newModel = addReaction(noSub, 'N1', 'reactionFormula', 'a[c] -> b[c]', 'subSystem', 'S1');
+assert(isequal(newModel.subSystems, {{''}; {''}; {''}; {'S1'}}));
+newModel = addReaction(noSub, 'N1', 'reactionFormula', 'a[c] -> b[c]');
+assert(~isfield(newModel, 'subSystems'));
+% the legacy subSystem field is not used for the result: an existing reaction changed without
+% subSystem leaves it as it is, and no subSystems field is created
+legacyModel = noSub;
+legacyModel.subSystem = {'L1'; 'L2'; 'L3'};
+newModel = addReaction(legacyModel, 'R1', 'lowerBound', -5);
+assert(isequal(newModel.subSystem, legacyModel.subSystem) && ~isfield(newModel, 'subSystems'));
+assert(newModel.lb(1) == -5);
+
+%% Repeated metabolites are combined, with a warning
+lastwarn('');
+newModel = addReaction(model, 'N1', 'reactionFormula', 'a[c] + a[c] -> b[c]');
+assert(isequal(column(newModel, 'N1'), [-2 1 0]));
+assert(strcmp(lastwarn, 'Repeated mets in the formula for rxn ''N1''. Combine the stoichiometry.'));
+newModel = addReaction(model, 'N1', 'metaboliteList', {'a[c]', 'b[c]', 'a[c]'}, 'stoichCoeffList', [-1 1 -2]);
+assert(isequal(column(newModel, 'N1'), [-3 1 0]));
+
+%% Gene rules: translated names, and a model without genes
+newModel = addReaction(model, 'N1', 'reactionFormula', 'a[c] -> b[c]', 'geneRule', 'cA or cB', ...
+    'geneNameList', {'cA'; 'cB'}, 'systNameList', {'g1'; 'sB'});
+assert(strcmp(newModel.grRules{end}, 'g1 or sB'));
+% (the gene list itself is changeGeneAssociation's work, whose translation defect is fixed and
+% tested in #2730; it is not asserted here)
+noGenes = rmfield(model, {'genes', 'rules', 'grRules'});
+newModel = addReaction(noGenes, 'N1', 'reactionFormula', 'a[c] -> b[c]');
+assert(~isfield(newModel, 'genes') && isequal(column(newModel, 'N1'), [-1 1 0]));
+
+%% printLevel output
+output = evalc('addReaction(model, ''N1'', ''reactionFormula'', ''a[c] -> d[c]'', ''printLevel'', 1);');
+assert(contains(output, 'N1') && contains(output, 'a[c]') && contains(output, 'd[c]'));
+assert(~contains(output, 'not in model'));
+output = evalc('addReaction(model, ''N1'', ''reactionFormula'', ''a[c] -> d[c]'', ''printLevel'', 2);');
+assert(contains(output, 'Metabolite d[c] not in model - added to the model'));
+
+%% Several identical reactions: the first is returned
+twoSame = addReaction(model, 'R4', 'reactionFormula', 'a[c] -> b[c]');
+[newModel, rxnIDexists] = addReaction(twoSame, 'N1', 'reactionFormula', 'a[c] -> b[c]', 'checkDuplicate', true);
+assert(isequal(rxnIDexists, 1));
+assert(isequal(newModel.rxns, twoSame.rxns));
 
 % change the directory
 cd(currentDir)

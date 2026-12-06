@@ -85,12 +85,33 @@
 - [X] T022 Records: extend `F/review.md`, `F/pr-note.md` (title, summary, an addReaction section with the code before and after, and tests) and a new receipt `F/agent-runs/<timestamp>-implement/implementation-receipt.md`.
 - [X] T023 Privacy scan, stage, and commit as the maintainer without a co-author. Do not push.
 
+## Phase 7: Full coverage of the two tests (added 2026-12-06, FR-013)
+
+**Independent test**: the coverage runs of `testAddReaction` (addReaction.m) and `testBatchAddition` (addMultipleReactions.m) show 100%, or every missed line is listed with its reason in the header's "Coverage exemptions".
+
+- [X] T024 `testAddReaction.m`: move `prepareTest()` after `cd(fileDir)`, and add "Tier 2 (model manipulation, no solver)" and a "Coverage exemptions" section to the header. Add sections for the lines missed in `F/verification/coverage-addReaction.jsonl`:
+  - the deprecated positional signature: a formula, a list with coefficients, a `{id, name}` rxnID, the missing-coefficient error, an empty second argument, and the invalid-parameter error;
+  - an ID that is already a variable (`addCOBRAVariables`);
+  - a model with only the legacy `subSystem` field;
+  - "No stoichiometry found";
+  - creating `rxnNames` and `subSystems` on a model without them;
+  - repeated metabolites merged, with the warning;
+  - `printLevel` 1 and 2 output (`evalc` of the call, the call's own output only);
+  - `geneNameList`/`systNameList`;
+  - several identical reactions (the first is returned);
+  - the `try`/`catch` around the column append (lines 430-434): find an input that reaches it. If it can only be reached by a defect (the catch swallows the error and prints 'test'), record the defect in the header (III-Defects, with TRIGGER, OBSERVED, EXPECTED and LINES) and report it to the maintainer, without fixing it unless they approve.
+- [X] T024b (FR-014, maintainer 2026-12-06: "Fix both on this branch") In `src/reconstruction/refinement/addReaction.m` (keep CRLF): rethrow the parse error of the deprecated signature when it is not the invalid-parameter-name case, and remove the `try ... catch disp('test')` around the column append. Add both to the dated NOTE. Test both in T024: an invalid coefficient in the deprecated signature stops; an inconsistent model stops, and no corrupted model is returned.
+- [X] T025 `testBatchAddition.m`: check that its header declares a Tier and calls `prepareTest` after `cd(fileDir)` (add them if missing). Cover lines 109 (`rxnIDs` not a cell array), 113 (repeated metabolites) and 174-175 (an excluded field, with its warning).
+- [X] T026 Rerun coverage for both (`F/verification/coverage.jsonl`, `F/verification/coverage-addReaction.jsonl`), and run both tests and `known_defects.py`. Update `F/review.md`, `F/pr-note.md` (the coverage numbers and any new defect) and a receipt.
+- [X] T027 Privacy scan, stage, and commit as the maintainer without a co-author. Do not push.
+
 ## Dependencies
 
 - T001 and T002 come first. T003 needs T001 and T002.
 - US1: T004, then T005. US2: T006, then T007. Both edit the same two files, so they run in sequence: T004, T005, T006, T007.
 - T008 and T009 follow T007. T010 and T011 follow T009. T012 follows T010 and T011, and T013 comes last.
 - Phase 6 follows T013: T014, then T015, then T016-T018 (same file, in sequence), then T019, then T020 and T021, then T022 and T023.
+- Phase 7 follows T023: T024 and T025 (different files, so in parallel), then T026, then T027.
 
 ## Parallel opportunities
 

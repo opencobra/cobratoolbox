@@ -10,9 +10,16 @@
 %       knock-out reaches them; and a matrix-shaped option gives its own message (feature
 %       20261206-225119-add-rxns-rules-input).
 %
+% Tier (Constitution III-Coverage):
+%     Tier 2 - model manipulation, no solver; ecoli_core_model loaded through getDistributedModel
+%     and hand-built models (createModel).
+%
 % Function under test:
 %     src/reconstruction/refinement/addMultipleReactions.m
 %     (also addMultipleMetabolites and addGenes)
+%
+% Coverage exemptions:
+%     None.
 %
 % Known defects documented (NOT tested, NOT fixed here):
 %     None found.
@@ -32,6 +39,8 @@ currentDir = pwd;
 % initialize the test
 fileDir = fileparts(which('testBatchAddition.m'));
 cd(fileDir);
+
+prepareTest();
 
 % Test with non-empty model
 fprintf('>> Starting Batch Addition Test:\n');
@@ -303,6 +312,21 @@ koModel = addMultipleReactions(koModel, {'N1'}, {'a[c]', 'b[c]'}, [-1; 1], 'rule
 assert(isequal(sort(constrRxns(:)), {'N1'; 'R1'}));
 n1 = strcmp(deletedModel.rxns, 'N1');
 assert(deletedModel.lb(n1) == 0 && deletedModel.ub(n1) == 0);
+
+%% Input checks and excluded fields (full coverage, feature 20261206-225119-add-rxns-rules-input)
+% rxnIDs must be a cell array, and metList must not repeat a metabolite
+assert(verifyCobraFunctionError('addMultipleReactions', 'inputs', {smallModel, 'N1', {'a[c]'}, 1}, ...
+    'testMessage', 'rxnIDs has to be a cell array of strings!'));
+assert(verifyCobraFunctionError('addMultipleReactions', 'inputs', {smallModel, {'N1'}, {'a[c]', 'a[c]'}, [1; -1]}, ...
+    'testMessage', 'Duplicate Metabolite ID detected.'));
+% S and rxnGeneMat cannot be given, nor a field that is not a reaction field: each is skipped
+% with a warning, and the reaction is added
+for excluded = {'S', 'rxnGeneMat', 'notAReactionField'}
+    lastwarn('');
+    excludedModel = addMultipleReactions(smallModel, {'N1'}, {'a[c]', 'b[c]'}, [-1; 1], excluded{1}, {'x'}, 'printLevel', 0);
+    assert(strcmp(lastwarn, sprintf('Field %s is excluded.', excluded{1})));
+    assert(strcmp(excludedModel.rxns{end}, 'N1') && ~isfield(excludedModel, 'notAReactionField'));
+end
 
 %% A matrix-shaped option gives its own message (feature 20261206-225119-add-rxns-rules-input)
 try

@@ -135,6 +135,14 @@ The help of the second output says that it holds the position of the identical r
 - **FR-011**: The help of `rxnIDexists` MUST describe what it returns: the position in `model.rxns` of the identical reaction. The returned value MUST NOT change.
 - **FR-012**: All other behaviour of `addReaction` MUST be unchanged. It gets a dated NOTE. Its tests go in a new `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m` (the path #2730 uses for its quarantine-only file), with every changed line covered.
 
+- **FR-013**: The two tests this feature changes, `testAddReaction` and `testBatchAddition`, MUST aim for 100% line coverage of the whole function each tests (constitution III-Coverage), not only the changed lines. Every reachable line is covered; any line left uncovered is listed with its reason under "Coverage exemptions" in the test header. Each header also declares its Tier, and calls `prepareTest()` after the `cd(fileDir)` boilerplate. A line that can only be reached through a defect is handled as III-Defects defines: it is recorded in the header, and the defect is reported to the maintainer (maintainer, 2026-12-06: "when we are improving a test it is always a good opportunity to increase its coverage").
+
+- **FR-014**: Two more `addReaction` defects, found on 2026-12-06 while raising the coverage, are fixed (maintainer, 2026-12-06: "Fix both on this branch"):
+  - **Swallowed append errors.** The step that appends the new reaction's column was wrapped in `try ... catch disp('test')`. On an inconsistent model (S with more rows than mets) it printed `test` and returned a corrupted model: rxns and bounds extended, S not. The error now propagates.
+  - **Swallowed parse errors.** In the deprecated positional signature, a parse error was swallowed unless the first extra argument was text: `addReaction(m, 'N1', {'a[c]','b[c]'}, 'x')` ignored the invalid coefficient. With FR-009 it would silently give -1, -1. The parse error is now rethrown.
+
+  Valid calls behave as before. Both are tested and described in the NOTE and the PR.
+
 ### Key Entities
 
 - **Gene rule fields of a reaction**: `rules` (by index), `grRules` (by name) and the `rxnGeneMat` row. They are three views of one Boolean gene-protein-reaction rule and must agree.

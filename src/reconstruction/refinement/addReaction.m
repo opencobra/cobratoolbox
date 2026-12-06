@@ -125,6 +125,13 @@ function [model, rxnIDexists] = addReaction(model, rxnID, varargin)
 %        subsystem; before, it was replaced by {''}.
 %      * rxnIDexists is documented as the position it has always returned
 %        (the help said ID); callers use it as a position.
+%      * An error while appending the new reaction's column (for example on
+%        a model whose S has more rows than mets) now stops the call; before,
+%        it was caught, 'test' was printed and an inconsistent model was
+%        returned (rxns and bounds extended, S not).
+%      * In the deprecated positional signature, an invalid input (for
+%        example a text coefficient) now stops with the parser's error;
+%        before, it was ignored unless the first argument was text.
 %
 % .. Authors:
 %       - Markus Herrgard 1/12/07
@@ -252,9 +259,9 @@ catch ME
                 error('''%s'' is not a valid parameter name or it does not fit to the deprecated signature of addReaction.',origargin{1});
             end
         end    
-    else
-        rethrow(ME)
     end
+    % an invalid input of the deprecated signature stops too (it was ignored before)
+    rethrow(ME)
 end
 printLevel = parser.Results.printLevel;
 metaboliteList = parser.Results.metaboliteList;
@@ -427,12 +434,8 @@ else
         model.S = Stmp;
         model.S(:,rxnPos) = Scolumn;
     else
-        try
         model.S = [Stmp Scolumn];
         model = extendModelFieldsForType(model,'rxns');
-        catch
-            disp('test')
-        end
 
     end
     if printLevel>0

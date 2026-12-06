@@ -91,7 +91,7 @@ New sections in `testBatchAddition` (no solver needed):
 
 Results:
 - **Test first:** with #2733's version of the function, the new sections fail.
-- **Coverage of `addMultipleReactions`:** 106 of 110 lines (86 before). Every changed line is covered. The four uncovered lines are input checks this PR does not touch.
+- **Coverage of `addMultipleReactions`:** 110 of 110 lines (86 before). Besides the changed lines, the remaining input checks and the excluded-field warning are now covered too.
 - **Other tests that call `addMultipleReactions`:** testGenerateRules, testMergeTwoModels, testUpdateGenes, testSetFeedingFastingConstraints and testBiomassPrecursorCheck pass. testFastFVA is skipped because it needs IBM CPLEX.
 - **Defect registry:** `test/known-defects.md` is regenerated. The line-171 entry is removed (919 → 918).
 
@@ -150,6 +150,43 @@ The entry is now left exactly as it was, in value and type. An explicit `subSyst
 
 `[model, rxnIDexists] = addReaction(..., 'checkDuplicate', true)` returns the **position** in `model.rxns` of a reaction with the same stoichiometry. The help said "ID". Four functions in the toolbox use it as a position (`getOrgansFromHarvey`, `testATPYieldFromCsources`, `testPathway`, `addSinkReactions`), so the value stays and the help is corrected.
 
+### 4. Two errors that were swallowed
+
+Covering the whole function turned up two more defects, both on invalid input, and both are fixed here:
+
+- **An inconsistent model.** On a model whose `S` has more rows than `mets`, the step that appends the new column fails. It was wrapped in `try ... catch disp('test')`: the function printed `test` and returned a corrupted model, with the new reaction in `rxns` and the bounds but not in `S`. The `try`/`catch` is removed, so the error now stops the call.
+- **The deprecated signature.** A parse error was swallowed unless the first extra argument was text. `addReaction(m, 'N1', {'a[c]','b[c]'}, 'x')`, with a text coefficient, ignored `'x'`. With fix 1 alone it would then have used -1, -1. The parse error is now rethrown.
+
+```matlab
+% before
+catch ME
+    if oldStyle
+        ... % only the "not a valid parameter name" case raised an error
+    else
+        rethrow(ME)
+    end
+end
+...
+        try
+        model.S = [Stmp Scolumn];
+        model = extendModelFieldsForType(model,'rxns');
+        catch
+            disp('test')
+        end
+% after
+catch ME
+    if oldStyle
+        ... % unchanged
+    end
+    rethrow(ME)
+end
+...
+        model.S = [Stmp Scolumn];
+        model = extendModelFieldsForType(model,'rxns');
+```
+
+Valid calls are unchanged. All the tests that use `addReaction` were rerun after these two changes.
+
 ### Documentation
 
 The help of `addReaction` now states the exact behaviour:
@@ -173,7 +210,7 @@ The new `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m` nee
 - an explicit `subSystem`, and a new reaction's empty subsystem;
 - `rxnIDexists` as a position, and empty.
 
-With the previous `addReaction` the test fails at its first call. Every changed code line is covered (141 of 188 lines of `addReaction`). The other 36 verified tests that use `addReaction`, directly or through a model-building helper, pass. Two are skipped because they need the Image Processing Toolbox or IBM CPLEX.
+With the previous `addReaction` the test fails at its first call. It covers **all 185 lines** of `addReaction`: besides the fixes, it covers the deprecated positional signature and its errors, an ID that is already a variable, missing stoichiometry, the creation of missing `rxnNames` and `subSystems` fields, the legacy `subSystem` field, repeated metabolites, gene name translation, `printLevel` output, several identical reactions, and an inconsistent model. The other verified tests that use `addReaction`, directly or through a model-building helper (36 more, rerun after all changes), pass. Two are skipped because they need the Image Processing Toolbox or IBM CPLEX.
 
 ## For the test back-fill
 

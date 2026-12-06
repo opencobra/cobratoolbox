@@ -27,13 +27,12 @@ scripts do. The 14 `src` callers use `grRules` or no gene rule, and their path i
   `testBatchAddition` fails at its first new assertion, and the line-171 trigger gives "Formatted
   arguments must be scalar."
 - **New code**: `testBatchAddition` passes.
-- **Coverage** (`verification/coverage.jsonl`): 106/110 lines (the base branch had 86/110). All
-  changed lines are covered, and so is line 271, which converts a dense `rxnGeneMat` to sparse and
-  is reachable only since this fix. The uncovered lines are input checks this feature does not
-  touch:
-  - 109 (`rxnIDs` not a cell array);
-  - 113 (a repeated metabolite);
-  - 174-175 (an excluded field).
+- **Coverage** (`verification/coverage.jsonl`): **110/110 lines** (the base branch had 86/110), with
+  no exemption. That includes line 271, which converts a dense `rxnGeneMat` to sparse and is
+  reachable only since this fix, and, after the maintainer's remark of 2026-12-06 that a test
+  being improved should get the highest coverage, the input checks (`rxnIDs` not a cell array, a
+  repeated metabolite) and the excluded-field warning. The header now declares Tier 2 and calls
+  `prepareTest()`.
 - **Callers** (`verification/callers.txt`): testGenerateRules, testMergeTwoModels,
   testUpdateGenes, testSetFeedingFastingConstraints and testBiomassPrecursorCheck pass.
   testFastFVA is skipped (it needs IBM CPLEX), as in every run on this machine.
@@ -89,9 +88,13 @@ NOTE with the before and after.
   its first call with the base branch's function. The base code's behaviour for the later sections
   is recorded there (research R7, R7b).
 - **New code**: `testAddReaction` and `testBatchAddition` pass.
-- **Coverage** (`verification/coverage-addReaction.jsonl`): 141/188 lines of addReaction. All
-  changed code lines are covered (266-278 and 348-349). The uncovered lines are paths the change
-  does not touch:
+- **Coverage** (`verification/coverage-addReaction.jsonl`): **185/185 lines**, with no exemption
+  (FR-013). The first version of the test covered 141/188. After the maintainer's remark of
+  2026-12-06, the rest of the function was covered: the deprecated positional signature and its
+  errors, an ID that is already a variable, missing stoichiometry, rxnNames and subSystems created
+  when needed, the legacy subSystem field, repeated metabolites, gene name translation, printLevel
+  output, several identical reactions, and an inconsistent model. The lines that the first version
+  left uncovered were:
   - the deprecated positional signature (148-173) and its parse errors (248-256);
   - the error for an ID that is already a variable (188);
   - the read of the legacy `subSystem` field (213), which has no effect on the result (see the
@@ -103,9 +106,10 @@ NOTE with the before and after.
   - the `geneNameList` translation call (402);
   - the choice among several identical reactions (415);
   - an internal catch (433-434).
-- **Callers** (`verification/callers-addReaction.txt`): every verified test that calls
-  addReaction, directly or through a model-building helper: 37 tests, 35 passed and 2 skipped for
-  requirements (Image Processing Toolbox; IBM CPLEX). None failed.
+- **Callers** (`verification/callers-addReaction.txt`, rerun on the final code): every verified test
+  that calls addReaction, directly or through a model-building helper, plus testAddReaction and
+  testBatchAddition: 38 tests, 36 passed and 2 skipped for requirements (Image Processing Toolbox;
+  IBM CPLEX). None failed.
 - **Help**: besides the three rules, the `reactionFormula` entry now says what the code does. For
   a new reaction, giving both a formula and a metabolite list stops with an error; for an existing
   reaction, the formula takes precedence. Before, the help said both must never be given. The test
@@ -126,3 +130,13 @@ NOTE with the before and after.
 - #2730 adds a quarantine-only `testAddReaction.m` at the same path. Whichever PR merges second
   gets an add/add conflict: keep this branch's file. The back-fill ledger's blocker for
   addReaction is then removed (15 functions; 28 with addMultipleReactions).
+
+## Two more addReaction fixes found by the full coverage (FR-014, maintainer 2026-12-06: "Fix both on this branch")
+
+| Input | Before | After |
+|---|---|---|
+| an inconsistent model (S with more rows than mets) | the column append failed inside `try ... catch disp('test')`: `test` was printed, and the model was returned with the reaction in rxns and the bounds but not in S | the error propagates |
+| deprecated signature with an invalid input, e.g. `addReaction(m, 'N1', {'a[c]','b[c]'}, 'x')` | the parse error was swallowed (unless the first argument was text), and 'x' was ignored. With FR-009 alone it would have given -1, -1 | the parser's error is raised |
+
+Valid calls are unchanged. This is checked by all the tests that use addReaction
+(`verification/callers-addReaction.txt`, rerun after these changes).
