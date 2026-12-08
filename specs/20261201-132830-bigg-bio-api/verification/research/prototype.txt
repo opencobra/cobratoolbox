@@ -1,0 +1,10 @@
+RESULT mat iJO1366 ERROR collision
+RESULT mat e_coli_core: fields same 1, classes same 1 , prefix left 0, mets 13dpg_c xu5p__D_c, rxns ACALD, grRules ( b0351 or b1241 ), rxnGeneMat [95 137] nnz 158, description e_coli_core.mat
+RESULT mat e_coli_core FBA 0.873921506968
+RESULT mat iJR904: fields same 1, classes same 1 , prefix left 0, mets 10fthf_c xylu__D_c, rxns 12PPDt, grRules b3553, rxnGeneMat [1075 904] nnz 1457, description iJR904.mat
+RESULT mat iJR904 FBA 0.92194809505
+RESULT mat iIT341 ERROR Unrecognized field name "subSystems".
+RESULT sbml iIT341: mets pime[e] uri[c] (old atp[c]), rxns EX_pime_e, geneNames HP0056, ex EX_pime_e EX_phe__L_e
+RESULT sbml iIT341 mets matched to old: 472/485, rxns matched 514/554
+RESULT iJO1366.mat variable: iJO1366
+RESULT oldMat rxnGeneMat sparse 1; oldMat subSystems elem char
