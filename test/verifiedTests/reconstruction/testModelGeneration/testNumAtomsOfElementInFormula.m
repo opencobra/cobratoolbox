@@ -8,6 +8,10 @@
 %       the FULLR/FULLR2/FULLR3 names of the human reconstruction, a formula that starts with a
 %       number (warning), the documented replacement of a letter followed by a single zero, and
 %       the input errors. Expected counts are obtained by reading the formulae by hand.
+%     - An empty or blank formula (a metabolite whose formula is not known) contains no atoms
+%       of any element and does not raise. Before feature
+%       20261121-014415-fix-moiety-formula-prereqs it raised MATLAB:badsubscript, which made
+%       constructElementalMatrix unusable on a model with an incomplete metFormulas.
 %
 % Function under test:
 %     src/reconstruction/modelGeneration/massBalance/numAtomsOfElementInFormula.m
@@ -23,26 +27,27 @@
 %       SEVERITY: limitation
 %       TRIGGER: numAtomsOfElementInFormula('C10H0', 'H', 0); numAtomsOfElementInFormula('H0O0', 'O', 0)
 %       OBSERVED: 'C10H0' returns 0 without the replacement (while 'CH0' is replaced by 'CH' and
-%       returns 1); 'H0O0' stops with the error "Colon operands must be real scalars." (line 51)
+%       returns 1); 'H0O0' stops with the error "Colon operands must be real scalars." (line 61)
 %       EXPECTED: every letter followed by a zero treated as for 'CH0', without an error
-%       LINES: 47-53
+%       LINES: 57-63
 %     - DEFECT: A formula given as a cell or number stops with a MATLAB error, not the class error
 %       SEVERITY: cosmetic
 %       TRIGGER: numAtomsOfElementInFormula({'C2'}, 'C')
-%       OBSERVED: a warning (line 41), then "Invalid data type. Argument must be numeric, char,
-%       or logical." from line 48
-%       EXPECTED: "Formula must be given by a variable of class char" (line 126)
-%       LINES: 46-48
+%       OBSERVED: a warning (line 51), then "Invalid data type. Argument must be numeric, char,
+%       or logical." from line 58
+%       EXPECTED: "Formula must be given by a variable of class char" (line 136)
+%       LINES: 56-58
 %     - DEFECT: Output is printed at printLevel 0
 %       SEVERITY: cosmetic
 %       TRIGGER: numAtomsOfElementInFormula('2H2O', 'H', 0); numAtomsOfElementInFormula('CH0', 'H', 0)
-%       OBSERVED: the formula is displayed (line 39), and "Formula before:" / "Formula after:"
-%       lines are printed (lines 49, 52), whatever printLevel is
+%       OBSERVED: the formula is displayed (line 49), and "Formula before:" / "Formula after:"
+%       lines are printed (lines 59, 62), whatever printLevel is
 %       EXPECTED: no output at printLevel 0
-%       LINES: 39, 49, 52
+%       LINES: 49, 59, 62
 %
 % Authors:
 %     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-15.
+%     - Empty formula added by feature 20261121-014415-fix-moiety-formula-prereqs, 2026-11-21.
 
 % save the current path
 currentDir = pwd;
@@ -64,6 +69,20 @@ assert(numAtomsOfElementInFormula('C6H12O6', 'C') == 6);
 assert(numAtomsOfElementInFormula('C6H12O6', 'H', 0) == 12);
 assert(numAtomsOfElementInFormula('C6H12O6', 'O', 0) == 6);
 assert(numAtomsOfElementInFormula('C6H12O6', 'N', 0) == 0);
+
+%% an unknown formula (empty or blank) contains no atoms of anything, and does not raise
+
+assert(numAtomsOfElementInFormula('', 'C') == 0);
+assert(numAtomsOfElementInFormula('', 'H', 0) == 0);
+assert(numAtomsOfElementInFormula('', 'Na', 0) == 0);
+assert(numAtomsOfElementInFormula('   ', 'C', 0) == 0);
+assert(numAtomsOfElementInFormula(char.empty(1, 0), 'O', 0) == 0);
+
+%% a two-letter element is not confused with a one-letter one, and a single atom has no count
+
+assert(numAtomsOfElementInFormula('NaCl', 'Na', 0) == 1);
+assert(numAtomsOfElementInFormula('NaCl', 'N', 0) == 0);
+assert(numAtomsOfElementInFormula('H2O', 'O', 0) == 1);
 
 %% elements with the same first letter, and an element without a count (count 1)
 

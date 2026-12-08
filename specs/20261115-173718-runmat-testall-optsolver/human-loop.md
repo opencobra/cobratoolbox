@@ -20,6 +20,7 @@
 ## Human Decisions
 | Date (UTC) | Gate | Option chosen | Consequence |
 |---|---|---|---|
+| 2026-11-21 | Discontinuation | "the runmat developers have agreed to use their framework to implement enough for cobra testAll to run successfully. Therefore, discontinue the current runmat effort." | COBRA-driven RunMat and spec work stopped; RunMat and spec sessions told; T027/T034/T038 discontinued; final count 115/631 passing (runmat-3afb52c71, test-runner overlay) |
 | 2026-11-17 | Scope addition / cross-repo (implementation) | "Accept proposal" (matlab-interface-spec proposal: no MATLAB-written v7.3 fixtures; re-save COBRA's one v7.3 test file as v7; spec only the -v7.3 save/load round trip) | T040 added; RunMat `load` (094) need not include MATLAB-written v7.3 reading |
 | 2026-11-16 | Scope addition (implementation) | "yes add it in preparation for getting to the stage you can acutuall run tests" (on parallelising testAll under RunMat) | T039 added: `--jobs N`, folder-sharded parallel harness |
 | 2026-11-15 | Scope addition and RunMat publication (implementation) | runmat.toml: "Yes, add it (Recommended)"; RunMat commits: "Yes, local commits (Recommended)"; also "the startup for runmat does not have to be verbatim the same as for matlab if runmat can exploit an advantage of rust then it should." | T038 added (RunMat project manifest at the repo root). RunMat subagent may commit locally on `feature/consolidated-cobra-repairs` after each Gate 4 pass; no push, no merge into shared branches |

@@ -197,7 +197,14 @@ for i = 1:nRxns
                 RXNMatchingElementBool(i)=1;
             else
                 RXNMatchingElementBool(i)=0;
-                fprintf('%s%s%s%s%u%s\n',RXNfileName,' ',rxnFormula,' contains ', nnz(~matchingElementBool), ' atom transitions violating elemental conservation.');
+                % This line used to throw rather than report, so a single rxnfile violating
+                % elemental conservation aborted the whole run instead of being counted as one.
+                % RXNfileName is not a variable of this function - the name in scope is rxn, as
+                % every other message in this loop uses - and rxnFormula is a cell array assigned
+                % only inside the atom-parity branch above, so it was neither reliably in scope
+                % nor printable with %s. Obtained locally and indexed, as at the earlier message.
+                rxnFormula = printRxnFormula(model, 'rxnAbbrList', model.rxns{i}, 'printFlag', 0);
+                fprintf('%s%s%s%s%u%s\n',rxn,' ',rxnFormula{1},' contains ', nnz(~matchingElementBool), ' atom transitions violating elemental conservation.');
             end
             %calculate the total number of atom transitions
             nTotalAtomTransitions  = nTotalAtomTransitions + nAtomTransitions;

@@ -26,6 +26,16 @@ follows each open request to closure (FR-018).
   does not fix the failure, the row stays open with the reason and a follow-up request is written.
 - IDs are never reused.
 
+## Status: discontinued (2026-11-21)
+
+The maintainer: "the runmat developers have agreed to use their framework to implement enough for cobra testAll to
+run successfully. Therefore, discontinue the current runmat effort." This register is no longer driven from here; it
+is kept as a record and as input for the RunMat developers. At discontinuation: every request REQ-018..085 had an
+approved matlab-interface-spec specification (origin/main 65b3159) plus 54 proactive builtin specs; RunMat had
+shipped 105, 112, 113, 114 (latest binary runmat-ddc64636a; gated work merged into
+Digital-Metabolic-Twin-Centre/runmat main 7a6347fed; ungated work on wip/2026-11-20* branches); COBRA testAll under
+RunMat passed 115/631 (runmat-3afb52c71, with the probe overlay for the test runner only).
+
 ## Driving approach v2 (2026-11-18, to raise the rate of COBRA tests passing under RunMat)
 
 Overnight 2026-11-17/18 the spec repo approved ~10 batches but RunMat shipped 2 features (105, 112): RunMat's
