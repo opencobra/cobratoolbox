@@ -69,6 +69,16 @@ function newmodel = addMultipleReactions(model, rxnIDs, metList, Stoichiometries
 %    added a second time after a warning, which left the model with two
 %    reactions of the same ID.
 %
+%    2026-12-06 (feature 20261206-225119-add-rxns-rules-input): with a
+%    `rules` input (with or without `genes`), the `grRules` and `rxnGeneMat`
+%    entries of the new reactions are set from their rules, so that the
+%    three agree and a gene knock-out (`deleteModelGenes`) reaches the new
+%    reactions; a model without a `rules` field is accepted. Before, these
+%    entries stayed empty, and a model without `rules` stopped with an error.
+%    `grRules` and `rxnGeneMat` are updated when the model has them; they are
+%    not created. An option given as a matrix now stops with its own message
+%    (before: "Formatted arguments must be scalar.").
+%
 % EXAMPLE:
 %
 %    % To add the following reactions, with lower and upper bounds:
@@ -168,7 +178,7 @@ for field = 1:2:numel(varargin)
     values = columnVector(values);
     if any(size(values) ~= [nGivenRxns, 1])
         if size(values,2) ~=1
-            error('The supplied field %s has dimension %ix%i. But should be a %ix1 vector',cfield,size(values),nGivenRxns);
+            error('The supplied field %s has dimension %ix%i. But should be a %ix1 vector',cfield,size(values,1),size(values,2),nGivenRxns);
         else
             error('The supplied field %s has %i elements but it should have %i elements, one for each element in rxnIDs.',cfield,numel(values),nGivenRxns);
         end
@@ -239,13 +249,13 @@ if any(ismember(varargin(1:2:end),'rules'))
     
     %Update the corresponding grRules fields and rxnGeneMat fields.
     %create the grRules
-    rulesToUpdate = nRxns + find(~cellfun(@isempty, model.rules(nRxns+1:end)));
+    rulesToUpdate = nRxns + find(~cellfun(@isempty, newmodel.rules(nRxns+1:end)));
     if ~isempty(rulesToUpdate)
         if isfield(newmodel,'grRules')
-            cGrRules = newmodel.grRules(nRxns+1:end);
+            cGrRules = newmodel.rules(nRxns+1:end);
             cGrRules = strrep(cGrRules,'|','or');
             cGrRules = strrep(cGrRules,'&','and');
-            cGrRules = regexprep(cGrRules,'x\(([0-9]+)\)','${model.genes{str2num($1)}}');
+            cGrRules = regexprep(cGrRules,'x\(([0-9]+)\)','${newmodel.genes{str2num($1)}}');
             newmodel.grRules(nRxns+1:end) = cGrRules;
         end
         %Also update the rxnGeneMat, if present

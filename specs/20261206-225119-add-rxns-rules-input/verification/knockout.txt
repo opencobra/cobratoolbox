@@ -1,0 +1,14 @@
+# Knock-out example (T003, research R2), run 2026-12-06 with knockoutExample.m, gurobi as LP solver
+
+Base branch's addMultipleReactions:
+```
+RESULT N1: rule x(1), grRule [], rxnGeneMat row 0
+RESULT knock-out of g1 constrains: R1
+RESULT FBA maximum of EX_b: wild type 1000, g1 knocked out 1000
+```
+New code:
+```
+RESULT N1: rule x(1), grRule [g1], rxnGeneMat row 1
+RESULT knock-out of g1 constrains: R1, N1
+RESULT FBA maximum of EX_b: wild type 1000, g1 knocked out 0
+```

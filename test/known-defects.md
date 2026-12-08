@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-1052 known defects in 571 functions (371 wrong-result, 339 error, 88 unusable-option, 180 cosmetic, 74 limitation).
+918 known defects in 500 functions (335 wrong-result, 300 error, 75 unusable-option, 141 cosmetic, 67 limitation).
 
 ## Summary
 
@@ -913,15 +913,6 @@
 | `src/reconstruction/refinement/addGenes.m` | limitation | A single gene id given as a character array is stored as a column of characters | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addGenes.m` | cosmetic | The error messages name reactions instead of genes | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addMetabolite.m` | cosmetic | The second EXAMPLE of the help text uses the parameter name metCharge and fails | `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m` |
-| `src/reconstruction/refinement/addMultipleReactions.m` | wrong-result | A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m` |
-| `src/reconstruction/refinement/addMultipleReactions.m` | error | A rules input without genes stops on a model without a rules field | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m` |
-| `src/reconstruction/refinement/addMultipleReactions.m` | wrong-result | Reaction IDs already in the model, or repeated in rxnIDs, are added a second time | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m` |
-| `src/reconstruction/refinement/addMultipleReactionsIT.m` | wrong-result | A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m` |
-| `src/reconstruction/refinement/addMultipleReactionsIT.m` | error | A rules input without genes stops on a model without a rules field | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m` |
-| `src/reconstruction/refinement/addMultipleReactionsIT.m` | wrong-result | Reaction IDs already in the model, or repeated in rxnIDs, are added a second time | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m` |
-| `src/reconstruction/refinement/addReaction.m` | error | A metaboliteList without stoichCoeffList stops instead of using coefficients -1 | `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m` |
-| `src/reconstruction/refinement/addReaction.m` | wrong-result | Changing an existing reaction erases its subsystem | `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m` |
-| `src/reconstruction/refinement/addReaction.m` | cosmetic | rxnIDexists holds the position of the identical reaction, not its ID | `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | error | A formula whose first metabolite has no coefficient stops with an error | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A new metabolite used twice in one call is added twice or loses a coefficient | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A proteins field of another size than the gene list discards the result | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
@@ -10195,93 +10186,6 @@
 - **Expected**: the example works; the parameter list of the help text names it Charge, and addMetabolite(model, 'MetWithForm', 'metFormula', 'H3O', 'Charge', 1) works
 - **Source lines**: 34
 - **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m`
-
-### `src/reconstruction/refinement/addMultipleReactions.m`
-
-#### A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty
-
-- **Severity**: wrong-result
-- **Trigger**: m = createModel({'R1','R2'}, {'',''}, {'a[c] -> b[c]', 'b[c] -> '}, 'grRuleList', {'g1',''}, 'printLevel', 0); m2 = addMultipleReactions(m, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''}) (also with 'genes', {'g9';'g1'} and rules {'x(1) | x(2)', ''})
-- **Observed**: (R2025a, 2026-11-25) m2.rules = {'x(1)'; ''; 'x(1)'; ''} but m2.grRules = {'g1'; ''; ''; ''} and full(m2.rxnGeneMat) = [1; 0; 0; 0]: the rule of N1 refers to g1 while its grRule is empty and its rxnGeneMat row marks no gene. Line 186 empties the new grRules and line 222 looks for new rules in model.rules, the input model whose rules field was never extended, so the update of lines 224-244 is never reached (line 228 would also read the genes of the input model)
-- **Expected**: the grRules and rxnGeneMat rows of the new reactions agree with the given rules, as the comment of line 220 states and as the grRules input gives
-- **Source lines**: 186, 222-246
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m`
-
-#### A rules input without genes stops on a model without a rules field
-
-- **Severity**: error
-- **Trigger**: the model above; mm = rmfield(m, 'rules'); addMultipleReactions(mm, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''})
-- **Observed**: (R2025a, 2026-11-25) error "Unrecognized field name "rules"." at line 222: lines 211-212 create the rules of newmodel, but line 222 reads model.rules
-- **Expected**: the rules created at lines 211-212 are used and the reactions are added
-- **Source lines**: 211-212, 222
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m`
-
-#### Reaction IDs already in the model, or repeated in rxnIDs, are added a second time
-
-- **Severity**: wrong-result
-- **Trigger**: the model above; m4 = addMultipleReactions(m, {'R1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1]) and m5 = addMultipleReactions(m, {'N1','N1'}, {'a[c]','b[c]'}, [1 0; -1 1])
-- **Observed**: (R2025a, 2026-11-25) m4 warns "The following reaction IDs are already IDs of variables in the model: R1" and returns rxns {'R1','R2','R1','N2'}; m5 returns {'R1','R2','N1','N1'} without a warning. Line 97 tests exist('varargin','var'), which is always true in a function with varargin, so the recovery of lines 100-115 (drop the existing IDs) is unreachable; the error for duplicate reaction IDs was replaced by this warning in 2020 (commit 9fd8de21ea) and nothing checks repeats within rxnIDs, whereas repeated metabolites raise an error (line 120)
-- **Expected**: reaction IDs stay unique: existing IDs are rejected or skipped (the intent of lines 100-115), repeated IDs in rxnIDs are rejected as repeated metabolites are
-- **Source lines**: 94-117
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m`
-
-### `src/reconstruction/refinement/addMultipleReactionsIT.m`
-
-#### A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty
-
-- **Severity**: wrong-result
-- **Trigger**: m = createModel({'R1','R2'}, {'',''}, {'a[c] -> b[c]', 'b[c] -> '}, 'grRuleList', {'g1',''}, 'printLevel', 0); m2 = addMultipleReactionsIT(m, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''}) (also with 'genes', {'g9';'g1'} and rules {'x(1) | x(2)', ''})
-- **Observed**: (R2025a, 2026-11-25) m2.rules = {'x(1)'; ''; 'x(1)'; ''} but m2.grRules = {'g1'; ''; ''; ''} and full(m2.rxnGeneMat) = [1; 0; 0; 0]: the rule of N1 refers to g1 while its grRule is empty and its rxnGeneMat row marks no gene. Line 186 empties the new grRules and line 222 looks for new rules in model.rules, the input model whose rules field was never extended, so the update of lines 224-244 is never reached (line 228 would also read the genes of the input model)
-- **Expected**: the grRules and rxnGeneMat rows of the new reactions agree with the given rules, as the comment of line 220 states and as the grRules input gives
-- **Source lines**: 186, 222-246
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m`
-
-#### A rules input without genes stops on a model without a rules field
-
-- **Severity**: error
-- **Trigger**: the model above; mm = rmfield(m, 'rules'); addMultipleReactionsIT(mm, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''})
-- **Observed**: (R2025a, 2026-11-25) error "Unrecognized field name "rules"." at line 222: lines 211-212 create the rules of newmodel, but line 222 reads model.rules
-- **Expected**: the rules created at lines 211-212 are used and the reactions are added
-- **Source lines**: 211-212, 222
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m`
-
-#### Reaction IDs already in the model, or repeated in rxnIDs, are added a second time
-
-- **Severity**: wrong-result
-- **Trigger**: the model above; m4 = addMultipleReactionsIT(m, {'R1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1]) and m5 = addMultipleReactionsIT(m, {'N1','N1'}, {'a[c]','b[c]'}, [1 0; -1 1])
-- **Observed**: (R2025a, 2026-11-25) m4 warns "The following reaction IDs are already IDs of variables in the model: R1" and returns rxns {'R1','R2','R1','N2'}; m5 returns {'R1','R2','N1','N1'} without a warning. Line 97 tests exist('varargin','var'), which is always true in a function with varargin, so the recovery of lines 100-115 (drop the existing IDs) is unreachable; the error for duplicate reaction IDs was replaced by this warning in 2020 (commit 9fd8de21ea, in addMultipleReactions.m) and nothing checks repeats within rxnIDs, whereas repeated metabolites raise an error (line 120)
-- **Expected**: reaction IDs stay unique: existing IDs are rejected or skipped (the intent of lines 100-115), repeated IDs in rxnIDs are rejected as repeated metabolites are
-- **Source lines**: 94-117
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m`
-
-### `src/reconstruction/refinement/addReaction.m`
-
-#### A metaboliteList without stoichCoeffList stops instead of using coefficients -1
-
-- **Severity**: error
-- **Trigger**: m = createModel({'R1','R2','R3'}, {'','',''}, {'a[c] -> b[c]', 'b[c] -> ', 'c[c] -> '}, 'grRuleList', {'g1','',''}, 'printLevel', 0); addReaction(m, 'N1', 'metaboliteList', {'a[c]','b[c]'})
-- **Observed**: (R2025a, 2026-11-25) error "Index exceeds array bounds." at line 341: the default of stoichCoeffList is [] (lines 173, 203) and line 341 indexes it for every metabolite
-- **Expected**: every coefficient -1, as the help of stoichCoeffList states ("if not provided, all stoichiometries are assumed to be -1")
-- **Source lines**: 173, 203, 341, 347
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m`
-
-#### Changing an existing reaction erases its subsystem
-
-- **Severity**: wrong-result
-- **Trigger**: the model above; m.subSystems{1} = {'Glyc'}; r = addReaction(m, 'R1', 'lowerBound', -5) (also r = addReaction(m, 'R2', 'reactionFormula', 'b[c] -> 2 c[c]') after m.subSystems{2} = {'Glyc'})
-- **Observed**: (R2025a, 2026-11-25) r.subSystems{1} is {''} while the bound, the gene rule and the metabolites of R1 are kept. When an existing reaction is changed, the defaults are taken from the reaction (lines 178-196), but the subsystem default is read from the legacy field subSystem (lines 183-185); a model with subSystems keeps the default {''} (line 170), which line 307 writes over the reaction's subsystem
-- **Expected**: an existing reaction keeps its subsystem unless subSystem is given, as it keeps its bounds, objective coefficient, name, gene rule and metabolites
-- **Source lines**: 170, 183-185, 306-307
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m`
-
-#### rxnIDexists holds the position of the identical reaction, not its ID
-
-- **Severity**: cosmetic
-- **Trigger**: the model above; [r, ex] = addReaction(m, 'N1', 'reactionFormula', 'a[c] -> b[c]', 'checkDuplicate', true)
-- **Observed**: (R2025a, 2026-11-25) ex = 1 (class double), the index of R1; the warning "Model already has the same reaction you tried to add: R1" is raised and the model is returned unchanged
-- **Expected**: the ID of the identical reaction ('R1'), as the OUTPUTS help states, or a help that describes the index
-- **Source lines**: 68-70, 370-373
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddReaction.m`
 
 ### `src/reconstruction/refinement/addReactionGEM.m`
 
