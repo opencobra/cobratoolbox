@@ -7,6 +7,10 @@
 %       the order and shape of the result, missing and repeated names, the empty list, and the
 %       fallback that converts numeric model.rxns to text with a warning. Expected values are
 %       worked out from the model.
+%     - A reaction ID that occurs more than once in model.rxns: every position of it is returned,
+%       in list order, with a warning naming it, and the second output tells which name each
+%       position belongs to; a model or a request without such an ID gives the same result as
+%       before and no warning (feature 20261130-122828-duplicate-rxn-ids).
 %
 % Function under test:
 %     src/analysis/exploration/findRxnIDs.m
@@ -23,6 +27,8 @@
 %
 % Authors:
 %     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-16.
+%     - Duplicate reaction IDs and the second output, feature 20261130-122828-duplicate-rxn-ids,
+%       2026-11-30.
 
 % save the current path
 currentDir = pwd;
@@ -79,6 +85,71 @@ assert(isequal(rxnID, [2; 0]));
 % the conversion is announced by a warning (shown, not suppressed)
 assert(strcmp(lastwarn, ['Some model.rxns are double rather than char. Had to convert model.rxns ' ...
     'to a cell array of character vectors.']));
+
+%% the second output: the position in the list of the name each result belongs to
+
+% without duplicates it is simply 1, 2, ... in the shape of the result
+[rxnID, listIndex] = findRxnIDs(model, {'R3'; 'notARxn'; 'R1'});
+assert(isequal(rxnID, [3; 0; 1]) && isequal(listIndex, [1; 2; 3]));
+[rxnID, listIndex] = findRxnIDs(model, {'R3', 'R1'});
+assert(isequal(rxnID, [3, 1]) && isequal(listIndex, [1, 2]));
+[rxnID, listIndex] = findRxnIDs(model, {});
+assert(isempty(rxnID) && isempty(listIndex));
+
+%% duplicate reaction IDs: every position is returned, with a warning
+
+% R1 at positions 1 and 4 (the fourth reaction renamed by hand, as a model read from a file
+% or merged from two models can hold the same ID twice)
+modelDup = model;
+modelDup.rxns = {'R1'; 'R2'; 'R3'; 'R1'};
+dupMessage = ['findRxnIDs: these reaction IDs occur more than once in model.rxns, and all ' ...
+    'their positions are returned: R1 (2 times)'];
+
+% a single ID gives a column of all its positions
+lastwarn('');
+assert(isequal(findRxnIDs(modelDup, 'R1'), [1; 4]));
+[msg, msgID] = lastwarn();
+assert(strcmp(msg, dupMessage) && strcmp(msgID, 'COBRA:findRxnIDs:duplicateRxnIDs'));
+
+% a column list: each name's positions in the order of the list, 0 for an unknown name, and
+% the second output says which name each position belongs to
+lastwarn('');
+[rxnID, listIndex] = findRxnIDs(modelDup, {'R2'; 'R1'; 'notARxn'});
+assert(isequal(rxnID, [2; 1; 4; 0]));
+assert(isequal(listIndex, [1; 2; 2; 3]));
+assert(strcmp(lastwarn, dupMessage));
+
+% a row list gives a row
+[rxnID, listIndex] = findRxnIDs(modelDup, {'R2', 'R1'});
+assert(isequal(rxnID, [2, 1, 4]) && isequal(listIndex, [1, 2, 2]));
+
+% a name requested twice gives all its positions each time
+assert(isequal(findRxnIDs(modelDup, {'R1'; 'R1'}), [1; 4; 1; 4]));
+
+% a character matrix is a column list
+assert(isequal(findRxnIDs(modelDup, ['R1'; 'R3']), [1; 4; 3]));
+
+% a request that names no duplicated ID is answered as before, without a warning
+lastwarn('');
+[rxnID, listIndex] = findRxnIDs(modelDup, {'R3'; 'R2'});
+assert(isequal(rxnID, [3; 2]) && isequal(listIndex, [1; 2]));
+assert(isempty(lastwarn));
+
+% several duplicated IDs are all named, with their counts
+modelDup2 = modelDup;
+modelDup2.rxns = {'R1'; 'R2'; 'R2'; 'R1'};
+lastwarn('');
+assert(isequal(findRxnIDs(modelDup2, {'R2'; 'R1'}), [2; 3; 1; 4]));
+assert(strcmp(lastwarn, ['findRxnIDs: these reaction IDs occur more than once in model.rxns, ' ...
+    'and all their positions are returned: R2 (2 times), R1 (2 times)']));
+
+% numeric reaction identifiers are converted first, then duplicates are found the same way
+modelNumericDup = model;
+modelNumericDup.rxns = {1; 2; 2; 4};
+lastwarn('');
+assert(isequal(findRxnIDs(modelNumericDup, '2'), [2; 3]));
+assert(strcmp(lastwarn, ['findRxnIDs: these reaction IDs occur more than once in model.rxns, ' ...
+    'and all their positions are returned: 2 (2 times)']));
 
 % change the directory
 cd(currentDir)

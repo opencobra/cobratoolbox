@@ -38,6 +38,7 @@ function results = verifyModel(model, varargin)
 %                   * 'silentCheck', do not print any information. Only applies to the model structure check. (default is to print info)
 %                   * 'restrictToFields' restricts the check to the listed fields. This will lead to requiredFields being reduced to those fields present in the restricted fields. If an empty cell array is provided no restriction is applied. (default: {})
 %                   * 'FBAOnly' checks only fields relevant for FBA (default: false)
+%                   * 'checkDuplicateRxns' checks whether a reaction ID occurs more than once in `model.rxns`; the repeated IDs are listed in `results.Errors.duplicateRxns` (default: false)
 %
 % OUTPUT:
 %
@@ -56,6 +57,17 @@ function results = verifyModel(model, varargin)
 %    results = verifyModel(model,'fluxConsistency', true,'massBalance', true)
 %    4) do a simple check with a specified set of fields.
 %    results = verifyModel(model,'simpleCheck', true,'requiredFields',{'S,'lb','ub','c'})
+%    5) also check that no reaction ID occurs twice.
+%    results = verifyModel(model,'simpleCheck', true,'checkDuplicateRxns', true)
+%
+% NOTE:
+%    2026-11-30 (feature 20261130-122828-duplicate-rxn-ids): new option
+%    'checkDuplicateRxns'. A reaction ID that occurs more than once in
+%    `model.rxns` is not detected by the field checks, because the field
+%    definition does not require unique IDs, but functions that look reactions
+%    up by ID act on all copies or warn. With the option on, such IDs are
+%    reported as an error (`results.Errors.duplicateRxns`), so 'simpleCheck'
+%    returns false for such a model. Off by default, so results are as before.
 %
 % .. Authors:
 %       - Thomas Pfau, May 2017
@@ -81,6 +93,7 @@ parser.addParamValue('checkDatabaseIDs',false,@(x) isnumeric(x) || islogical(x))
 parser.addParamValue('silentCheck',false,@(x) isnumeric(x) || islogical(x));
 parser.addParamValue('restrictToFields',{},@(x) iscell(x) && all(cellfun(@ischar, x)));
 parser.addParamValue('FBAOnly',false,@(x) islogical(x) || isnumeric(x) );
+parser.addParamValue('checkDuplicateRxns',false,@(x) islogical(x) || isnumeric(x) );
 
 
 parser.parse(model,varargin{:});
@@ -96,6 +109,7 @@ checkDBs = parser.Results.checkDatabaseIDs;
 silentCheck = parser.Results.silentCheck;
 restrictToFields = parser.Results.restrictToFields;
 FBAOnly = parser.Results.FBAOnly;
+checkDuplicateRxns = parser.Results.checkDuplicateRxns;
 
 requiredFields = optionalFields(ismember(optionalFields(:,1), requiredFields),:);
 optionalFields = optionalFields(~ismember(optionalFields(:,1), requiredFields(:,1)),:);
@@ -124,6 +138,16 @@ results = checkPresentFields(requiredFields,model,results);
 results = checkPresentFields(optionalFields,model,results);
 if checkFields(results,'fieldProperties',model)
     results = checkPresentFields(model.fieldProperties,model,results);
+end
+
+% reaction IDs that occur more than once in model.rxns, each listed once in
+% the order of its first occurrence
+if checkDuplicateRxns && isfield(model, 'rxns') && iscellstr(model.rxns)
+    [rxnIDs, ~, idPos] = unique(model.rxns(:), 'stable');
+    copies = accumarray(idPos, 1);
+    if any(copies > 1)
+        results.Errors.duplicateRxns = rxnIDs(copies > 1);
+    end
 end
 
 if isempty(fieldnames(results.Errors))

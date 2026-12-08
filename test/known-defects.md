@@ -9240,16 +9240,16 @@
 - **Trigger**: three or more reactions with the same stoichiometry up to scale and direction (for example A->B, B->A and 2A->2B)
 - **Observed**: the direction test compares the first two members of the group only, and the last member (which may differ by a scale factor) is reported as the duplicate
 - **Expected**: every reported duplicate is a duplicate of the kept reaction
-- **Source lines**: 156-162
+- **Source lines**: 162-168
 - **Documented in**: `test/verifiedTests/reconstruction/testCheckDuplicateRxn/testCheckDuplicateRxn.m`
 
 #### the 'rxnAbbr' method returns the unique reactions as the duplicates
 
 - **Severity**: wrong-result
 - **Trigger**: checkDuplicateRxn(model, 'rxnAbbr') on any model
-- **Observed**: removedRxnInd holds the first occurrence of every reaction abbreviation (all reactions when none repeats), so the function reports no duplicates only for an empty model, and removal by name deletes every reaction that has a repeated abbreviation
+- **Observed**: removedRxnInd holds the first occurrence of every reaction abbreviation (all reactions when none repeats), so the function reports no duplicates only for an empty model, and the removal leaves only the later occurrences of repeated abbreviations
 - **Expected**: removedRxnInd holds the repeated occurrences only
-- **Source lines**: 64-72
+- **Source lines**: 70-78
 - **Documented in**: `test/verifiedTests/reconstruction/testCheckDuplicateRxn/testCheckDuplicateRxn.m`
 
 ### `src/reconstruction/modelGeneration/fastLeakTest.m`
@@ -9511,7 +9511,7 @@
 - **Trigger**: verifyModel(model, 'simpleCheck', true, 'fluxConsistency', true)
 - **Observed**: the test is ~(abs(mins) > 1e-12) | (abs(maxs) > 1e-12), which is true for a reaction that can carry flux, so results is not empty and false is returned
 - **Expected**: true when every reaction can carry flux
-- **Source lines**: 195
+- **Source lines**: 219
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 #### every reaction counts as imbalanced in a mass balance without charges
@@ -9520,7 +9520,7 @@
 - **Trigger**: verifyModel(model, 'massBalance', true) on a model without metCharges
 - **Observed**: the charges are set to NaN, a NaN charge imbalance flags the reaction, so that results.massBalance.imBalancedRxnBool is true for mass balanced reactions as well
 - **Expected**: imBalancedRxnBool reflects the elements when the charges are not known
-- **Source lines**: 158
+- **Source lines**: 182
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 #### the fields reported as problematic are the valid ones
@@ -9529,16 +9529,16 @@
 - **Trigger**: verifyModel(model, 'fluxConsistency', true) on a model that lacks one of S, lb, ub, c
 - **Observed**: checkFields returns true for a VALID field, and that vector selects the entries of results.consistency.problematicFields, so the valid fields are listed and the missing one is not
 - **Expected**: the missing or inconsistent fields are listed
-- **Source lines**: 188-190
+- **Source lines**: 212-214
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 #### the report of stoichiometric consistency stops with an error
 
 - **Severity**: error
 - **Trigger**: verifyModel(model, 'stoichiometricConsistency', true) without 'simpleCheck', or with 'simpleCheck' on a stoichiometrically inconsistent model
-- **Observed**: line 224 reads the misspelled, undefined variable ununknownSConsistencyRxnBool
+- **Observed**: line 248 reads the misspelled, undefined variable ununknownSConsistencyRxnBool
 - **Expected**: the booleans of the consistency test are returned in results.stoichiometricConsistency
-- **Source lines**: 218-225
+- **Source lines**: 242-249
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m`
 
 ### `src/reconstruction/modelGeneration/removeCompartments.m`

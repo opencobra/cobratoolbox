@@ -1,0 +1,9 @@
+RESULT getDistributed order: S mets b csense rxns lb ub c osenseStr genes rules metCharges metFormulas metNames grRules rxnGeneMat rxnNames subSystems description modelID
+RESULT readCbModel(old e_coli_core.mat) order: S mets b csense rxns lb ub c osenseStr genes rules metCharges metFormulas metNames grRules rxnGeneMat rxnNames subSystems description modelID
+RESULT isequal ignores order: 1
+RESULT old order: mets metNames metFormulas metCharge genes rxnGeneMat grRules rxns rxnNames subSystems S lb ub b c rev description
+RESULT collide 1tdecg3p_p[p] | biggr 1tdecg3p_p:-1 | charge 0
+RESULT collide __iJO1366__1tdecg3p_p[p] | biggr __iJO1366__1tdecg3p_p:-2 | charge 0
+RESULT rxnisbiggrID sample: EX_pcresol_c EX_5drib_c EX_aacald_c
+RESULT rxnGeneMat class double sparse 1; old sparse 1; old subSystems elem char; new grRules elem char
+RESULT iIT341 has subSystems 0 metCharges 1 metFormulas 1 rxnNames 1 metNames 1
