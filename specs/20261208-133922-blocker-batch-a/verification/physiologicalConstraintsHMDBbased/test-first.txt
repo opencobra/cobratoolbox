@@ -1,0 +1,6 @@
+RESULT baseline first on the path: 1 functions
+RESULT test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m: status failed (1 s)
+RESULT   message: ExclList: Liver_EX_xyz(e)_[bc] received an updated bound in the blood branch
+RESULT   at testPhysiologicalConstraintsHMDBbased line 310
+RESULT   at run line 112
+RESULT   at runScriptFile line 62

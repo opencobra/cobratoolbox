@@ -1,0 +1,1 @@
+RESULT test/verifiedTests/analysis/testThermo/testCalcdGHT.m: status passed (0 s)

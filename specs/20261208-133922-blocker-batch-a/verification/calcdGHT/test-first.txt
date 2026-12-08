@@ -1,0 +1,6 @@
+RESULT baseline first on the path: 1 functions
+RESULT test/verifiedTests/analysis/testThermo/testCalcdGHT.m: status failed (0 s)
+RESULT   message: Assertion failed.
+RESULT   at testCalcdGHT line 171
+RESULT   at run line 112
+RESULT   at runScriptFile line 62

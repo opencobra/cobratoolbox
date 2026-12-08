@@ -1,0 +1,42 @@
+# Test-first (T004-T021), 2026-12-08: the new tests run with the base commit's (64e04bfde) versions of the functions first on the path (run_tests.sh with a baseline folder).
+
+Each test stops at its first new assertion or at the recorded error. testIssueConfirmationWarning passes: its defect is resolved by a help correction (maintainer decision), and the code is unchanged.
+
+```
+RESULT test/verifiedTests/base/testUtilities/testIssueConfirmationWarning.m: status passed (0 s)
+RESULT test/verifiedTests/reconstruction/testStoichiometricConsistency/testMinCardinalityConservationRelaxationVector.m: status failed (0 s)
+RESULT   message: solve for minimum cardinality of conservation relaxation vector failed
+RESULT   at minCardinalityConservationRelaxationVector line 166
+RESULT   at testMinCardinalityConservationRelaxationVector line 73
+RESULT   at run line 112
+RESULT test/verifiedTests/analysis/testMultiSpeciesModelling/testUseDiet.m: status failed (0 s)
+RESULT   message: Index in position 1 exceeds array bounds. Index must not exceed 1.
+RESULT   at useDiet line 54
+RESULT   at testUseDiet line 70
+RESULT   at run line 112
+RESULT test/verifiedTests/visualization/testCellDesigner/testPosition.m: status failed (0 s)
+RESULT   message: Assertion failed.
+RESULT   at testPosition line 52
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/dataIntegration/testChemoInformatics/testFindRXNFiles.m: status failed (1 s)
+RESULT   message: Assertion failed.
+RESULT   at testFindRXNFiles line 104
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/analysis/testMgPipe/testParsave.m: status failed (0 s)
+RESULT   message: Assertion failed.
+RESULT   at testParsave line 103
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/design/testTrimGdel/testReadGeneRules.m: status failed (0 s)
+RESULT   message: Assertion failed.
+RESULT   at testReadGeneRules line 74
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/visualization/testMetabolicCartography/testMapFormula.m: status failed (0 s)
+RESULT   message: Output argument "formulaList" (and possibly others) not assigned a value in the execution with "mapFormula" function.
+RESULT   at testMapFormula line 79
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+```

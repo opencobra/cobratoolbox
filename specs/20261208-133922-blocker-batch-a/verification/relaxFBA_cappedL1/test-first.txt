@@ -1,0 +1,22 @@
+# Test-first (feature 20261208-133922-blocker-batch-a): testRelaxFBA_cappedL1 with the BASE relaxFBA_cappedL1.m first on the path (run_tests.sh, 2026-12-08, gurobi).
+# Run 1: the test as written: fails at its first section, an omitted toBeUnblockedReactions (defect b).
+#        (its second entry is a first draft of the scratch copy of run 2, whose paramLB still omitted the field)
+RESULT baseline first on the path: 1 functions
+RESULT test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m: status failed (0 s)
+RESULT   message: Unrecognized field name "toBeUnblockedReactions".
+RESULT   at relaxFBA_cappedL1 line 326
+RESULT   at relaxFBA_cappedL1 line 245
+RESULT   at testRelaxFBA_cappedL1 line 74
+RESULT testRelaxFBA_cappedL1_minLBOnly.m: status failed (0 s)
+RESULT   message: Unrecognized field name "toBeUnblockedReactions".
+RESULT   at relaxFBA_cappedL1 line 326
+RESULT   at relaxFBA_cappedL1 line 245
+RESULT   at testRelaxFBA_cappedL1_minLBOnly line 74
+# Run 2: a scratch copy of the test without that section and with toBeUnblockedReactions = zeros(2, 1) in paramLB:
+#        fails at the minLB assertion sol.v(1) >= -3 - tol (copy line 89; defect a: minLB -3 is replaced by -10, v1 = -10).
+RESULT baseline first on the path: 1 functions
+RESULT testRelaxFBA_cappedL1_minLBOnly.m: status failed (0 s)
+RESULT   message: Assertion failed.
+RESULT   at testRelaxFBA_cappedL1_minLBOnly line 89
+RESULT   at run line 112
+RESULT   at runScriptFile line 62

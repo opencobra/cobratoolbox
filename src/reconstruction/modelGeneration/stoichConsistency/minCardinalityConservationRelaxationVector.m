@@ -22,7 +22,10 @@ function [relaxRxnBool, solutionRelax] = minCardinalityConservationRelaxationVec
 %                        * .eta - (`feasTol` * 100), cutoff for mass leak/siphon
 %                        * .nonRelaxBool - (false(n, 1)), `n` x 1 boolean vector for reactions not to relax
 %                        * .checkConsistency - whether to check the stoichiometric consistency of the network prior to relaxation
-%    printLevel:       verbose level
+%                          (default 1 when param is given, 0 when param is omitted or empty). When the check finds the
+%                          network consistent, nothing is relaxed and the check's solution is returned; otherwise the
+%                          relaxation is solved
+%    printLevel:       verbose level (default 0)
 %
 % OUTPUTS:
 %    relaxRxnBool:     `n` x 1 boolean vector where true correspond to relaxation
@@ -31,6 +34,18 @@ function [relaxRxnBool, solutionRelax] = minCardinalityConservationRelaxationVec
 %                        * solutionRelax.stat - solution status
 %                        * solutionRelax.x - `n` x 1 vector where nonzeros>eta correspond to relaxations
 %                        * solutionRelax.z - `m` x 1 vector where positives correspond to molecular mass
+%
+% When no relaxation exists (e.g. every reaction of an inconsistent network is in nonRelaxBool), the function
+% stops with the error 'solve for minimum cardinality of conservation relaxation vector failed'.
+%
+% NOTE:
+%    2026-12-08 (feature 20261208-133922-blocker-batch-a): an inconsistent network is relaxed after the
+%    consistency check, and the upper bounds of the relaxation are [inf for x; 1/epsilon for z]. Before, the
+%    relaxation was skipped whatever the status of the check, so every inconsistent network checked for
+%    consistency (the default when param is given) stopped with the error above (with printLevel 3, with
+%    'Unrecognized field name "x"'); and the upper bounds were built with the lengths of x and z swapped:
+%    with more reactions than metabolites some relaxations x were capped at 1/epsilon, and with fewer some
+%    masses z were left unbounded, so a feasible relaxation could stop with the error above.
 
 [mlt,nlt]=size(S');
 
@@ -77,10 +92,14 @@ if param.checkConsistency
     
     solutionRelax = solveCobraLP(cardProblem,'printLevel',printLevel);
     if solutionRelax.stat==1
+        % consistent: nothing to relax
         solutionRelax.z = solutionRelax.full;
         solutionRelax.x = S'*solutionRelax.z;
+        done=1;
+    else
+        % inconsistent (or the check failed): solve the relaxation
+        done=0;
     end
-    done=1;
 else
     done=0;
 end
@@ -99,7 +118,7 @@ if done==0
     cardProblem.b=zeros(mlt,1);
     cardProblem.lb=[-inf*ones(mlt,1);ones(nlt,1)];
     %cardProblem.lb=[zeros(mlt,1);epsilon*ones(nlt,1)];
-    cardProblem.ub=[inf*ones(nlt,1);(1/param.epsilon)*ones(mlt,1)];
+    cardProblem.ub=[inf*ones(mlt,1);(1/param.epsilon)*ones(nlt,1)];
     %omits flux from this reaction - perhaps not a good way to do it.
     if any(param.nonRelaxBool)
         %prevent relaxation of specified reactions

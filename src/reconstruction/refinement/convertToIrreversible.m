@@ -13,9 +13,16 @@ function [modelIrrev, matchRev, rev2irrev, irrev2rev] = convertToIrreversible(mo
 %                     * .ub - `n x 1` upper flux bounds
 %                     * .S - `m x n` stoichiometric matrix
 %                     * .c - `n x 1` objective coefficients
+%                     * .C - `k x n` coupling constraints `C*v (dsense) d` (optional)
 %
 %                   Any other field associated with `rxns` (as returned by
 %                   `getModelFieldsForType`) is extended and reordered alongside these.
+%                   The columns of `C` follow their reactions, for any number `k`
+%                   of constraints: the column of a backward (_b) reaction and of a
+%                   flipped (_r) reaction is negated, as its column of `S` and its
+%                   entry of `c`, so that `C*v` is unchanged for the irreversible
+%                   fluxes (forward part max(v, 0), backward part max(-v, 0),
+%                   flipped reaction -v); `d`, `dsense` and `ctrs` are unchanged.
 %
 % OPTIONAL INPUTS:
 %    varargin:      Additional Options as ParameterName/Value pairs.
@@ -27,7 +34,8 @@ function [modelIrrev, matchRev, rev2irrev, irrev2rev] = convertToIrreversible(mo
 %                     flux by flipping and marking them with '_r'
 %                     (Default = true)
 %                   * orderReactions: Order Reactions such that reverse
-%                     reactions directly follow their forward reaction.
+%                     reactions directly follow their forward reaction; the
+%                     columns of `C` are reordered with them.
 % OUTPUTS:
 %    modelIrrev:    Model in irreversible format
 %    matchRev:      Matching of forward and backward reactions of a reversible reaction
@@ -53,6 +61,18 @@ function [modelIrrev, matchRev, rev2irrev, irrev2rev] = convertToIrreversible(mo
 %   these changes with a '1' corresponding to separated forward reactions.
 %   Reactions entirely in the negative direction will be reversed and
 %   appended with '_r'.
+%
+%   2026-12-08 (feature 20261208-133922-blocker-batch-a): the coupling
+%   constraints `C` keep their meaning in the irreversible model. Before:
+%    - the column of `C` of a flipped (_r) reaction was not negated, so a
+%      constraint v1 + 2*v2 + 3*v3 <= 5 with R2 flipped became
+%      v1 - 2*v2 + 3*v3 <= 5 in the original fluxes;
+%    - orderReactions stopped with an error for a model with `C` (unless `C`
+%      had as many rows as the irreversible model has reactions, in which case
+%      its rows were reordered and its columns were not);
+%    - a `C` with as many rows as the model has reactions was extended by
+%      rows (copies of constraints) instead of by the columns of the backward
+%      reactions.
 %
 % .. Authors:
 %       - written by Gregory Hannum 7/9/05
@@ -85,6 +105,10 @@ if flipOrientation
     model.ub(backReacs) = -model.lb(backReacs);
     model.lb(backReacs) = templbs;
     model.c(backReacs) = - model.c(backReacs); %Also flip the objective coefficient, as otherwise the target changes.
+    if isfield(model,'C')
+        %And the coupling constraints, as otherwise C*v changes.
+        model.C(:,backReacs) = -model.C(:,backReacs);
+    end
     model.rxns(backReacs) = strcat(model.rxns(backReacs),'_r');
 end
 
@@ -107,7 +131,6 @@ model.ub(end+1:end+nRevRxns) = max(0,-model.lb(revReacs));
 model.lb(end+1:end+nRevRxns) = max(0,-model.ub(revReacs));
 model.lb(revReacs) = max(0,model.lb(revReacs));
 model.ub(revReacs) = max(0,model.ub(revReacs));
-reacdir = [ones(nRxns,1);-ones(nRevRxns,1)];
 %Extend the c vector by the negative (otherwise the objective changes)
 model.c(end+1:end+nRevRxns) = -model.c(revReacs);
 
@@ -120,14 +143,13 @@ model.rxns(end+1:end+nRevRxns) = strcat(RelReacNames,'_b');
 fields = getModelFieldsForType(model,'rxns','fieldSize',nRxns);
 for i = 1:length(fields)    
     cfield = fields{i};
-    if size(model.(cfield),1) == nRxns        
+    if strcmp(cfield,'C')
+        %The columns of C are the reactions, whatever its number of rows.
+        model.C(:,end+1:end+nRevRxns) = -model.C(:,revReacs);
+    elseif size(model.(cfield),1) == nRxns
         model.(cfield)(end+1:end+nRevRxns,:) = model.(cfield)(revReacs,:);
     elseif size(model.(cfield),2) == nRxns
-        if strcmp(cfield,'C')
-            model.(cfield)(:,end+1:end+nRevRxns) = model.(cfield)(:,revReacs)*-1;
-        else
-            model.(cfield)(:,end+1:end+nRevRxns) = model.(cfield)(:,revReacs);
-        end
+        model.(cfield)(:,end+1:end+nRevRxns) = model.(cfield)(:,revReacs);
     end
 end
 
@@ -174,15 +196,14 @@ if orderReactions
     nIrrevRxns = length(model.rxns);
     for i = 1:length(fields)
         cfield = fields{i};
-        if size(model.(cfield),1) == nIrrevRxns
+        if strcmp(cfield,'C')
+            %Reorder the columns only: their signs were set when they were
+            %created.
+            model.C = model.C(:,reacorder);
+        elseif size(model.(cfield),1) == nIrrevRxns
             model.(cfield)(:,:) = model.(cfield)(reacorder,:);
         elseif size(model.(cfield),2) == nIrrevRxns
-            if strcmp(cfield,'C')
-                tempData = model.(cfield)(:,:).*reacdir;
-                model.(cfield)(:,:) = tempData(:,reacorder);
-            else
-                model.(cfield)(:,:) = model.(cfield)(:,reacorder);
-            end
+            model.(cfield)(:,:) = model.(cfield)(:,reacorder);
         end
     end
     matchRev = newMatchRev;

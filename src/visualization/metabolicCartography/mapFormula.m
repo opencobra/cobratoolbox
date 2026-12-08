@@ -30,6 +30,15 @@ function [formulaList, rxnsList, absentRxns, duplicatedRxns] = mapFormula(map, r
 %    absentRxns:         Reactions of the list (rxnList) not in the map
 %    duplicatedRxns:     Duplicated reactions in the map
 %
+% When no reaction of rxnList is in the map, formulaList and rxnsList are
+% empty (0 x 1 cell arrays) and absentRxns lists rxnList.
+%
+% NOTE:
+%    2026-12-08 (feature 20261208-133922-blocker-batch-a): formulaList and
+%    rxnsList are empty cell arrays when no listed reaction is in the map.
+%    Before, such a call stopped with 'Output argument "formulaList" (and
+%    possibly others) not assigned a value'.
+%
 % .. Authors:
 %       - N.Sompairac - Institut Curie, Paris, 15/07/2017.
 %       - A.Danielsdottir  Belval, Luxembourg, 15/07/2017.
@@ -46,6 +55,9 @@ function [formulaList, rxnsList, absentRxns, duplicatedRxns] = mapFormula(map, r
 
     % List containing the duplicated reactions names
     duplicatedRxns = {};
+    % Formulas and names of the present reactions (empty when none is present)
+    formulaList = cell(0, 1);
+    rxnsList = cell(0, 1);
 
     i = 1;
     for a = PresentRxns'
