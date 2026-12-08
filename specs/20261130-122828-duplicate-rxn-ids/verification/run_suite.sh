@@ -1,0 +1,23 @@
+#!/bin/bash
+# usage: run_suite.sh <list file> <records.jsonl> <session log> [baseline dir] [memory cap]
+# Runs runSuite.m on a list of tests in memory-capped MATLAB sessions, restarting a session that
+# is killed (time-out of one test or memory) until every test has an end record
+# (feature 20261130-122828-duplicate-rxn-ids, plan Design 7).
+set -u
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+TOOLS="$REPO/specs/20261130-122828-duplicate-rxn-ids/verification"
+LIST=$(realpath "$1"); OUT=$(realpath -m "$2"); LOG=$(realpath -m "$3"); BASE=${4:-}; MEM=${5:-5G}
+N=$(grep -c . "$LIST")
+touch "$OUT"
+cd "$REPO"
+for attempt in $(seq 1 200); do
+    DONE=$(grep -c '"event":"end"' "$OUT")
+    [ "$DONE" -ge "$N" ] && break
+    echo "== session $attempt: $DONE/$N done" >> "$LOG"
+    SESSION_TMP=$(mktemp -d)
+    TMPDIR="$SESSION_TMP" "${MATLAB_SAFE:?set MATLAB_SAFE to a memory-capping MATLAB launcher that accepts --mem, --timeout, --idle-file and --idle-timeout}" --mem "$MEM" --timeout 43200 \
+        --idle-file "$OUT" --idle-timeout 2400 -batch \
+        "initCobraToolbox(false); addpath('$TOOLS'); runSuite('$LIST', '$OUT', '$BASE')" >> "$LOG" 2>&1
+    rm -rf "$SESSION_TMP"
+done
+echo "== finished: $(grep -c '"event":"end"' "$OUT")/$N" >> "$LOG"

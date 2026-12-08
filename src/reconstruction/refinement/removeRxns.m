@@ -55,6 +55,13 @@ function [modelOut, metRemovedList, ctrsRemovedList] = removeRxns(model, rxnRemo
 %
 % Optional inputs are used as parameter value pairs
 %
+% NOTE:
+%    2026-11-30 (feature 20261130-122828-duplicate-rxn-ids): when a reaction
+%    ID occurs more than once in `model.rxns`, every copy is removed, with a
+%    warning (identifier `COBRA:removeRxns:duplicateRxns`) naming the
+%    duplicated reactions. Before, only the first copy was removed, silently,
+%    and the other copies stayed in the model.
+%
 % EXAMPLES:
 %    1) Remove the reactions 'ATPM' and 'TKT1' from the given model
 %    model = removeRxns(model,{'ATPM','TKT1'});
@@ -109,6 +116,18 @@ end
 % Find indices to rxns in the model
 [isValidRxn, removeInd] = ismember(rxnRemoveList, model.rxns);
 removeInd = removeInd(isValidRxn);
+% a reaction ID that occurs more than once in the model: ismember finds only
+% its first position, so add the other copies
+allCopies = find(ismember(model.rxns, rxnRemoveList));
+if numel(allCopies) > numel(unique(removeInd))
+    removeInd = [removeInd(:); setdiff(allCopies, removeInd(:))];
+    [dupNames, ~, j] = unique(model.rxns(allCopies), 'stable');
+    copies = accumarray(j(:), 1);
+    dupText = strjoin(cellfun(@(id, n) sprintf('%s (%d copies)', id, n), dupNames(copies > 1), ...
+        num2cell(copies(copies > 1)), 'UniformOutput', false), ', ');
+    warning('COBRA:removeRxns:duplicateRxns', ['removeRxns: these reactions occur more than ' ...
+        'once in the model, and all copies were removed: %s'], dupText);
+end
 
 % Remove reversible tag from the reverse reaction if the reaction to be
 % deleted is reversible
