@@ -1,0 +1,6 @@
+RESULT baseline first on the path: 1 functions
+RESULT test/verifiedTests/analysis/testSteadyCom/testSteadyComSubroutines.m: status failed (0 s)
+RESULT   message: Unrecognized field name "indCom".
+RESULT   at SteadyComSubroutines line 72
+RESULT   at SteadyComSubroutines line 19
+RESULT   at testSteadyComSubroutines line 117

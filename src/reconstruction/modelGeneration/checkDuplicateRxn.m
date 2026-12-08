@@ -32,6 +32,12 @@ function [modelOut, removedRxnInd, keptRxnInd] = checkDuplicateRxn(model, method
 %     removedRxnInd:    Reaction numbers in model that were (should be) removed
 %     keptRxnInd:       Reaction numbers in model that were (should be) kept
 %
+% NOTE:
+%    2026-11-30 (feature 20261130-122828-duplicate-rxn-ids): the duplicates
+%    are removed by position. removeRxns now removes every reaction with a
+%    given ID, so removing a duplicate by its ID would also remove the kept
+%    reaction when both share the ID (as after mergeTwoModels).
+%
 % .. Authors:
 %       - Ronan Fleming rewritten 2017
 %       - Thomas Pfau June 2017, added boundsFlag
@@ -189,8 +195,14 @@ if length(removedRxnInd) == 0
     modelOut=model;
 else
     if removeFlag
-        %remove the reactions
-        modelOut = removeRxns(model, model.rxns(removedRxnInd));
+        %remove the reactions by position: a duplicate can share its ID
+        %with the reaction that is kept (for example after two models are
+        %merged), and removeRxns removes every reaction with a given ID, so
+        %each reaction to remove first gets an ID that occurs nowhere else
+        removeIDs = matlab.lang.makeUniqueStrings(strcat('checkDuplicateRxn_remove_', ...
+            arrayfun(@num2str, (1:numel(removedRxnInd))', 'UniformOutput', false)), model.rxns);
+        model.rxns(removedRxnInd) = removeIDs;
+        modelOut = removeRxns(model, removeIDs);
     else
         modelOut=model;
     end

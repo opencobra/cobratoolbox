@@ -17,7 +17,7 @@
 %     Tier 1 - no genome-scale model, no solver, hand-built inputs.
 %
 % Coverage exemptions:
-%     Lines 64 to 72, the 'rxnAbbr' method, and line 161, the warning for a group of more than
+%     Lines 70 to 78, the 'rxnAbbr' method, and line 167, the warning for a group of more than
 %     two reactions in the 'FR' method: see the known defects below. They are executed only by the
 %     calls that the defects describe, which this test does not make.
 %
@@ -27,9 +27,9 @@
 %       TRIGGER: checkDuplicateRxn(model, 'rxnAbbr') on any model
 %       OBSERVED: removedRxnInd holds the first occurrence of every reaction abbreviation (all
 %         reactions when none repeats), so the function reports no duplicates only for an empty
-%         model, and removal by name deletes every reaction that has a repeated abbreviation
+%         model, and the removal leaves only the later occurrences of repeated abbreviations
 %       EXPECTED: removedRxnInd holds the repeated occurrences only
-%       LINES: 64-72
+%       LINES: 70-78
 %     - DEFECT: the 'FR' method removes the last reaction of a group after testing the first two
 %       SEVERITY: wrong-result
 %       TRIGGER: three or more reactions with the same stoichiometry up to scale and direction
@@ -37,10 +37,12 @@
 %       OBSERVED: the direction test compares the first two members of the group only, and the
 %         last member (which may differ by a scale factor) is reported as the duplicate
 %       EXPECTED: every reported duplicate is a duplicate of the kept reaction
-%       LINES: 156-162
+%       LINES: 162-168
 %
 % Authors:
 %     - Generated for feature 20261021-112509-recon-ci-scalability, 2026-10-22.
+%     - A duplicate that shares its ID with the kept reaction, feature
+%       20261130-122828-duplicate-rxn-ids, 2026-11-30.
 
 % save the current path
 currentDir = pwd;
@@ -206,6 +208,22 @@ text = evalc('checkDuplicateRxn(modelScale, ''S'', 0, 1);');
 assert(contains(text, 'no duplicates found.'));
 text = evalc('checkDuplicateRxn(modelScale, ''FR'', 0, 1);');
 assert(contains(text, 'no duplicates found.'));
+
+%% a duplicate that shares its ID with the reaction that is kept (two models merged)
+
+% r1 twice: the second r1 (position 3) is the exact duplicate of the first; only it is removed,
+% so one r1 is left (feature 20261130-122828-duplicate-rxn-ids: removeRxns removes every reaction
+% with a given ID, so checkDuplicateRxn removes the duplicate by its position)
+modelSameID = model;
+modelSameID.rxns{3} = 'r1';
+lastwarn('');
+[modelOut, removedRxnInd, keptRxnInd] = checkDuplicateRxn(modelSameID);
+assert(isequal(removedRxnInd, [3; 7]) && isequal(keptRxnInd, [1; 4]));
+assert(isequal(modelOut.rxns, {'r1'; 'r2'; 'r4'; 'r5'; 'r6'}));
+assert(isequal(modelOut.S, model.S(:, [1 2 4 5 6])));
+assert(isequal(modelOut.rxnNames, model.rxnNames([1 2 4 5 6])));
+% removeRxns did not report a duplicated ID: only the duplicate was named
+assert(isempty(lastwarn));
 
 % return to the original directory
 cd(currentDir)

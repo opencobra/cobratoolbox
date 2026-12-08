@@ -12,19 +12,53 @@ function [model, rxnRemovedList] = removeMetabolites(model, metRemoveList, remov
 %                         * .mets - `m x 1` metabolite identifiers
 %                         * .genes - `g x 1` gene identifiers (read if
 %                           present, to determine the number of genes)
-%    metRemoveList:    List of metabolites to be removed
+%    metRemoveList:     Cell array of metabolite identifiers to be removed,
+%                       or one identifier as a character vector
 %
 % OPTIONAL INPUT:
-%    removeRxnFlag:     Remove reactions with no metabolites (Default = true)
-%    rxnRemoveMethod:    {('inclusive'),'exclusive','legacy'}, to remove reactions in a
-%                       stoichiometrically consistent manner, or possibly
-%                       not consistently if either of the last options are
-%                       chosen.
+%    removeRxnFlag:     Remove the reactions that rxnRemoveMethod selects
+%                       (Default = true)
+%    rxnRemoveMethod:   which reactions are removed with the metabolites:
+%                       'inclusive' (default): every reaction involving at
+%                           least one removed metabolite, which keeps the
+%                           remaining reactions stoichiometrically consistent
+%                       'exclusive': every reaction involving only removed
+%                           metabolites (danger of stoichiometric
+%                           inconsistency of the other reactions)
+%                       'legacy': every reaction whose column of S is empty
+%                           after the removal, including reactions that had
+%                           no metabolite before (danger of stoichiometric
+%                           inconsistency of the other reactions)
+%                       any other value stops with the error
+%                       'rxnRemoveMethod not recognised' (checked only when
+%                       reactions are to be removed).
+%                       When rxnRemoveMethod is given and an identifier in
+%                       metRemoveList contains 'dummy', no reaction is
+%                       removed, with a warning.
 %
 % OUTPUT:
-%    model:             COBRA model with removed metabolites
-%    rxnRemovedList:    Cell array of reaction abbreviations that were
-%                       removed as a consequence of the metabolite removal
+%    model:             COBRA model with removed metabolites, for every
+%                       input, including the removal of every metabolite.
+%                       The reactions are removed with removeRxns, with its
+%                       default 'exclusive' ctrsRemoveMethod: a constraint
+%                       in model.C left without any entry is removed, and
+%                       the other constraints lose the removed reactions'
+%                       coefficients.
+%    rxnRemovedList:    Cell array (column) of reaction abbreviations that
+%                       were removed as a consequence of the metabolite
+%                       removal; empty (0 x 1) when none was removed or
+%                       removeRxnFlag is false
+%
+% NOTE:
+%    2026-12-08 (feature 20261208-110251-remove-rxns-mets-fixes): before,
+%    removing every metabolite (or any metabolite of a model without
+%    reactions) returned the input model unchanged, and stopped with
+%    "Output argument "rxnRemovedList" ... not assigned" when two outputs
+%    were requested; rxnRemovedList was the number [] when removeRxnFlag was
+%    false. Through removeRxns, the constraints of a model with C now follow
+%    its corrected 'exclusive' default: a constraint shared by a removed and
+%    a kept reaction is kept without the removed reaction (it used to be
+%    removed).
 %
 % .. Authors:
 %       - Markus Herrgard 6/5/07
@@ -58,10 +92,6 @@ modelOut = removeFieldEntriesForType(model, removeMetBool, 'mets', numel(model.m
 
 
 if removeRxnFlag
-    %if S is empty..
-    if(isempty(modelOut.S))
-        return
-    end
     if strcmp(rxnRemoveMethod,'legacy')
         %removes any reaction corresponding to an empty column
         %danger of stoichiometric inconsistency of other reactions
@@ -85,7 +115,8 @@ if removeRxnFlag
         modelOut = removeRxns(modelOut,rxnRemovedList,false,false);
     end
 else
-    rxnRemovedList=[];
+    % no reaction is removed
+    rxnRemovedList = cell(0, 1);
 end
 %return the modified model
 model = modelOut;

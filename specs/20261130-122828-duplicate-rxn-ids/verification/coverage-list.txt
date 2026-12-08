@@ -1,0 +1,6 @@
+test/verifiedTests/analysis/testExploration/testFindRxnIDs.m|src/analysis/exploration/findRxnIDs.m
+test/verifiedTests/reconstruction/testModelManipulation/testChangeRxnBounds.m|src/analysis/FBA/changeRxnBounds.m
+test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m|src/reconstruction/refinement/removeRxns.m
+test/verifiedTests/reconstruction/testModelGeneration/testVerifyModel.m|src/reconstruction/modelGeneration/modelVerification/verifyModel.m
+test/verifiedTests/reconstruction/testModelManipulation/testBatchAddition.m|src/reconstruction/refinement/addMultipleReactions.m
+test/verifiedTests/reconstruction/testCheckDuplicateRxn/testCheckDuplicateRxn.m|src/reconstruction/modelGeneration/checkDuplicateRxn.m

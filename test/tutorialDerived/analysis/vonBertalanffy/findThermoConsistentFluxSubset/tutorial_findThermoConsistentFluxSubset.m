@@ -98,7 +98,7 @@ fluxConsistentParam.printLevel=1;
 
 if any(~stoichConsistModel.fluxConsistentRxnBool)
     rxnRemoveList = stoichConsistModel.rxns(~stoichConsistModel.fluxConsistentRxnBool);
-    stoichFluxConsistModel = removeRxns(stoichConsistModel, rxnRemoveList,'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+    stoichFluxConsistModel = removeRxns(stoichConsistModel, rxnRemoveList,'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
     try
         stoichFluxConsistModel = removeUnusedGenes(stoichFluxConsistModel);
         catch ME

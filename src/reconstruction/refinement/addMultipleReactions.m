@@ -16,6 +16,9 @@ function newmodel = addMultipleReactions(model, rxnIDs, metList, Stoichiometries
 %                           for duplicates against `rxnIDs` and extended
 %                           with the newly added reaction IDs
 %    rxnIDs:            The IDs of the reactions that shall be added (cell Array).
+%                       IDs that are already IDs of reactions or extra
+%                       variables (`evars`) in the model, and repeats of an
+%                       ID within `rxnIDs`, are not added (see NOTE).
 %    metList:           A list of metabolites for which stoichiometric coefficients are given
 %    Stoichiometries:    A Stoichiometric matrix of dimension
 %                       numel(metList) x numel(rxnID).
@@ -54,6 +57,28 @@ function newmodel = addMultipleReactions(model, rxnIDs, metList, Stoichiometries
 %
 %    newmodel:     The model structure with the additional reactions.
 %
+% NOTE:
+%    2026-11-30 (feature 20261130-122828-duplicate-rxn-ids): a reaction ID
+%    that already exists in `model.rxns` or `model.evars`, or that is
+%    repeated within `rxnIDs` (after its first occurrence), is skipped with a
+%    warning (identifier `COBRA:addMultipleReactions:existingRxnIDs`). The
+%    other reactions are added in their given order, each with its own column
+%    of `Stoichiometries` and its own entries of the per-reaction options;
+%    option values are still given for every element of `rxnIDs`. When every
+%    ID is skipped, the model is returned unchanged. Before, such IDs were
+%    added a second time after a warning, which left the model with two
+%    reactions of the same ID.
+%
+%    2026-12-06 (feature 20261206-225119-add-rxns-rules-input): with a
+%    `rules` input (with or without `genes`), the `grRules` and `rxnGeneMat`
+%    entries of the new reactions are set from their rules, so that the
+%    three agree and a gene knock-out (`deleteModelGenes`) reaches the new
+%    reactions; a model without a `rules` field is accepted. Before, these
+%    entries stayed empty, and a model without `rules` stopped with an error.
+%    `grRules` and `rxnGeneMat` are updated when the model has them; they are
+%    not created. An option given as a matrix now stops with its own message
+%    (before: "Formatted arguments must be scalar.").
+%
 % EXAMPLE:
 %
 %    % To add the following reactions, with lower and upper bounds:
@@ -84,40 +109,41 @@ if ~iscell(rxnIDs)
     error('rxnIDs has to be a cell array of strings!')
 end
 
-%[bool,existing] = checkIDsForTypeExist(model,ids,basefield)
-% Check whether the given IDs exist for the given type of base field. Base
-% fields include rxns, mets, genes, comps, proteins, ctrs, evars. ctrs/mets
-% as well as rxns/evars will be considered as a combined field. 
-% OUTPUT:
-%    bool:                Boolean vector true if any of the IDs exist.
-%    existing:            Unique set of pre-existing IDs for this base field.
-[bool,existing] = checkIDsForTypeExist(model,rxnIDs,'rxns');
-
-if bool
-    if exist('varargin','var')
-        warning('The following reaction IDs are already IDs of variables in the model:\n%s', strjoin(existing,'\n'));
-    else
-        %try to recover rather than fail ungracefully, passes
-        %testBatchAddition and testMergeTwoModels!
-
-        % C = setdiff(A,B) for vectors A and B, returns the values in A that
-        % are not in B with no repetitions. C will be sorted.
-        rxnIDs = setdiff(rxnIDs,existing);
-        if isempty(rxnIDs)
-            warning('All of the reaction IDs provided are already IDs of reactions in the model, so nothing to add.:\n%s', strjoin(existing,'\n'));
-            newmodel = model;
-            return
-        else
-            duplicateRxnIDBool = ismember(existing,rxnIDs);
-            %pare down the stoichiometries
-            Stoichiometries = Stoichiometries(:,duplicateRxnIDBool);
-            warning('The following reaction IDs are already IDs of reactions in the model and will not be added:\n%s', strjoin(existing,'\n'));
-        end
-    end
-end
-
 if numel(unique(metList)) < numel(metList)
     error('Duplicate Metabolite ID detected.');
+end
+
+% Reaction IDs that are already IDs of reactions or extra variables in the
+% model (checkIDsForTypeExist treats rxns and evars as one namespace), and
+% later repeats of an ID within rxnIDs, are not added. The other reactions
+% are added in their given order, with their own Stoichiometries columns and
+% option values (keep is applied to both below).
+nGivenRxns = numel(rxnIDs);
+[~, existing] = checkIDsForTypeExist(model, rxnIDs, 'rxns');
+[~, firstPos] = unique(rxnIDs, 'stable');
+isFirst = false(size(rxnIDs));
+isFirst(firstPos) = true;
+isExisting = ismember(rxnIDs, existing);
+keep = isFirst & ~isExisting;
+if ~all(keep)
+    if any(isExisting)
+        warning('COBRA:addMultipleReactions:existingRxnIDs', ['The following reaction IDs are ' ...
+            'already IDs of variables in the model and are not added:\n%s'], strjoin(existing, '\n'));
+    end
+    repeated = setdiff(unique(rxnIDs(~isFirst), 'stable'), existing, 'stable');
+    if ~isempty(repeated)
+        warning('COBRA:addMultipleReactions:existingRxnIDs', ['The following reaction IDs are ' ...
+            'repeated in rxnIDs; only their first occurrence is added:\n%s'], strjoin(repeated, '\n'));
+    end
+    if ~any(keep)
+        newmodel = model;
+        return
+    end
+    rxnIDs = rxnIDs(keep);
+    % a Stoichiometries matrix of the wrong width is left to the error below
+    if size(Stoichiometries, 2) == nGivenRxns
+        Stoichiometries = Stoichiometries(:, keep);
+    end
 end
 
 printLevel = 0;
@@ -150,16 +176,18 @@ for field = 1:2:numel(varargin)
     end
     % if we reach this point we can transpose it savely
     values = columnVector(values);
-    if any(size(values) ~= size(columnVector(rxnIDs)))
+    if any(size(values) ~= [nGivenRxns, 1])
         if size(values,2) ~=1
-            error('The supplied field %s has dimension %ix%i. But should be a %ix1 vector',cfield,size(values),numel(rxnIDs));
+            error('The supplied field %s has dimension %ix%i. But should be a %ix1 vector',cfield,size(values,1),size(values,2),nGivenRxns);
         else
-            error('The supplied field %s has %i elements but it should have %i elements, one for each element in rxnIDs.',cfield,numel(values),numel(rxnIDs));
+            error('The supplied field %s has %i elements but it should have %i elements, one for each element in rxnIDs.',cfield,numel(values),nGivenRxns);
         end
     end
+    % only the values of the reactions that are added
+    values = values(keep);
     if ~isfield(model,cfield)        
         model = createEmptyFields(model,cfield);
-        model.(cfield)((end-numel(varargin{field+1})+1):end) = columnVector(values);  
+        model.(cfield)((end-numel(values)+1):end) = values;  
     else
         model.(cfield) = [model.(cfield);columnVector(values)];
     end       
@@ -194,9 +222,10 @@ if any(ismember(varargin(1:2:end),'rules'))
         rulesPos = 2 * find(ismember(varargin(1:2:end),'rules'));
         genes = varargin{genePos};
         rules = varargin{rulesPos};
-        if ~any(size(rules) == numel(rxnIDs)) %something must fit
+        if ~any(size(rules) == nGivenRxns) %something must fit
             error('Size of field rules does not fit to the rxnList size');
         end
+        rules = rules(keep);
         %Find all genes (and their positions) which are already in the model.
         [genePres,genePos] = ismember(genes,newmodel.genes);
         additionalGenes = sum(~genePres);
@@ -211,21 +240,22 @@ if any(ismember(varargin(1:2:end),'rules'))
         if ~isfield(newmodel,'rules') %If rules does not exist, create it.
             newmodel = generateRules(newmodel);
         end
-        if ~any(size(varargin{rulesPos}) == numel(rxnIDs)) %something must fit
+        if ~any(size(varargin{rulesPos}) == nGivenRxns) %something must fit
             error('Size of field rules does not fit to the rxnList size');
         end
-        newmodel.rules((nRxns+1):end) = columnVector(varargin{rulesPos});
+        rules = varargin{rulesPos};
+        newmodel.rules((nRxns+1):end) = columnVector(rules(keep));
     end
     
     %Update the corresponding grRules fields and rxnGeneMat fields.
     %create the grRules
-    rulesToUpdate = nRxns + find(~cellfun(@isempty, model.rules(nRxns+1:end)));
+    rulesToUpdate = nRxns + find(~cellfun(@isempty, newmodel.rules(nRxns+1:end)));
     if ~isempty(rulesToUpdate)
         if isfield(newmodel,'grRules')
-            cGrRules = newmodel.grRules(nRxns+1:end);
+            cGrRules = newmodel.rules(nRxns+1:end);
             cGrRules = strrep(cGrRules,'|','or');
             cGrRules = strrep(cGrRules,'&','and');
-            cGrRules = regexprep(cGrRules,'x\(([0-9]+)\)','${model.genes{str2num($1)}}');
+            cGrRules = regexprep(cGrRules,'x\(([0-9]+)\)','${newmodel.genes{str2num($1)}}');
             newmodel.grRules(nRxns+1:end) = cGrRules;
         end
         %Also update the rxnGeneMat, if present

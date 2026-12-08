@@ -1,0 +1,30 @@
+# Test-first run: testConvertToIrreversible with the base convertToIrreversible (commit 64e04bfde) first on the path, 2026-12-08
+# (line 77 was the assertion C = [1 -2 3 -1 -3] of the default call; it is line 92 of the final test,
+# whose header gained the new defect record)
+RESULT baseline first on the path: 1 functions
+RESULT test/verifiedTests/reconstruction/testRefinement/testConvertToIrreversible.m: status failed (0 s)
+RESULT   message: Assertion failed.
+RESULT   at testConvertToIrreversible line 77
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+# Probe on the base function (scratch script, not in the repo). Model: the TRIGGER model of the
+# test header (R1, R3 reversible, R2 only negative flux); 'a' uses C = [1 2 3]; 'k=K ord=O' uses
+# C = reshape(1:3*K, K, 3) with orderReactions O; 'S5' adds metabolites d and e (5 metabolites,
+# 5 irreversible reactions); 'F' adds an n x n field F and an unknown row field (observation only).
+# Shown: defect (a) at 'a'/'k=* ord=0' (column 2 not negated); defect (b) at 'k=1 ord=1' and
+# 'k=2 ord=1' (errors), 'k=5 ord=1' (rows reordered, columns not); also 'k=3' (k = n): C extended
+# by rows instead of columns.
+PROBE a: rxns R1_f,R2_r,R3_f,R1_b,R3_b C [1 2 3 -1 -3]
+PROBE k=1 ord=0: rxns R1_f,R2_r,R3_f,R1_b,R3_b C [1 2 3 -1 -3] d 5 ctrs 1
+PROBE k=1 ord=1: ERROR Unable to perform assignment because the indices on the left side are not compatible with the size of the right side. (line 182)
+PROBE k=2 ord=0: rxns R1_f,R2_r,R3_f,R1_b,R3_b C [1 3 5 -1 -5;2 4 6 -2 -6] d [5;5] ctrs 2
+PROBE k=2 ord=1: ERROR Arrays have incompatible sizes for this operation. (line 181)
+PROBE k=3 ord=0: rxns R1_f,R2_r,R3_f,R1_b,R3_b C [1 4 7;2 5 8;3 6 9;1 4 7;3 6 9] d [5;5;5] ctrs 3
+PROBE k=3 ord=1: rxns R1_f,R1_b,R2_r,R3_f,R3_b C [1 4 7;2 5 8;3 6 9;1 4 7;3 6 9] d [5;5;5] ctrs 3
+PROBE k=5 ord=0: rxns R1_f,R2_r,R3_f,R1_b,R3_b C [1 6 11 -1 -11;2 7 12 -2 -12;3 8 13 -3 -13;4 9 14 -4 -14;5 10 15 -5 -15] d [5;5;5;5;5] ctrs 5
+PROBE k=5 ord=1: rxns R1_f,R1_b,R2_r,R3_f,R3_b C [1 6 11 -1 -11;4 9 14 -4 -14;2 7 12 -2 -12;3 8 13 -3 -13;5 10 15 -5 -15] d [5;5;5;5;5] ctrs 5
+PROBE S5: mets a[c],b[c],c[c],d[c],e[c] rxns R1_f,R1_b,R2_r,R3_f,R3_b
+PROBE S5 S [-1 0 1 1 -1;1 0 0 -1 0;1 1 0 -1 0;0 -1 -1 0 1;0 0 1 0 -1]
+PROBE S5 orig S [-1 0 1;1 -1 0;0 1 -1;1 0 0;0 0 1]
+PROBE F: F [1 0 0;0 2 0;0 0 3] rxnRow [1 2 3 1 3]
+PROBE F ord: F [1 0 0;0 2 0;0 0 3] rxnRow [1 1 2 3 3] rxns R1_f,R1_b,R2_r,R3_f,R3_b

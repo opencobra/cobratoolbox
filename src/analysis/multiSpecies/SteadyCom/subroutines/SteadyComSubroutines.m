@@ -12,6 +12,13 @@ function varargout = SteadyComSubroutines(purpose, varargin)
 %
 % OUTPUT:
 %    varargout:    output(s) of the selected subroutine; content depends on `purpose`
+%
+% NOTE:
+%    2026-12-08 (feature 20261208-133922-blocker-batch-a): 'initialize' builds
+%    `modelCom.indCom` from `modelCom.infoCom` when the model has no indCom,
+%    before it counts the organisms and the organism-specific reactions. Before,
+%    it read `modelCom.indCom` first, so a community model with infoCom only
+%    stopped with 'Unrecognized field name "indCom"'.
 
 switch purpose
     case 'initialize'
@@ -47,16 +54,18 @@ function [modelCom, ibm_cplex, feasTol, solverParams, parameters, varNameDisp, x
 %      c              objective coefficients
 %      lb             lower bounds
 %      ub             upper bounds
-%    (at least one of the below two is needed. Can be obtained using getMultiSpecisModelId)
-%      infoCom        structure containing community reaction info
-%      indCom         the index structure corresponding to infoCom
+%    (at least one of the below two is needed. Both can be obtained using getMultiSpeciesModelId)
+%      infoCom        structure containing community reaction info. Without indCom, it must have
+%                     the fields spBm, EXcom, EXsp, spAbbr, rxnSps and metSps (otherwise an error),
+%                     and indCom is built from it (see infoCom2indCom)
+%      indCom         the index structure corresponding to infoCom. When given, it is used as it is
 %
 % OPTIONAL INPUTS:
 %    parameter:              structure for solver-specific parameters.
 %    'param1', value1, ...:  name-value pairs for solveCobraLP parameters. See solveCobraLP for details
 %
 % OUTPUTS:
-%    modelCom:      modelCom with .indCom embedded
+%    modelCom:      modelCom with .indCom embedded (built from .infoCom when absent)
 %    ibm_cplex:     true if the solver 'ibm_cplex' is used for Cobra Toolbox
 %    feasTol:       feasibility tolerance
 %    solverParams:  solver-specific parameters
@@ -69,8 +78,6 @@ function [modelCom, ibm_cplex, feasTol, solverParams, parameters, varNameDisp, x
 %    nRxnSp:        number of organism-specific reactions
 
 [m, n] = size(modelCom.S);  % model size
-nSp = numel(modelCom.indCom.spBm);  % number of organisms
-nRxnSp = sum(modelCom.indCom.rxnSps > 0);  % number of organism-specific rxns
 
 % check required fields for community model
 if ~isfield(modelCom,'indCom')
@@ -81,6 +88,8 @@ if ~isfield(modelCom,'indCom')
     % get useful reaction indices
     modelCom.indCom = infoCom2indCom(modelCom);
 end
+nSp = numel(modelCom.indCom.spBm);  % number of organisms
+nRxnSp = sum(modelCom.indCom.rxnSps > 0);  % number of organism-specific rxns
 % check solveCobraLP parameter arguments
 isParamStruct = cellfun(@isstruct, varargin);
 if numel(varargin) > 1 && any(isParamStruct(2:end-1))

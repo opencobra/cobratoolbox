@@ -1,0 +1,13 @@
+issueConfirmationWarning: 8 direct callers: SteadyCom, fastcc, INIT, iMAT, OptKnock, optForce, optGene, prepareFastGapFill
+minCardinalityConservationRelaxationVector: 1 direct callers: findStoichConsistentSubset
+useDiet: 16 direct callers: adaptVMHDietToAGORA, createPanModels, microbiotaModelSimulator, simulatePairwiseInteractions, debugModel, identifyFutileCycles, removeFutileCycles, curateGrowthRequirements, deleteSeedGapfilledReactions, doubleCheckGapfilledReactions, refinementPipeline, removeUnannotatedReactions, runTestsOnModel, testATP, testGrowth, testGrowthOnDefinedMedia
+calcdGHT: 5 direct callers: assignThermoToModel, moleFraction, acidDissociationConstant, estimateDG_temp, estimateDfGt0
+SteadyComSubroutines: 6 direct callers: SteadyCom, SteadyComFVA, SteadyComPOA, SteadyComCplex, SteadyComFVAgr, SteadyComPOAgr
+relaxFBA_cappedL1: 1 direct callers: relaxedFBA
+position: 3 direct callers: repairXML, writeCD, writeXML
+findRXNFiles: 1 direct callers: checkRXNFiles
+physiologicalConstraintsHMDBbased: 7 direct callers: persWBM, persWBMmetabolomics, perform_BMR_newData, perform_sensi_BMR_all, analyzeHMmodel, runIEM_HH, individualizedLabReport
+parsave: 4 direct callers: analyseObjectiveShadowPrices, createPersonalizedModel, microbiotaModelSimulator, completeSpeciesFolder
+readGeneRules: 2 direct callers: gDel_minRN, step2and3
+convertToIrreversible: 10 direct callers: minimizeModelFlux, ICONGEMs, prepareModelNutrientGeneMCS, pFBA, findMinCardModel, GIMME, OptKnock, milpOEReinserts, optEnvelope, generateSUXMatrix
+mapFormula: 1 direct callers: compareModelMapFormulas

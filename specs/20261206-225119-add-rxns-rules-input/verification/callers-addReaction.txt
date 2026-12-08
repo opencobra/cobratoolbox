@@ -1,0 +1,48 @@
+# Callers' tests of addReaction (T021, rerun for T026), run 2026-12-06 on the final code (gurobi as LP solver), with runFeatureTests.m
+
+Every verified test that calls addReaction directly or through a model-building helper, plus testAddReaction and testBatchAddition (38). Rerun after the two error-path fixes of FR-014.
+
+```
+RESULT testAddReaction.m: status passed (1 s)
+RESULT testBatchAddition.m: status passed (1 s)
+RESULT testBiomassPrecursorCheck.m: status passed (3 s)
+RESULT testConnectedComponents.m: status skipped (0 s)
+RESULT   message: The test requires licenses for the following Toolboxes: image_toolbox
+RESULT testEcosystemToy.m: status passed (16 s)
+RESULT testenumOptimalSols.m: status passed (0 s)
+RESULT testFindMetsFromRxns.m: status passed (0 s)
+RESULT testMinimizeModelFlux.m: status passed (0 s)
+RESULT testFindSparsePathway.m: status passed (4 s)
+RESULT testFVA.m: status passed (30 s)
+RESULT testGeometricFBA.m: status passed (0 s)
+RESULT testMDFBA.m: status passed (0 s)
+RESULT testRelaxedFBA.m: status passed (2 s)
+RESULT testDetermineSignMatrix.m: status passed (0 s)
+RESULT testAddLoopLawConstraints.m: status passed (2 s)
+RESULT testConsistentPotentials.m: status passed (0 s)
+RESULT testExtremePathways.m: status passed (2 s)
+RESULT testExtremePools.m: status passed (0 s)
+RESULT testMoieties.m: status passed (1 s)
+RESULT testAddReactionsHH.m: status passed (0 s)
+RESULT testLiftModel.m: status passed (1 s)
+RESULT testOptimizeTwoCbModels.m: status passed (0 s)
+RESULT testSolveCobraCPLEX.m: status skipped (0 s)
+RESULT   message: ibm_cplex is a required solver for the test and not available on your system.
+RESULT testExtractConditionSpecificModel.m: status passed (0 s)
+RESULT testPreprocessing.m: status passed (0 s)
+RESULT testOptStoicPathways.m: status passed (1 s)
+RESULT testConstraintModifciation.m: status passed (0 s)
+RESULT testConditionSpecificGapFilling.m: status passed (4 s)
+RESULT testRebuildBiomassReaction.m: status passed (1 s)
+RESULT testFastLeakTest.m: status passed (1 s)
+RESULT testGapFind.m: status passed (0 s)
+RESULT testGPRLogic.m: status passed (0 s)
+RESULT testModelManipulationOri.m: status passed (0 s)
+RESULT testTest4HumanFctExt.m: status passed (113 s)
+RESULT testDynamicModelFieldModification.m: status passed (0 s)
+RESULT testMergeTwoModels.m: status passed (1 s)
+RESULT testRemoveDuplicateRxn.m: status passed (0 s)
+RESULT testNeighborRxn2data.m: status passed (0 s)
+```
+
+36 passed; 2 skipped for requirements (Image Processing Toolbox; IBM CPLEX), as in every run on this machine. None failed.

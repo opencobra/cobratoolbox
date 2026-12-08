@@ -3,9 +3,15 @@
 % Purpose:
 %     - readGeneRules parses the gene-protein-reaction rules (model.grRules) into Boolean
 %       terms (and, or, equal) with internal terms term_<n> and one reactionKO_<i> term per
-%       reaction with a rule, and returns the numbers of genes, internal terms, reactions and
-%       repressible reactions. Quarantined: no behaviour of readGeneRules is asserted until
-%       the defects below are fixed.
+%       reaction with a rule, the internal terms first, and returns the numbers of genes,
+%       internal terms, reactions and repressible reactions, and the map reactionKO2term from
+%       each reaction to its term. The test checks the terms of hand-built rules (a single
+%       gene, and, nested and/or, an empty rule), rules enclosed in parentheses and genes whose
+%       names contain "or" or "and" (feature 20261208-133922-blocker-batch-a; before, they
+%       stopped with an error or were split on the substring), a model without rules (before,
+%       an error), that reactionKO2term indexes the returned term list (before, the list before
+%       its reordering), the error for mixed operators without parentheses, and the rules of
+%       the distributed E. coli core model.
 %
 % Function under test:
 %     src/design/TrimGdel/readGeneRules.m
@@ -14,41 +20,21 @@
 %     Tier 2 - gene rules of hand-built and distributed models, no solver.
 %
 % Coverage exemptions:
-%     every line - readGeneRules is quarantined for the defect below (feature
-%     20261113-142115-test-backfill-tiers)
+%     None.
 %
 % Known defects documented (NOT tested, NOT fixed here):
-%     - DEFECT: A rule enclosed in parentheses stops with an error
-%       SEVERITY: error
-%       TRIGGER: readGeneRules(model) with model.rxns = {'r1'}, model.genes = {'g1'; 'g2'} and
-%         model.grRules = {'(g1 or g2)'} (also '(g1)', a single gene whose name contains "or"
-%         or "and" such as 'gor', and ecoli_core_model from getDistributedModel, many of whose
-%         rules, e.g. "(b3925 or b4232)" of FBP, are enclosed in parentheses)
-%       OBSERVED: error "Index exceeds the number of array elements. Index must not exceed 1."
-%         at line 83: after the inner term is replaced, "(term_1)" (or "(g1)") is left, whose
-%         single word has no operator unit(2)
-%       EXPECTED: parentheses around a whole rule or a single gene accepted, as in the
-%         grRules of the distributed models
-%       LINES: 41-42, 75-89
-%     - DEFECT: reactionKO2term points into the term list before it is reordered
-%       SEVERITY: wrong-result
-%       TRIGGER: model.rxns = {'r1';'r2';'r3';'r4';'r5'}, model.genes = {'g1';'g2';'g3';'g4'},
-%         model.grRules = {'g1'; 'g1 and g2'; ''; '(g1 and g2) or g3'; 'g3 or g4'}
-%       OBSERVED: reactionKO2term = [1 2 0 4 5] but the returned term lists term_2 first, so
-%         term(1).output is 'term_2', not 'reactionKO_1', and term(2) is reactionKO_1; lines
-%         103-115 reorder term (internal terms first) after lines 48 and 93 set the map
-%       EXPECTED: term(reactionKO2term(i)).output equal to reactionKO_<i> for every reaction i
-%         with a rule, as the help text documents
-%       LINES: 48, 93, 103-115
-%     - DEFECT: A model without any gene rule stops with an error
-%       SEVERITY: error
-%       TRIGGER: readGeneRules(model) with every model.grRules entry empty
-%       OBSERVED: error "Unrecognized function or variable 'term2'." at line 115
-%       EXPECTED: empty term and zero counts
-%       LINES: 115
+%     - DEFECT: The error for mixed operators writes the workspace to readGeneRules.mat
+%       SEVERITY: cosmetic
+%       TRIGGER: readGeneRules(model) with model.grRules = {'g1 and g2 or g3'}
+%       OBSERVED: (R2025a, 2026-12-08) before the error 'Boolean functions are inappropriate.'
+%         the function saves its workspace to readGeneRules.mat in the current folder
+%       EXPECTED: the error, without a file written in the caller's folder
+%       LINES: 106
 %
 % Authors:
 %     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-16.
+%     - Written in full and the three defects fixed, feature 20261208-133922-blocker-batch-a,
+%       2026-12-08 (one cosmetic defect found and recorded).
 
 % save the current path
 currentDir = pwd;
@@ -61,6 +47,94 @@ cd(fileDir);
 % or particular operating system, so none is listed; the call is the standard opening
 % of a COBRA test and the place where a requirement would be added later
 prepareTest();
+
+% the names, operators and input names of a term list, as character arrays
+termOutputs = @(term) arrayfun(@(t) char(t.output), term, 'UniformOutput', false);
+termFunctions = @(term) arrayfun(@(t) char(t.function), term, 'UniformOutput', false);
+termInputs = @(t) cellfun(@char, t.input, 'UniformOutput', false)';
+
+%% a single gene, and, nested and/or, an empty rule
+
+model = struct();
+model.rxns = {'r1'; 'r2'; 'r3'; 'r4'; 'r5'};
+model.genes = {'g1'; 'g2'; 'g3'; 'g4'};
+model.grRules = {'g1'; 'g1 and g2'; ''; '(g1 and g2) or g3'; 'g3 or g4'};
+[term, ng, nt, nr, nko, reactionKO, reactionKO2term] = readGeneRules(model);
+% the inner (g1 and g2) of r4 is the only internal term; it comes first
+assert(isequal(termOutputs(term), {'term_2', 'reactionKO_1', 'reactionKO_2', 'reactionKO_4', 'reactionKO_5'}));
+assert(isequal(termFunctions(term), {'and', 'equal', 'and', 'or', 'or'}));
+assert(isequal(termInputs(term(1)), {'g1', 'g2'}));
+assert(isequal(termInputs(term(2)), {'g1'}));
+assert(isequal(termInputs(term(3)), {'g1', 'g2'}));
+assert(isequal(termInputs(term(4)), {'term_2', 'g3'}));
+assert(isequal(termInputs(term(5)), {'g3', 'g4'}));
+assert(ng == 4 && nt == 1 && nr == 5 && nko == 4 && reactionKO == 4);
+% reactionKO2term points into the returned list (before: [1 2 0 4 5], the list before the
+% internal terms were moved first); 0 for the reaction without a rule
+assert(isequal(reactionKO2term, [2; 3; 0; 4; 5]));
+for i = find(reactionKO2term)'
+    assert(strcmp(term(reactionKO2term(i)).output, sprintf('reactionKO_%d', i)));
+end
+
+%% parentheses around a whole rule or a single gene; gene names containing or / and
+
+parModel = struct();
+parModel.rxns = {'r1'; 'r2'; 'r3'; 'r4'; 'r5'};
+parModel.genes = {'g1'; 'g2'; 'gor'; 'gand'};
+parModel.grRules = {'(g1 or g2)'; '(g1)'; 'gor'; ' (gand) '; '( gor and gand )'};
+[term, ng, nt, nr, nko, reactionKO, reactionKO2term] = readGeneRules(parModel);
+assert(isequal(termOutputs(term), {'reactionKO_1', 'reactionKO_2', 'reactionKO_3', 'reactionKO_4', 'reactionKO_5'}));
+assert(isequal(termFunctions(term), {'or', 'equal', 'equal', 'equal', 'and'}));
+assert(isequal(termInputs(term(1)), {'g1', 'g2'}));
+assert(isequal(termInputs(term(2)), {'g1'}));
+assert(isequal(termInputs(term(3)), {'gor'}));
+assert(isequal(termInputs(term(4)), {'gand'}));
+assert(isequal(termInputs(term(5)), {'gor', 'gand'}));
+assert(ng == 4 && nt == 0 && nr == 5 && nko == 5 && reactionKO == 5);
+assert(isequal(reactionKO2term, (1:5)'));
+% the rule in parentheses gives the same term as without them
+noParModel = parModel;
+noParModel.grRules = {'g1 or g2'};
+noParModel.rxns = {'r1'};
+noParTerm = readGeneRules(noParModel);
+assert(isequal(noParTerm(1), term(1)));
+
+%% a model without any rule: an empty term list and zero counts
+
+emptyModel = struct('rxns', {{'r1'; 'r2'}}, 'genes', {{'g1'}}, 'grRules', {{''; ''}});
+[term, ng, nt, nr, nko, reactionKO, reactionKO2term] = readGeneRules(emptyModel);
+assert(isempty(term) && all(isfield(term, {'output', 'function', 'input'})));
+assert(ng == 1 && nt == 0 && nr == 2 && nko == 0 && reactionKO == 0);
+assert(isequal(reactionKO2term, [0; 0]));
+
+%% mixed operators without parentheses stop with an error
+
+% the function writes readGeneRules.mat in the current folder before the error (defect
+% above), so the call runs in a temporary folder
+mixedModel = struct('rxns', {{'r1'}}, 'genes', {{'g1'; 'g2'; 'g3'}}, 'grRules', {{'g1 and g2 or g3'}});
+tmpFolder = tempname;
+mkdir(tmpFolder);
+cd(tmpFolder);
+assert(verifyCobraFunctionError('readGeneRules', 'inputs', {mixedModel}, ...
+    'testMessage', 'Boolean functions are inappropriate.'));
+cd(fileDir);
+rmdir(tmpFolder, 's');
+
+%% the distributed E. coli core model: every reaction with a rule maps to its term
+
+ecoli = getDistributedModel('ecoli_core_model.mat');
+[term, ng, nt, nr, nko] = readGeneRules(ecoli);
+[~, ~, ~, ~, ~, ~, reactionKO2term] = readGeneRules(ecoli);
+hasRule = ~cellfun(@isempty, ecoli.grRules);
+assert(ng == numel(ecoli.genes) && nr == numel(ecoli.rxns) && nko == nnz(hasRule));
+assert(numel(term) == nt + nko);
+assert(isequal(reactionKO2term ~= 0, hasRule));
+for i = find(hasRule)'
+    assert(strcmp(term(reactionKO2term(i)).output, sprintf('reactionKO_%d', i)));
+end
+% the internal terms come first
+outputs = termOutputs(term);
+assert(all(startsWith(outputs(1:nt), 'term_')) && all(startsWith(outputs(nt + 1:end), 'reactionKO_')));
 
 % change the directory
 cd(currentDir)

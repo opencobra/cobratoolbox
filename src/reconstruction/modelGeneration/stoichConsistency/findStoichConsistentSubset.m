@@ -833,7 +833,7 @@ if any(~model.SConsistentMetBool) || any(~model.SConsistentRxnBool)
     model.metRemoveBool = metRemoveBool1 | metRemoveBool2;
     
     %maintains stoichiometric consistency
-    [stoichConsistModel, metRemoveList] = removeRxns(model, model.rxns(model.rxnRemoveBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+    [stoichConsistModel, metRemoveList] = removeRxns(model, model.rxns(model.rxnRemoveBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
     
     metRemoveBoolTest=ismember(model.mets,metRemoveList);
     if ~all(model.metRemoveBool==metRemoveBoolTest)

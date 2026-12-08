@@ -84,6 +84,8 @@
 % Authors:
 %     - Original test, COBRA Toolbox contributors.
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.
+%     - Reference counts updated for feature 20261130-122828-duplicate-rxn-ids (duplicated reaction
+%       IDs are all found and changed), 2026-11-30.
 
 global CBTDIR
 
@@ -261,12 +263,19 @@ assert(abs(valueOf(namesAll, solutionAll, 'adrnl(c) -> 34dhoxpeg(c)') - 100) < f
 
 % Tier 5 reference, first run 2026-11-04 with gurobi, not derived independently: every objective is
 % an upper bound (100 or 1000) or a sum of two of them, and one problem has no solution: the forced
-% uptake of a phosphocreatine that nothing in the crafted model consumes
+% uptake of a phosphocreatine that nothing in the crafted model consumes.
+% Updated 2026-11-30 (feature 20261130-122828-duplicate-rxn-ids, where reactions with a duplicated
+% ID are all found and changed): 1000: 130 -> 131 and 2000: 2 -> 1. The syntheses of glutamate and
+% proline from ornithine went from 2000 to 1000: addDemandReaction no longer adds the existing
+% DM_glu-L(c) and DM_pro-L(m) a second time, so the objective no longer counts two copies. The
+% secretion of arginine went from 1000 to 2000: the crafted model holds both EX_arg_L(e) and
+% EX_arg-L(e), the function renames the first to the second, and changeObjective now sets the
+% objective on both copies.
 assert(nnz(isnan(solutionAll)) == 1);
 assert(nnz(abs(solutionAll - 100) < fbaTol) == 301);
-assert(nnz(abs(solutionAll - 1000) < fbaTol) == 130);
+assert(nnz(abs(solutionAll - 1000) < fbaTol) == 131);
 assert(nnz(abs(solutionAll - 1100) < fbaTol) == 26);
-assert(nnz(abs(solutionAll - 2000) < fbaTol) == 2);
+assert(nnz(abs(solutionAll - 2000) < fbaTol) == 1);
 
 %% a model with no named reaction: the branches that report NaN
 [solutionNone, namesNone, testedNone, percentNone] = test4HumanFctExt(modelNoNamedRxn, 'all', 0);

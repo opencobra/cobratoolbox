@@ -1,0 +1,9 @@
+CHECK 7 records
+CHECK 1: caller=specs/20261208-110251-remove-rxns-mets-fixes/verification/checkShim.m:39 mapped=0 nargout=3 same=0 listOnly=0 differs=modelOut.C,modelOut.ctrs,modelOut.d,modelOut.dsense,ctrsRemovedList baseError= newError=
+CHECK 2: caller=specs/20261208-110251-remove-rxns-mets-fixes/verification/checkShim.m:42 mapped=0 nargout=1 same=0 listOnly=1 differs=ctrsRemovedList baseError= newError=
+CHECK 3: caller=specs/20261208-110251-remove-rxns-mets-fixes/verification/checkShim.m:44 mapped=0 nargout=2 same=0 listOnly=1 differs=metRemovedList,ctrsRemovedList baseError= newError=
+CHECK 4: caller=specs/20261208-110251-remove-rxns-mets-fixes/verification/checkShim.m:47 mapped=0 nargout=2 same=0 listOnly=1 differs=rxnRemovedList baseError= newError=
+CHECK 5: caller=<tmp>/caller/tutorial_thermoKernel.m:2 mapped=1 nargout=3 same=1 listOnly=0 differs= baseError= newError=
+CHECK 6: caller=specs/20261208-110251-remove-rxns-mets-fixes/verification/checkShim.m:60 mapped=0 nargout=0 same=0 listOnly=0 differs=error baseError=Unrecognized function or variable 'bool'. (removeRxns_base:219 compareRemoveCall:63 removeRxns:6) newError=ctrsRemoveMethod 'noSuchMethod' is not recognised; use 'exclusive', 'inclusive', 'infeasible' or 'legacy'. (removeRxns_new:149 compareRemoveCall:72 removeRxns:6)
+CHECK 7: caller=specs/20261208-110251-remove-rxns-mets-fixes/verification/checkShim.m:67 mapped=0 nargout=0 same=0 listOnly=1 differs=ctrsRemovedList baseError= newError=
+CHECK passed

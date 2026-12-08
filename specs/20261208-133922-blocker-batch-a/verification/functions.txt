@@ -1,0 +1,13 @@
+src/base/utilities/issueConfirmationWarning.m
+src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m
+src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/useDiet.m
+src/analysis/thermo/reactantContribution/calcdGHT.m
+src/analysis/multiSpecies/SteadyCom/subroutines/SteadyComSubroutines.m
+src/analysis/relaxedFBA/relaxFBA_cappedL1.m
+src/visualization/cellDesigner/position.m
+src/dataIntegration/chemoInformatics/RXN/findRXNFiles.m
+src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m
+src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/parsave.m
+src/design/TrimGdel/readGeneRules.m
+src/reconstruction/refinement/convertToIrreversible.m
+src/visualization/metabolicCartography/mapFormula.m

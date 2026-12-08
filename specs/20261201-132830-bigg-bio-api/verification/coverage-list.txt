@@ -1,0 +1,2 @@
+test/verifiedTests/base/testIO/testListBiGGModels.m|src/base/io/BiGG/listBiGGModels.m
+test/verifiedTests/base/testIO/testLoadBiGGModel.m|src/base/io/BiGG/loadBiGGModel.m

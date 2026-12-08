@@ -38,8 +38,12 @@ function modelConstraint = physiologicalConstraintsHMDBbased(model, IndividualPa
 %                              * .bloodFlowOrganCol - column index in bloodFlowData holding the organ names
 %
 % OPTIONAL INPUTS:
-%    ExclList:               list of reaction identifiers that should not receive
-%                            an updated bound
+%    ExclList:               list of reaction identifiers (a cell array of any
+%                            shape, or a character vector for one reaction) that
+%                            do not receive an updated bound: they keep the
+%                            bounds of the input model in every branch (blood,
+%                            kidney, CSF, urine, milk and the literature
+%                            constraints); default '' (none)
 %    Type:                   input type, either 'HMDB' (default, concentrations
 %                            are read from the bundled HMDB text files) or
 %                            'direct' (concentrations are taken from InputData)
@@ -60,6 +64,17 @@ function modelConstraint = physiologicalConstraintsHMDBbased(model, IndividualPa
 %    modelConstraint:        whole-body metabolic model with the physiological
 %                            uptake, secretion and excretion constraints applied
 %                            (updated `.lb` and `.ub`)
+%
+% NOTE:
+%    2026-12-08 (feature 20261208-133922-blocker-batch-a): every reaction in
+%    ExclList keeps the bounds of the input model. Before: ExclList was
+%    ignored for the blood exchanges of every organ but the kidney, for the
+%    CSF exports of direct input, for milk and for the literature
+%    constraints; a kidney blood exchange in it got the upper bound 0 and a
+%    new lower bound, a CSF export (HMDB input) the lower bound 0 and a new
+%    upper bound, a urine exchange the lower bound 0 and a new upper bound;
+%    and a row cell array raised an error (inconsistent concatenation) for a
+%    model with a kidney blood exchange or a urine exchange.
 %
 % .. Author: - Ines Thiele, 2015-2019
 
@@ -422,7 +437,6 @@ if strcmp( Biofluid, 'bc') || strcmp( Biofluid, 'all')
                                     'Kidney_EX_HC02172(e)_[bc]';
                                     'Kidney_EX_avite1(e)_[bc]'
                                     };
-                                R = unique([R;ExclList]);
                                 if ~ismember(modelConstraint.rxns(ExR(j)),R)
                                     if setLB == 1
                                         modelConstraint.ub(ExR(j)) = -MSecretRateKidney; % maximal possible secretion rate
@@ -602,7 +616,7 @@ if strcmp( Biofluid, 'csf') || strcmp( Biofluid, 'all')
                             if setLB == 1
                                 modelConstraint.lb(ExR(j)) = MSecretRateCSF; % maximal possible secretion rate
                             else
-                                if MConMin>=MinConcConstraint && MConMax>=MaxConcConstraint && isempty(find(ismember(R,ExM))) &&isempty(find(ismember(ExclList,modelConstraint.rxns(ExR(j))))) % || ismember(MustBeInCSF,ExM) % ismember(MustBeInCSF,ExM)
+                                if MConMin>=MinConcConstraint && MConMax>=MaxConcConstraint && isempty(find(ismember(R,ExM))) % || ismember(MustBeInCSF,ExM) % ismember(MustBeInCSF,ExM)
                                     modelConstraint.lb(ExR(j)) = MSecretRateCSF; % maximal possible uptake rate
                                 else
                                     modelConstraint.lb(ExR(j)) = 0;
@@ -746,7 +760,6 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
                             %%
                             % 'EX_ethamp[u]'
                             };
-                        R = unique([R;ExclList]);
                         MustSecrete = {
                             'EX_urea[u]';
                             'EX_nh4[u]';

@@ -2,6 +2,10 @@
 %
 % Purpose:
 %     - Tests the Model Verification function
+%     - The option checkDuplicateRxns: a reaction ID that occurs more than once in model.rxns
+%       is reported in results.Errors.duplicateRxns, so that simpleCheck gives false; without the
+%       option, or without duplicates, the result is as before (feature
+%       20261130-122828-duplicate-rxn-ids).
 %
 % Function under test:
 %     src/reconstruction/modelGeneration/modelVerification/verifyModel.m
@@ -19,32 +23,34 @@
 %       OBSERVED: checkFields returns true for a VALID field, and that vector selects the entries of
 %         results.consistency.problematicFields, so the valid fields are listed and the missing one is not
 %       EXPECTED: the missing or inconsistent fields are listed
-%       LINES: 188-190
+%       LINES: 212-214
 %     - DEFECT: every reaction counts as imbalanced in a mass balance without charges
 %       SEVERITY: wrong-result
 %       TRIGGER: verifyModel(model, 'massBalance', true) on a model without metCharges
 %       OBSERVED: the charges are set to NaN, a NaN charge imbalance flags the reaction, so that
 %         results.massBalance.imBalancedRxnBool is true for mass balanced reactions as well
 %       EXPECTED: imBalancedRxnBool reflects the elements when the charges are not known
-%       LINES: 158
+%       LINES: 182
 %     - DEFECT: a consistent model fails the simple check of flux consistency
 %       SEVERITY: wrong-result
 %       TRIGGER: verifyModel(model, 'simpleCheck', true, 'fluxConsistency', true)
 %       OBSERVED: the test is ~(abs(mins) > 1e-12) | (abs(maxs) > 1e-12), which is true for a reaction
 %         that can carry flux, so results is not empty and false is returned
 %       EXPECTED: true when every reaction can carry flux
-%       LINES: 195
+%       LINES: 219
 %     - DEFECT: the report of stoichiometric consistency stops with an error
 %       SEVERITY: error
 %       TRIGGER: verifyModel(model, 'stoichiometricConsistency', true) without 'simpleCheck', or with
 %         'simpleCheck' on a stoichiometrically inconsistent model
-%       OBSERVED: line 224 reads the misspelled, undefined variable ununknownSConsistencyRxnBool
+%       OBSERVED: line 248 reads the misspelled, undefined variable ununknownSConsistencyRxnBool
 %       EXPECTED: the booleans of the consistency test are returned in results.stoichiometricConsistency
-%       LINES: 218-225
+%       LINES: 242-249
 %
 % Authors:
 %     - Original test, COBRA Toolbox contributors.
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.
+%     - Duplicate reaction IDs (checkDuplicateRxns), feature 20261130-122828-duplicate-rxn-ids,
+%       2026-11-30; defect line numbers moved with the source.
 
 % save the current path
 currentDir = pwd;
@@ -265,6 +271,39 @@ modelBadID.metKEGGID = {'C00031'; 'notAnID'; ''};
 res = verifyModel(modelBadID, 'checkDatabaseIDs', true, 'silentCheck', true);
 assert(isequal(res.checkDatabaseIDs.invalidIDs.metKEGGID, {'valid'; 'notAnID'; 'valid'}));
 assert(isempty(fieldnames(verifyModel(small, 'checkDatabaseIDs', true, 'silentCheck', true))));
+
+%% duplicate reaction IDs (checkDuplicateRxns)
+% the closed model of the section above with r1 renamed r2, so that r2 occurs twice
+dupModel = closed;
+dupModel.rxns = {'r2'; 'r2'};
+% without the option the field checks accept it, as before
+assert(verifyModel(dupModel, 'simpleCheck', true, 'silentCheck', true));
+assert(isempty(fieldnames(verifyModel(dupModel, 'silentCheck', true))));
+% with the option the repeated ID is an error, and the simple check fails
+res = verifyModel(dupModel, 'checkDuplicateRxns', true, 'silentCheck', true);
+assert(isequal(res.Errors.duplicateRxns, {'r2'}));
+assert(~verifyModel(dupModel, 'simpleCheck', true, 'checkDuplicateRxns', true, 'silentCheck', true));
+% each repeated ID once, in the order of its first occurrence
+dupModel3 = closed;
+dupModel3.rxns = {'r9'; 'r2'; 'r9'; 'r2'; 'r1'};
+dupModel3.S = sparse([-1 1 -1 1 0; 1 -1 1 -1 0]);
+dupModel3.lb = zeros(5, 1);
+dupModel3.ub = 1000 * ones(5, 1);
+dupModel3.c = zeros(5, 1);
+dupModel3.rules = repmat({''}, 5, 1);
+res = verifyModel(dupModel3, 'checkDuplicateRxns', true, 'silentCheck', true);
+assert(isequal(res.Errors.duplicateRxns, {'r9'; 'r2'}));
+% the printed report lists the repeated IDs under duplicateRxns
+reportFile = [tempname '.txt'];
+diary(reportFile);
+verifyModel(dupModel3, 'checkDuplicateRxns', true);
+diary off
+reportText = fileread(reportFile);
+delete(reportFile);
+assert(contains(reportText, sprintf('duplicateRxns:\nr9\nr2\n')));
+% a model without repeated IDs passes with the option on
+assert(verifyModel(closed, 'simpleCheck', true, 'checkDuplicateRxns', true, 'silentCheck', true));
+assert(isempty(fieldnames(verifyModel(closed, 'checkDuplicateRxns', true, 'silentCheck', true))));
 
 % change the directory
 cd(currentDir);

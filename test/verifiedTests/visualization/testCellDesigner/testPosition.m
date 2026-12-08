@@ -1,14 +1,14 @@
 % The COBRAToolbox: testPosition.m
 %
 % Purpose:
-%     - position should return the value of the attribute str_ID in an XML line (a cell with
-%       one string) and the first and last index of that value in the line.
-%       The function is QUARANTINED (Constitution III-Defects, quarantine in back-fill
-%       campaigns): no assertion about the function is made. Once the defect below is fixed,
-%       the test should check the value and indices of the width and color attributes of a
-%       '<celldesigner:line width=... color=...>' line (the use made by writeCD, writeXML and
-%       repairXML), of the first and last attribute of a line, and of an attribute whose name
-%       also occurs inside another attribute name (id in metaid).
+%     - position returns the value of the attribute str_ID in an XML line (a character vector,
+%       or a cell holding one) and the first and last index of that value in the line. The test
+%       checks the width and color attributes of a '<celldesigner:line width=... color=...>'
+%       line (the use made by writeCD, writeXML and repairXML), the first and last attribute
+%       of a line, an attribute whose name also occurs inside another attribute name (id in
+%       metaid), an empty value, that nothing is printed, and the error for an absent
+%       attribute (feature 20261208-133922-blocker-batch-a; before, a repeated name stopped the
+%       function and every call printed debug output).
 %
 % Function under test:
 %     src/visualization/cellDesigner/position.m
@@ -17,31 +17,15 @@
 %     Tier 1 - no model, no solver, hand-written XML lines.
 %
 % Coverage exemptions:
-%     every line - position is quarantined for the defect below (feature
-%     20261113-142115-test-backfill-tiers)
+%     None.
 %
 % Known defects documented (NOT tested, NOT fixed here):
-%     - DEFECT: An attribute name that occurs more than once in the line stops the function
-%       SEVERITY: error
-%       TRIGGER: position({'<reaction metaid="re1" id="re2">'}, 'id') (id also occurs inside
-%         metaid)
-%       OBSERVED: (R2025a, 2026-11-15) prints 'p_st = 19 28' and fails with 'Colon operands
-%         must be real scalars.' at line 25: every match of strfind is kept, so p_st is a
-%         vector (older MATLAB releases took the first element of a colon operand and would
-%         return the value of metaid, 're1')
-%       EXPECTED: the value of the attribute id, 're2'
-%       LINES: 21-25, 33, 37
-%     - DEFECT: Debug output of the start index, the rest of the line and the end index
-%       SEVERITY: cosmetic
-%       TRIGGER: any call, e.g. position({'<celldesigner:line width="1.0" color="ff000000"/>'},
-%         'color')
-%       OBSERVED: (R2025a, 2026-11-15) 'p_st = 39', 'ff000000"/>' and '46' are printed before
-%         the value 'ff000000' is returned
-%       EXPECTED: no output
-%       LINES: 23, 27, 34
+%     None found.
 %
 % Authors:
 %     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-15.
+%     - Written in full and the two defects fixed, feature 20261208-133922-blocker-batch-a,
+%       2026-12-08.
 
 % save the current path
 currentDir = pwd;
@@ -54,6 +38,52 @@ cd(fileDir);
 % or particular operating system, so none is listed; the call is the standard opening
 % of a COBRA test and the place where a requirement would be added later
 prepareTest();
+
+%% width and color of a CellDesigner line, as writeCD reads them (a cellstr of one line)
+
+line = '<celldesigner:line width="1.0" color="ff000000"/>';
+% the value of width starts after 'width="' (index 27) and ends before the next quote
+[value, pStart, pEnd] = position({line}, 'width');
+assert(strcmp(value, '1.0'));
+assert(pStart == strfind(line, '1.0') && pEnd == pStart + 2);
+assert(strcmp(line(pStart:pEnd), value));
+% nothing is printed (before: the start index, the rest of the line and the end index)
+printed = evalc('[value, pStart, pEnd] = position({line}, ''color'');');
+assert(isempty(printed));
+assert(strcmp(value, 'ff000000'));
+assert(strcmp(line(pStart:pEnd), 'ff000000') && pEnd == numel(line) - 3);
+
+%% a character vector is accepted as well; the first attribute of a line
+
+line = '<reaction metaid="re1" id="re2" reversible="false">';
+[value, pStart, pEnd] = position(line, 'metaid');
+assert(strcmp(value, 're1') && strcmp(line(pStart:pEnd), 're1'));
+% the last attribute
+[value, pStart, pEnd] = position(line, 'reversible');
+assert(strcmp(value, 'false') && strcmp(line(pStart:pEnd), 'false'));
+
+%% an attribute name that occurs inside another name: the attribute itself is found
+
+% 'id' occurs inside 'metaid'; before, both matches were kept and the call stopped
+[value, pStart, pEnd] = position({line}, 'id');
+assert(strcmp(value, 're2'));
+assert(pStart == strfind(line, 're2') && pEnd == pStart + 2);
+% a namespaced name is found when it is asked for in full, and not for its local part
+line = '<celldesigner:species celldesigner:id="s1" id="s2">';
+assert(strcmp(position(line, 'celldesigner:id'), 's1'));
+assert(strcmp(position(line, 'id'), 's2'));
+
+%% an empty value: an empty character vector, with pEnd = pStart - 1
+
+line = '<species name="" id="s1">';
+[value, pStart, pEnd] = position(line, 'name');
+assert(ischar(value) && isempty(value));
+assert(pStart == strfind(line, '""') + 1 && pEnd == pStart - 1);
+
+%% an attribute that is not in the line stops with an error
+
+assert(verifyCobraFunctionError('position', 'inputs', {{line}, 'color'}, ...
+    'testMessage', 'The attribute color is not in the line.'));
 
 % change the directory
 cd(currentDir)

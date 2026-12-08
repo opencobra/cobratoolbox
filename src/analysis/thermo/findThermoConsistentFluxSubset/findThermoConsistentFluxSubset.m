@@ -229,7 +229,7 @@ if any(removeRxnBool)
     else
         rxnRemoveList1 = setdiff(rxnRemoveList1,rxnRemoveList2);
     end
-    [model, metRemoveList2] = removeRxns(model, rxnRemoveList1,'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+    [model, metRemoveList2] = removeRxns(model, rxnRemoveList1,'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
     
     %update boolean of reactions removed in case some are removed when removing reactions 
     if ~isempty(rxnRemoveList2)
@@ -607,7 +607,7 @@ model.thermoFluxConsistentMetBool = getCorrespondingRows(model.S,true(size(model
     
 if any(model.thermoFluxConsistentRxnBool)
     rxnRemoveList = model.rxns(~model.thermoFluxConsistentRxnBool);
-    [thermoConsistModel, metRemoveList] = removeRxns(model, rxnRemoveList,'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+    [thermoConsistModel, metRemoveList] = removeRxns(model, rxnRemoveList,'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
     thermoFluxConsistentMetBool2=~ismember(model.mets,metRemoveList);
     if ~all(model.thermoFluxConsistentMetBool == thermoFluxConsistentMetBool2)
         error('inconsistent metabolite removal')

@@ -22,12 +22,14 @@ function [model, rxnIDexists] = addReaction(model, rxnID, varargin)
 %                           are already in the model
 %                         * .S - `m x n` stoichiometric matrix, read and
 %                           extended with the new reaction's column
-%                         * .subSystems - `n x 1` subsystem assignments,
-%                           created if absent and set for the new/modified
-%                           reaction
-%                         * .subSystem - legacy singular subsystem field,
-%                           read (if present) to seed the default subsystem
-%                           when modifying an existing reaction
+%                         * .subSystems - `n x 1` subsystem assignments. A
+%                           new reaction's entry is set (to `{''}` without
+%                           the subSystem option); an existing reaction's
+%                           entry is replaced only when subSystem is given
+%                           and is otherwise kept unchanged (value and
+%                           type). Created if absent and subSystem is given
+%                         * .subSystem - legacy singular subsystem field;
+%                           not used for the result
 %                         * .grRules - `n x 1` GPR rule strings, read (if
 %                           present) to seed the default gene rule when
 %                           modifying an existing reaction
@@ -42,18 +44,29 @@ function [model, rxnIDexists] = addReaction(model, rxnID, varargin)
 %                         * reactionName - a Descriptive name of the reaction
 %                           (default ID)
 %                         * metaboliteList - Cell array of metabolite names. Either this
-%                           parameter or reactionFormula are required.
+%                           parameter or reactionFormula are required. Metabolites
+%                           not in the model are added to it.
 %                         * stoichCoeffList - List of stoichiometric coefficients (reactants -ve,
-%                           products +ve), if not provided, all stoichiometries
-%                           are assumed to be -1 (Exchange, or consumption).
+%                           products +ve), one per metabolite of metaboliteList.
+%                           For a new reaction, if it is not provided (or empty),
+%                           every coefficient is -1 (Exchange, or consumption).
+%                           To change the metabolites of an existing reaction
+%                           with metaboliteList, it must be given: without it the
+%                           call stops with the error
+%                           `COBRA:addReaction:missingStoichCoeffs` and the model
+%                           is not changed (use it, or reactionFormula).
 %                         * reactionFormula - A Reaction formula in string format ('A + B -> C').
-%                           If this parameter is provided metaboliteList MUST
-%                           be empty, and vice versa.
+%                           For a new reaction, give either reactionFormula or
+%                           metaboliteList: both stop with an error. When an
+%                           existing reaction is changed, reactionFormula takes
+%                           precedence over metaboliteList.
 %                         * reversible - Reversibility flag (Default = true)
 %                         * lowerBound - Lower bound (Default = 0 or -vMax`)
 %                         * upperBound - Upper bound (Default = `vMax`)
 %                         * objectiveCoef - Objective coefficient (Default = 0)
-%                         * subSystem - Subsystem (Default = {''})
+%                         * subSystem - Subsystem (Default = {''} for a new reaction).
+%                           An existing reaction keeps its subsystem unless
+%                           subSystem is given.
 %                         * geneRule - Gene-reaction rule in boolean format (and/or allowed)
 %                           (Default = '');
 %                         * geneNameList - List of gene names (used only for translation from
@@ -65,9 +78,11 @@ function [model, rxnIDexists] = addReaction(model, rxnID, varargin)
 %
 % OUTPUTS:
 %    model:             COBRA model structure with new reaction
-%    rxnIDexists:       Empty if the reaction did not exist previously, or if
-%                       checkDuplicate is false. Otherwise it contains the ID
-%                       of an identical reaction already present in the model.
+%    rxnIDexists:       Empty if checkDuplicate is false, or if the model has no
+%                       other reaction with the same stoichiometry. Otherwise it
+%                       contains the position (index in `model.rxns`) of the first
+%                       such reaction, and the model is returned unchanged with a
+%                       warning that names that reaction.
 %
 % EXAMPLES:
 %
@@ -96,6 +111,27 @@ function [model, rxnIDexists] = addReaction(model, rxnID, varargin)
 %    for a more compex methodology, please use the `addMultipleReactions`
 %    function which only performs very basic checks, but is much more
 %    efficient.
+%
+%    2026-12-06 (feature 20261206-225119-add-rxns-rules-input):
+%      * A new reaction given by metaboliteList without stoichCoeffList (or
+%        with an empty one) gets the coefficient -1 for every metabolite, as
+%        documented; before, it stopped with "Index exceeds array bounds".
+%      * Changing an existing reaction with metaboliteList but without
+%        stoichCoeffList stops with `COBRA:addReaction:missingStoichCoeffs`;
+%        before, its old coefficients were paired with the new list by
+%        position (for example R1: a -> b with the list {b, a} became
+%        b -> a), or the call stopped when the lengths differed.
+%      * Changing an existing reaction without the subSystem option keeps its
+%        subsystem; before, it was replaced by {''}.
+%      * rxnIDexists is documented as the position it has always returned
+%        (the help said ID); callers use it as a position.
+%      * An error while appending the new reaction's column (for example on
+%        a model whose S has more rows than mets) now stops the call; before,
+%        it was caught, 'test' was printed and an inconsistent model was
+%        returned (rxns and bounds extended, S not).
+%      * In the deprecated positional signature, an invalid input (for
+%        example a text coefficient) now stops with the parser's error;
+%        before, it was ignored unless the first argument was text.
 %
 % .. Authors:
 %       - Markus Herrgard 1/12/07
@@ -223,9 +259,9 @@ catch ME
                 error('''%s'' is not a valid parameter name or it does not fit to the deprecated signature of addReaction.',origargin{1});
             end
         end    
-    else
-        rethrow(ME)
     end
+    % an invalid input of the deprecated signature stops too (it was ignored before)
+    rethrow(ME)
 end
 printLevel = parser.Results.printLevel;
 metaboliteList = parser.Results.metaboliteList;
@@ -234,6 +270,19 @@ stoichCoeffList = parser.Results.stoichCoeffList;
 revFlag = parser.Results.reversible;
 geneNameList = parser.Results.geneNameList;
 systNameList = parser.Results.systNameList;
+% A metaboliteList without coefficients (not given, or empty, and no formula): a new reaction
+% gets the documented default -1 for every metabolite; an existing reaction must be given its
+% coefficients, as its old ones would be paired with the new list by position.
+metsGiven = ~any(strcmp(parser.UsingDefaults, 'metaboliteList'));
+coefsGiven = ~any(strcmp(parser.UsingDefaults, 'stoichCoeffList')) && ~isempty(stoichCoeffList);
+if metsGiven && ~coefsGiven && isempty(reactionFormula)
+    if oldRxnFlag
+        error('COBRA:addReaction:missingStoichCoeffs', ...
+            ['addReaction: %s is already in the model. Give stoichCoeffList with the ', ...
+            'metaboliteList (or use reactionFormula) to change its metabolites.'], rxnID);
+    end
+    stoichCoeffList = -ones(numel(metaboliteList), 1);
+end
 %Check variant, if both, return error
 if isempty(metaboliteList) && isempty(reactionFormula)
     error('No stoichiometry found! Set stoichiometry either by ''reactionFormula'' or by ''metaboliteList'' parameters.\nModel was not modified.')
@@ -303,7 +352,8 @@ if ~any(ismember(parser.UsingDefaults,'subSystem'))
         model.subSystems(:) = {{''}};
     end
 end
-if (isfield(model,'subSystems'))
+% an existing reaction keeps its subsystem unless subSystem is given
+if isfield(model,'subSystems') && ~(oldRxnFlag && any(strcmp(parser.UsingDefaults,'subSystem')))
     model.subSystems{rxnPos,1} = subSystem;
 end
 
@@ -384,12 +434,8 @@ else
         model.S = Stmp;
         model.S(:,rxnPos) = Scolumn;
     else
-        try
         model.S = [Stmp Scolumn];
         model = extendModelFieldsForType(model,'rxns');
-        catch
-            disp('test')
-        end
 
     end
     if printLevel>0

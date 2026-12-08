@@ -293,7 +293,7 @@ model.fluxInConsistentRxnBool=fluxInConsistentRxnBool;
 %Extract flux consistent submodel
 if any(~model.fluxConsistentRxnBool)
     %removes reactions and maintains stoichiometric consistency
-    [fluxConsistModel, ~] = removeRxns(model, model.rxns(~fluxConsistentRxnBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+    [fluxConsistModel, ~] = removeRxns(model, model.rxns(~fluxConsistentRxnBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
     try
         fluxConsistModel = removeUnusedGenes(fluxConsistModel);
     catch ME
