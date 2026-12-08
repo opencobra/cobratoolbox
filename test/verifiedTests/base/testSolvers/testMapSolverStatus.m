@@ -252,6 +252,56 @@ end
 assert(threw);
 
 % -------------------------------------------------------------------------
+% optSolver_gurobi / optSolver_mosek (LP, QP): the native outcome is a struct
+% (status, verification, limitReason, verificationFailures, rawStatus) because
+% the canonical status depends on both the status and optSolver's verification
+% of the returned solution (feature 20261115-173718-runmat-testall-optsolver,
+% data-model.md). {status, verification, expected stat}
+% -------------------------------------------------------------------------
+optSolverMap = {'Optimal', 'Verified', 1;
+                'Optimal', 'PartiallyVerified', 3;
+                'Optimal', 'Failed', -1;
+                'Optimal', 'NotRun', -1;
+                'Infeasible', 'NotRun', 0;
+                'Infeasible', 'Verified', 0;
+                'Unbounded', 'NotRun', 2;
+                'Unbounded', 'Failed', 2;
+                'InfeasibleOrUnbounded', 'NotRun', -1;
+                'StoppedAtLimit', 'NotRun', -1;
+                'NumericalDifficulty', 'NotRun', -1;
+                'NotSolved', 'NotRun', -1;
+                'SomethingNew', 'Verified', -1};
+for solverName = {'optSolver_gurobi', 'optSolver_mosek'}
+    for problemType = {'LP', 'QP'}
+        for k = 1:size(optSolverMap, 1)
+            native = struct('status', optSolverMap{k, 1}, 'verification', optSolverMap{k, 2}, ...
+                'limitReason', '', 'verificationFailures', '', 'rawStatus', 'OPTIMAL=2');
+            [stat, origStatText] = mapSolverStatus(solverName{1}, problemType{1}, native);
+            assert(stat == optSolverMap{k, 3});
+            assert(contains(origStatText, optSolverMap{k, 1}));
+            assert(contains(origStatText, ['verification ' optSolverMap{k, 2}]));
+            assert(contains(origStatText, 'OPTIMAL=2'));
+        end
+    end
+end
+% the limit reason and the failed verification measures are kept in the text
+native = struct('status', 'Optimal', 'verification', 'Failed', 'limitReason', 'TimeLimit', ...
+    'verificationFailures', 'primalResidual,dualResidual', 'rawStatus', 'OPTIMAL=2');
+[stat, origStatText] = mapSolverStatus('optSolver_gurobi', 'LP', native);
+assert(stat == -1);
+assert(contains(origStatText, 'limit TimeLimit'));
+assert(contains(origStatText, 'primalResidual,dualResidual'));
+% MILP through optSolver is out of scope: no status map
+threw = false;
+try
+    mapSolverStatus('optSolver_gurobi', 'MILP', native);
+catch ME
+    threw = true;
+    assert(strcmp(ME.identifier, 'COBRA:mapSolverStatus:unmappedSolver'));
+end
+assert(threw);
+
+% -------------------------------------------------------------------------
 % Bug A regression guard (solver-backed): MIQP gurobi returns a NUMERIC .stat in
 % {-1,0,1,2,3} and a STRING .origStat (they are not swapped). prepareTest-gated.
 % -------------------------------------------------------------------------

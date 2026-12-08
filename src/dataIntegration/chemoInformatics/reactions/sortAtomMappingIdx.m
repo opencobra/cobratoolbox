@@ -61,3 +61,4 @@ for i = substrates + 1 : substrates + products
 end
 
 ascendingRxnFile = rxnFileData;
+end

@@ -35,6 +35,16 @@ if length(element)==1
     end
 end
 
+% A metabolite whose formula is unknown contains no atoms of anything. Models record this: the
+% formula is empty and model.missingFormulaeBool marks it. Returning early keeps the function total
+% over its documented input; without it the convention check below indexes the first character of
+% an empty formula, so constructElementalMatrix - and with it every route to conserved moiety
+% formulas - failed on any model with an incomplete metFormulas.
+if isempty(strtrim(formula))
+    N = 0;
+    return
+end
+
 if ~isletter(formula(1))
     disp(formula)
     if printLevel>0
@@ -125,4 +135,5 @@ else
         disp(element)
         error('Formula must be given by a variable of class char')
     end
+end
 end

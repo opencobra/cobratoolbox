@@ -205,7 +205,10 @@ end
 out = findSExRxnInd(model, [], 3);
 assert(isequal(out.SIntRxnBool, expectedInt));
 
-%% whole-body models: organ prefixes are removed before the prefix heuristics (both sexes)
+%% whole-body models (both sexes): organ prefixes are removed before the demand and sink
+%% heuristics; only Diet_ and Excretion_ are removed before the exchange heuristic, so an
+%% organ-biofluid transport <Organ>_EX_... is not an exchange, and it is external only when
+%% it has a single coefficient (Liver_EX_a), not otherwise (Liver_Ex_e)
 
 wbm = createModel({'Liver_EX_a'; 'Muscle_R1'; 'Brain_DM_atp_c_'; 'Excretion_EX_b'; 'Diet_EX_c'; ...
     'Kidney_sink_d'; 'BBB_R2'; 'Liver_Ex_e'; 'Muscle_DM_atp(c)'}, {'1'; '2'; '3'; '4'; '5'; '6'; '7'; '8'; '9'}, ...
@@ -214,9 +217,10 @@ wbm = createModel({'Liver_EX_a'; 'Muscle_R1'; 'Brain_DM_atp_c_'; 'Excretion_EX_b
 for sex = {'male', 'female'}
     wbm.sex = sex{1};
     out = findSExRxnInd(wbm);
-    assert(isequal(out.ExchRxnBool, logical([1 0 0 1 1 0 0 1 0]')));
+    assert(isequal(out.ExchRxnBool, logical([0 0 0 1 1 0 0 0 0]')));
     assert(isequal(out.DMRxnBool, false(9, 1)) && isequal(out.SinkRxnBool, logical([0 0 0 0 0 1 0 0 0]')));
-    assert(isequal(out.SIntRxnBool, logical([0 1 1 0 0 0 1 0 1]')));
+    assert(isequal(out.SIntRxnBool, logical([0 1 1 0 0 0 1 1 1]')));
+    assert(~any(out.biomassPoolRxnBool));
 end
 
 %% HMR-style subsystems and the reaction compartment x mark exchanges; the ATP demand stays

@@ -16,6 +16,10 @@ global TOMLAB_PATH
 % Define CI boolean
 CIenv = false;
 
+% RunMat switch (COBRA_RUNMAT=1): opt-in for running under the RunMat runtime.
+% Any RunMat workaround keyed on it is listed in test/runtimeCompatibility/RunMat/debtRegister.md.
+runmatSwitch = strcmp(getenv('COBRA_RUNMAT'), '1');
+
 % Detect CI environment
 if strcmp(getenv('COBRA_CI'), '1')
     fprintf('Running test in COBRA CI environment\n');
@@ -70,7 +74,11 @@ if launchTestSuite
         COVERAGE = false;
     end
 
-    initCobraToolbox;
+    if runmatSwitch
+        initCobraToolbox(false, 'runmat');
+    else
+        initCobraToolbox();
+    end
 
     % initialize the cleanup
     currentDir = cd('test');
@@ -188,6 +196,21 @@ try
         % files (.github/scripts/select_tests.py) it passes a runTestSuite regexp
         % in COBRA_TESTS naming only the relevant tests. Empty/unset => full suite.
         testFilter = getenv('COBRA_TESTS');
+
+        % List-only mode of the result-file hooks (see runTestSuite): write the selected test names and stop
+        % before any test runs. Off unless COBRA_RUNMAT_RESULTS and COBRA_RUNMAT_LIST_ONLY=1 are both set.
+        if ~isempty(getenv('COBRA_RUNMAT_RESULTS')) && strcmp(getenv('COBRA_RUNMAT_LIST_ONLY'), '1')
+            if isempty(testFilter)
+                runTestSuite();
+            else
+                runTestSuite(testFilter);
+            end
+            fprintf('\n > List-only mode: test names written to %s.list; no test was run.\n\n', ...
+                getenv('COBRA_RUNMAT_RESULTS'));
+            cd(origDir);
+            return
+        end
+
         if isempty(testFilter)
             % run the tests in the subfolder verifiedTests/ recursively
             [result, resultTable] = runTestSuite();
@@ -280,8 +303,10 @@ try
         % runTestSuite already collects plus profiler hotspots. Best-effort:
         % a failure here MUST NOT fail the (already reported) test run and does
         % not change any test's pass/fail/skip outcome.
-        PERFORMANCE_REPORT_ON = strcmp(getenv('COBRA_PERF'), '1') || ...
-            (exist('PERFORMANCE_REPORT', 'var') && ~isempty(PERFORMANCE_REPORT) && PERFORMANCE_REPORT);
+        PERFORMANCE_REPORT_ON = strcmp(getenv('COBRA_PERF'), '1');
+        if ~PERFORMANCE_REPORT_ON && exist('PERFORMANCE_REPORT', 'var')
+            PERFORMANCE_REPORT_ON = ~isempty(PERFORMANCE_REPORT) && PERFORMANCE_REPORT;
+        end
         if PERFORMANCE_REPORT_ON
             try
                 perfDir = [CBTDIR filesep 'test' filesep 'performance'];
@@ -446,7 +471,7 @@ cd(origDir)
 if contains(getenv('HOME'), 'vmhadmin') || contains(getenv('HOME'), 'jenkins') ...
         || strcmp(getenv('COBRA_CI'), '1')
     fprintf('Running test in CI environment\n');
-    exit
+    exit()
 end
 
 %% Local helper function to escape XML special characters.

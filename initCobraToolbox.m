@@ -33,10 +33,17 @@ function initCobraToolbox(updateToolbox, mode)
 %                         path saving and toolbox updates. Does NOT modify
 %                         global git configuration. Runs silently except for a
 %                         single summary line (time, timestamp).
+%             'runmat'  - as 'agent', for the RunMat runtime. Avoids the MATLAB
+%                         functions that RunMat lacks or implements differently;
+%                         in MATLAB it gives the same result as 'agent'. Cannot be
+%                         combined with updateToolbox = true. Every RunMat-specific
+%                         code path is listed in
+%                         test/runtimeCompatibility/RunMat/debtRegister.md.
 %
 %     EXAMPLES:
 %         initCobraToolbox(false)             % standard init, no update check
 %         initCobraToolbox(false, 'agent')    % fast agent-mode init
+%         initCobraToolbox(false, 'runmat')   % agent-mode init under RunMat
 %
 %     In addition add either of the following into startup.m (generally in MATLAB_DIRECTORY/toolbox/local/startup.m)
 %
@@ -77,14 +84,21 @@ if ~exist('mode', 'var') || isempty(mode)
 end
 if ~(ischar(mode) || isstring(mode))
     error('initCobraToolbox:invalidMode', ...
-        'mode must be a char or string. Accepted values: ''default'', ''agent''.');
+        'mode must be a char or string. Accepted values: ''default'', ''agent'', ''runmat''.');
 end
 mode = char(mode);
-if ~any(strcmpi(mode, {'default', 'agent'}))
+if ~any(strcmpi(mode, {'default', 'agent', 'runmat'}))
     error('initCobraToolbox:invalidMode', ...
-        'Unrecognised mode ''%s''. Accepted values: ''default'', ''agent''.', mode);
+        'Unrecognised mode ''%s''. Accepted values: ''default'', ''agent'', ''runmat''.', mode);
 end
-agentMode = strcmpi(mode, 'agent');
+% 'runmat' follows the 'agent' flow. Any RunMat workaround keyed on runmatMode is
+% listed in test/runtimeCompatibility/RunMat/debtRegister.md (none at present).
+runmatMode = strcmpi(mode, 'runmat');
+agentMode = strcmpi(mode, 'agent') || runmatMode;
+if runmatMode && updateToolbox
+    error('initCobraToolbox:invalidMode', ...
+        'mode ''runmat'' cannot be combined with updateToolbox = true: RunMat mode does not update the toolbox.');
+end
 
 % define a base version of gitBash that is tested
 gitBashVersion = '2.13.3';
@@ -101,7 +115,7 @@ end
 % not on the search path; a pathdef.m in ~ is read at startup by any session
 % launched from the home directory, breaking releases whose toolbox folder
 % layout differs from the one that saved it.
-defaultSavePathLocation = fullfile(prefdir, 'pathdef.m');
+defaultSavePathLocation = fullfile(prefdir(), 'pathdef.m');
 
 % retrieve the current directory
 currentDir = pwd;
@@ -129,7 +143,7 @@ if ~updateToolbox && ~isempty(CBT_INITIALIZED) && CBT_INITIALIZED && ...
 end
 
 % initialize the cell of solvers
-SOLVERS = {};
+SOLVERS = cell(0, 0);
 
 % declare that the environment variables have not yet been configured
 ENV_VARS.STATUS = 0;
@@ -210,8 +224,10 @@ if ENV_VARS.printLevel
     fprintf(' > Checking if the repository is tracked using git ... ');
 end
 
-% check if the directory is a git-tracked folder
-if installedGit && exist([CBTDIR filesep '.git'], 'dir') ~= 7
+% check if the directory is a git-tracked folder; in a linked worktree (git
+% worktree add) .git is a file, not a folder, and is a checkout all the same
+gitPath = [CBTDIR filesep '.git'];
+if installedGit && ~isfolder(gitPath) && ~isfile(gitPath)
     % initialize the directory
     [status_gitInit, result_gitInit] = system('git init');
 
@@ -409,7 +425,10 @@ if ismac
 end
 
 % add the docs/source/notes folder
-addpath(genpath([CBTDIR filesep 'docs' filesep 'source' filesep 'notes']));
+notesDir = [CBTDIR filesep 'docs' filesep 'source' filesep 'notes'];
+if isfolder(notesDir)
+    addpath(genpath(notesDir));
+end
 
 % print a success message
 if ENV_VARS.printLevel
@@ -515,6 +534,10 @@ SOLVERS.tomlab_cplex.type = {'LP', 'MILP', 'QP', 'MIQP'};
 %SOLVERS.lindo_old.type = {'LP'};
 %SOLVERS.lindo_legacy.type = {'LP'};
 SOLVERS.lp_solve.type = {'LP'};
+% optSolver through the optsolver_solve MEX gateway, built only for RunMat (feature 20261115-173718); MILP is not
+% supported through optSolver
+SOLVERS.optSolver_gurobi.type = {'LP', 'QP'};
+SOLVERS.optSolver_mosek.type = {'LP', 'QP', 'CLP'};
 %SOLVERS.opti.type = {'LP', 'MILP', 'QP', 'MIQP', 'NLP'};
 
 % definition of category of solvers with active support
@@ -525,6 +548,8 @@ SOLVERS.matlab.categ = 'active';
 SOLVERS.mosek.categ = 'active';
 SOLVERS.pdco.categ = 'active';
 SOLVERS.quadMinos.categ = 'active';
+SOLVERS.optSolver_gurobi.categ = 'active';
+SOLVERS.optSolver_mosek.categ = 'active';
 
 % definition of category of solvers with passive support
 SOLVERS.qpng.categ = 'passive';
@@ -543,13 +568,13 @@ SOLVERS.tomlab_cplex.categ = 'legacy';
 
 % definition of categories of solvers
 supportedSolversNames = fieldnames(SOLVERS);
-catSolverNames.LP = {};
-catSolverNames.MILP = {};
-catSolverNames.QP = {};
-catSolverNames.MIQP = {};
-catSolverNames.NLP = {};
-catSolverNames.EP = {};
-catSolverNames.CLP = {};
+catSolverNames.LP = cell(0, 0);
+catSolverNames.MILP = cell(0, 0);
+catSolverNames.QP = cell(0, 0);
+catSolverNames.MIQP = cell(0, 0);
+catSolverNames.NLP = cell(0, 0);
+catSolverNames.EP = cell(0, 0);
+catSolverNames.CLP = cell(0, 0);
 for i = 1:length(supportedSolversNames)
     SOLVERS.(supportedSolversNames{i}).installed = false;
     SOLVERS.(supportedSolversNames{i}).working = false;
@@ -582,14 +607,17 @@ if ~agentMode
         SOLVERS.(supportedSolversNames{i}).installed = solverInstalled;
     end
 else
-    % in agent mode skip solver probing; mark expected defaults installed/working
-    % without network or file-system validation (machine assumed already set up).
+    % in agent mode skip solver probing (no test solves, no network); mark the
+    % expected defaults installed/working only when the local file or license
+    % check that changeCobraSolver itself uses holds, so tests that need a
+    % missing solver are skipped rather than failed.
     % changeCobraSolver with validate=0 requires installed=true to set globals.
-    for agentSolver = {'glpk', 'pdco', 'mosek', 'matlab'}
+    for agentSolver = {'glpk', 'pdco', 'mosek', 'matlab', 'optSolver_gurobi', 'optSolver_mosek'}
         sname = agentSolver{1};
         if isfield(SOLVERS, sname)
-            SOLVERS.(sname).installed = true;
-            SOLVERS.(sname).working = true;
+            solverPresent = isAgentSolverInstalled(sname);
+            SOLVERS.(sname).installed = solverPresent;
+            SOLVERS.(sname).working = solverPresent;
         end
     end
     % honour gurobi if its MEX interface is already on the path (local check only)
@@ -620,13 +648,18 @@ if ENV_VARS.printLevel
 elseif agentMode
     % set default solvers silently; no validation, no path save
     % EP/CLP/NLP are set directly to avoid test-solve output from changeCobraSolver
-    % (SOLVERS flags already marked working above; machine assumed configured)
+    % (SOLVERS flags set above from local checks; a default is set only for a
+    % solver found there, otherwise it stays empty)
     changeCobraSolver('glpk', 'LP', 0);
     changeCobraSolver('glpk', 'MILP', 0);
     changeCobraSolver('pdco', 'QP', 0);
-    CBT_EP_SOLVER = 'mosek';
-    CBT_CLP_SOLVER = 'mosek';
-    CBT_NLP_SOLVER = 'matlab';
+    if SOLVERS.mosek.working
+        CBT_EP_SOLVER = 'mosek';
+        CBT_CLP_SOLVER = 'mosek';
+    end
+    if SOLVERS.matlab.working
+        CBT_NLP_SOLVER = 'matlab';
+    end
 end
 
 if ~agentMode
@@ -675,7 +708,7 @@ if ~agentMode
     solverStatus(end + 1, :) = ones(1, length(OPT_PROB_TYPES) + 1);
     solverStatus(end + 1, 2:end) = solverTypeInstalled';
 
-    statusTable = {};
+    statusTable = cell(0, 0);
     for k = 1:length(OPT_PROB_TYPES)
         statusTable{k} = cellstr(num2str(solverStatus(:, k+1)));
         for p = 1:length(solverStatus(:, k+1))
@@ -698,7 +731,7 @@ if ~agentMode
         if ENV_VARS.printLevel
             fprintf(' > Saving the MATLAB path ...');
         end
-        if ispc || ismac
+        if ispc() || ismac
             savepath;
             if ENV_VARS.printLevel
                 fprintf(' Done.\n');
@@ -733,7 +766,7 @@ if ENV_VARS.printLevel
     colFormat = '\t%-12s \t%-13s \t%5s \t%5s \t%5s \t%5s \t%5s \t%5s \t%5s\n';
     sep = '\t------------------------------------------------------------------------------\n';
     fprintf('\n > Summary of available solvers and solver interfaces\n\n');
-    if ispc
+    if ispc()
         topLineFormat = '\t\t\t\t\tSupport        %5s \t%5s \t%5s \t%5s \t%5s \t%5s \t%5s\n';
     else
         topLineFormat = '\t\t\tSupport \t%5s \t%5s \t%5s \t%5s \t%5s \t%5s \t%5s\n';
@@ -808,7 +841,7 @@ end
 % set up the COBRA System path
 addCOBRABinaryPathToSystemPath();
 
-%remove /new thermo folders from path (skipped in agent mode: paths assumed clean)
+%remove /new thermo folders from path
 if ~agentMode
     %TODO resolve issues with new file versions
     aPath = which('initVonBertalanffy');
@@ -817,6 +850,18 @@ if ~agentMode
     folderPattern=[filesep 'new'];
     method = 'remove';
     editCobraToolboxPath(basePath,folderPattern,method)
+else
+    % agent mode: same result without walking the disk or printing; filter the
+    % path string (genpath of src/ above has already added the new/ folders)
+    aPath = which('initVonBertalanffy');
+    if ~isempty(aPath)
+        basePath = strrep(aPath,['vonBertalanffy' filesep 'initVonBertalanffy.m'],'');
+        pathEntries = strsplit(path, pathsep);
+        isNewFolder = startsWith(pathEntries, basePath) & contains(pathEntries, [filesep 'new']);
+        if any(isNewFolder)
+            rmpath(pathEntries{isNewFolder});
+        end
+    end
 end
 
 if exist([CBTDIR filesep 'binary' filesep 'glnxa64' filesep 'lib_old'],'dir')
@@ -843,7 +888,7 @@ end
 
 % in agent mode print a single completion summary line (time + timestamp)
 if agentMode
-    fprintf('initCobraToolbox - no update, agent mode: OK — %.1f s — %s\n', toc(agentModeStartTime), ...
+    fprintf('initCobraToolbox - no update, %s mode: OK — %.1f s — %s\n', lower(mode), toc(agentModeStartTime), ...
         char(datetime('now', 'TimeZone', 'local', 'Format', 'yyyy-MM-dd''T''HH:mm:ssXXX')));
 end
 
@@ -908,7 +953,7 @@ if status_gitVersion == 0 && ~isempty(index)
         fprintf([' Done (version: ' versionGitStr ').\n']);
     end
 else
-    if ispc
+    if ispc()
         fprintf('(git is not installed, attempting to install GitBash).\n');
         installGitBash();
     else
@@ -979,7 +1024,7 @@ elseif ((status_curl == 127 || status_curl == 48) && isunix)
     end
 else
     if throwError
-        if ispc
+        if ispc()
             fprintf('(not installed).\n');
             installGitBash();
         else
@@ -1033,5 +1078,40 @@ else
             fprintf(' (unsuccessful - no internet connection).\n');
         end
     end
+end
+end
+
+function solverOK = isAgentSolverInstalled(solverName)
+% Local check, used in agent mode, of whether a default solver is present.
+% It applies the same file or license test that changeCobraSolver uses to
+% decide that a solver is installed, without a test solve or network access.
+%
+% USAGE:
+%
+%    solverOK = isAgentSolverInstalled(solverName)
+%
+% INPUT:
+%    solverName:    one of 'glpk', 'mosek', 'pdco', 'matlab',
+%                   'optSolver_gurobi' or 'optSolver_mosek'
+%
+% OUTPUT:
+%    solverOK:      true if the solver's interface (or, for 'matlab', the
+%                   Optimization Toolbox and its license; for the optSolver
+%                   names, the optsolver_solve MEX gateway and that backend)
+%                   is available; false for any other name
+
+switch solverName
+    case 'glpk'
+        solverOK = exist('glpkmex', 'file') >= 2;
+    case 'mosek'
+        solverOK = exist('mosekopt', 'file') >= 2;
+    case 'pdco'
+        solverOK = exist('pdco', 'file') >= 2;
+    case 'matlab'
+        solverOK = ~isempty(ver('optim')) && license('test', 'Optimization_Toolbox');
+    case {'optSolver_gurobi', 'optSolver_mosek'}
+        solverOK = isOptSolverBackendAvailable(strrep(solverName, 'optSolver_', ''));
+    otherwise
+        solverOK = false;
 end
 end

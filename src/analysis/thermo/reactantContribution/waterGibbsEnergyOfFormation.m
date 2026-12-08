@@ -61,3 +61,4 @@ dfS = entropy(water) - entropy(hydrogen) - entropy(oxygen)/2;
 TS = (T*dfS)/1000;
 
 dGf0 = dfH - TS;
+end

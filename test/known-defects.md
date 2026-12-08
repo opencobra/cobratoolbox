@@ -314,7 +314,6 @@
 | `src/analysis/topology/FR/printFRdependencies.m` | wrong-result | Dependent rows are counted and displayed among the independent rows | `test/verifiedTests/analysis/testTopology/testPrintFRdependencies.m` |
 | `src/analysis/topology/FR/printFRdependencies.m` | wrong-result | Each dependent metabolite is reported as dependent on itself | `test/verifiedTests/analysis/testTopology/testPrintFRdependencies.m` |
 | `src/analysis/topology/conservedMoieties/classifyMoieties.m` | wrong-result | isSecondary is returned as a row vector, not m x 1 | `test/verifiedTests/analysis/testConservedMoieties/testClassifyMoieties.m` |
-| `src/analysis/topology/conservedMoieties/constructElementalMatrix.m` | error | Every call stops because atomicNumbers.mat is missing | `test/verifiedTests/analysis/testConservedMoieties/testConstructElementalMatrix.m` |
 | `src/analysis/topology/conservedMoieties/estimateMoietyFormulas.m` | wrong-result | M is not the r x p matrix the documentation describes | `test/verifiedTests/analysis/testConservedMoieties/testEstimateMoietyFormulas.m` |
 | `src/analysis/topology/conservedMoieties/identifyConservedMoieties.m` | error | the default sanity checks stop when an atom transition has two instances | `test/verifiedTests/analysis/testConservedMoieties/testIdentifyConservedMoieties.m` |
 | `src/analysis/topology/conservedMoieties/identifyConservedMoieties.m` | wrong-result | the moiety index of a non-canonical component follows its atom order | `test/verifiedTests/analysis/testConservedMoieties/testIdentifyConservedMoieties.m` |
@@ -823,11 +822,9 @@
 | `src/reconstruction/modelGeneration/massBalance/numAtomsOfElementInFormula.m` | limitation | Zero counts are replaced only when the formula holds a single zero | `test/verifiedTests/reconstruction/testModelGeneration/testNumAtomsOfElementInFormula.m` |
 | `src/reconstruction/modelGeneration/massBalance/pHbalanceProtons.m` | wrong-result | A proton-driven reaction uses an undefined or stale proton index | `test/verifiedTests/reconstruction/testModelGeneration/testPHbalanceProtons.m` |
 | `src/reconstruction/modelGeneration/massBalance/pHbalanceProtons.m` | error | The default of massImbalance uses nRxn before it is defined | `test/verifiedTests/reconstruction/testModelGeneration/testPHbalanceProtons.m` |
-| `src/reconstruction/modelGeneration/massBalance/pHbalanceProtons.m` | error | The missing-formula warning tests the whole formula list | `test/verifiedTests/reconstruction/testModelGeneration/testPHbalanceProtons.m` |
+| `src/reconstruction/modelGeneration/massBalance/pHbalanceProtons.m` | wrong-result | The missing-formula warning tests the whole formula list | `test/verifiedTests/reconstruction/testModelGeneration/testPHbalanceProtons.m` |
 | `src/reconstruction/modelGeneration/massBalance/pHbalanceProtons.m` | cosmetic | The report file is never closed | `test/verifiedTests/reconstruction/testModelGeneration/testPHbalanceProtons.m` |
-| `src/reconstruction/modelGeneration/modelProperties/checkModelProperties.m` | wrong-result | minSij is zero for every model with a zero in S | `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m` |
 | `src/reconstruction/modelGeneration/modelProperties/checkModelProperties.m` | error | the randomised thermodynamic test can stop with an error | `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m` |
-| `src/reconstruction/modelGeneration/modelProperties/checkModelProperties.m` | wrong-result | the sanity checks after the rank computation never fire | `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m` |
 | `src/reconstruction/modelGeneration/modelProperties/checkModelProperties.m` | cosmetic | the thermodynamic consistency counts vary between runs | `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m` |
 | `src/reconstruction/modelGeneration/modelProperties/makeModelPropertiesTable.m` | error | A results directory given without a trailing separator cannot be loaded | `test/verifiedTests/reconstruction/testModelGeneration/testMakeModelPropertiesTable.m` |
 | `src/reconstruction/modelGeneration/modelProperties/makeModelPropertiesTable.m` | limitation | A results model without balancedRxnBool stops with an error | `test/verifiedTests/reconstruction/testModelGeneration/testMakeModelPropertiesTable.m` |
@@ -4160,17 +4157,6 @@
 - **Expected**: an m x 1 Boolean vector, as the OUTPUTS documentation says. Severity audit 2026-11-15: OUTPUTS documents "isSecondary: `m x 1` Boolean vector"; any(..., 1) at line 27 returns 1 x m and nothing in the code shows a row is intended
 - **Source lines**: 27
 - **Documented in**: `test/verifiedTests/analysis/testConservedMoieties/testClassifyMoieties.m`
-
-### `src/analysis/topology/conservedMoieties/constructElementalMatrix.m`
-
-#### Every call stops because atomicNumbers.mat is missing
-
-- **Severity**: error
-- **Trigger**: constructElementalMatrix({'H2O'; 'CO2'; 'HO'}, [0; 0; -1]) (any input)
-- **Observed**: 'Error using load: Unable to find file or directory 'atomicNumbers.mat'.' at line 30 (MATLAB R2025a, after initCobraToolbox); the file src/analysis/topology/conservedMoieties/atomicNumbers.mat was deleted by commit 008e0e4f51 (2020-10-31) and no copy exists anywhere in the repository.
-- **Expected**: the element symbols and atomic numbers are loaded and the elemental matrix is returned, e.g. H2O -> H 2, O 1, e 10
-- **Source lines**: 30
-- **Documented in**: `test/verifiedTests/analysis/testConservedMoieties/testConstructElementalMatrix.m`
 
 ### `src/analysis/topology/conservedMoieties/estimateMoietyFormulas.m`
 
@@ -9302,27 +9288,27 @@
 
 - **Severity**: cosmetic
 - **Trigger**: numAtomsOfElementInFormula({'C2'}, 'C')
-- **Observed**: a warning (line 41), then "Invalid data type. Argument must be numeric, char, or logical." from line 48
-- **Expected**: "Formula must be given by a variable of class char" (line 126)
-- **Source lines**: 46-48
+- **Observed**: a warning (line 51), then "Invalid data type. Argument must be numeric, char, or logical." from line 58
+- **Expected**: "Formula must be given by a variable of class char" (line 136)
+- **Source lines**: 56-58
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testNumAtomsOfElementInFormula.m`
 
 #### Output is printed at printLevel 0
 
 - **Severity**: cosmetic
 - **Trigger**: numAtomsOfElementInFormula('2H2O', 'H', 0); numAtomsOfElementInFormula('CH0', 'H', 0)
-- **Observed**: the formula is displayed (line 39), and "Formula before:" / "Formula after:" lines are printed (lines 49, 52), whatever printLevel is
+- **Observed**: the formula is displayed (line 49), and "Formula before:" / "Formula after:" lines are printed (lines 59, 62), whatever printLevel is
 - **Expected**: no output at printLevel 0
-- **Source lines**: 39, 49, 52
+- **Source lines**: 49, 59, 62
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testNumAtomsOfElementInFormula.m`
 
 #### Zero counts are replaced only when the formula holds a single zero
 
 - **Severity**: limitation
 - **Trigger**: numAtomsOfElementInFormula('C10H0', 'H', 0); numAtomsOfElementInFormula('H0O0', 'O', 0)
-- **Observed**: 'C10H0' returns 0 without the replacement (while 'CH0' is replaced by 'CH' and returns 1); 'H0O0' stops with the error "Colon operands must be real scalars." (line 51)
+- **Observed**: 'C10H0' returns 0 without the replacement (while 'CH0' is replaced by 'CH' and returns 1); 'H0O0' stops with the error "Colon operands must be real scalars." (line 61)
 - **Expected**: every letter followed by a zero treated as for 'CH0', without an error
-- **Source lines**: 47-53
+- **Source lines**: 57-63
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testNumAtomsOfElementInFormula.m`
 
 ### `src/reconstruction/modelGeneration/massBalance/pHbalanceProtons.m`
@@ -9347,9 +9333,9 @@
 
 #### The missing-formula warning tests the whole formula list
 
-- **Severity**: error
+- **Severity**: wrong-result
 - **Trigger**: a model in which some, but not all, metFormulas are empty
-- **Observed**: line 108 strcmp(model.metFormulas, '') returns a vector, so the branch runs only when every formula is empty; otherwise line 115 calls numAtomsOfElementInFormula('', 'H') for an empty formula, which errors indexing formula(1) at its line 38 (read from the code)
+- **Observed**: line 108 strcmp(model.metFormulas, '') returns a vector, so the branch runs only when every formula is empty; otherwise line 115 calls numAtomsOfElementInFormula('', 'H') for an empty formula, which returns 0 since feature 20261121-014415-fix-moiety-formula-prereqs (before, it stopped indexing formula(1)), so the metabolite gets 0 hydrogens and no warning (read from the code)
 - **Expected**: the formula of metabolite m is tested (model.metFormulas{m}) and the metabolite gets NaN with the warning (lines 109-113)
 - **Source lines**: 108-115
 - **Documented in**: `test/verifiedTests/reconstruction/testModelGeneration/testPHbalanceProtons.m`
@@ -9365,15 +9351,6 @@
 
 ### `src/reconstruction/modelGeneration/modelProperties/checkModelProperties.m`
 
-#### minSij is zero for every model with a zero in S
-
-- **Severity**: wrong-result
-- **Trigger**: any model with a sparse S (min(min(abs(S))) includes the structural zeros)
-- **Observed**: model.minSij = 0, although the documentation says minimum NONZERO magnitude
-- **Expected**: the smallest nonzero magnitude
-- **Source lines**: 791
-- **Documented in**: `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m`
-
 #### the randomised thermodynamic test can stop with an error
 
 - **Severity**: error
@@ -9381,15 +9358,6 @@
 - **Observed**: 'Unable to perform assignment because the left and right sides have a different number of elements' at line 641 of findThermoConsistentFluxSubset
 - **Expected**: a result for every random state; this test fixes the seed to avoid the failure
 - **Source lines**: 431
-- **Documented in**: `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m`
-
-#### the sanity checks after the rank computation never fire
-
-- **Severity**: wrong-result
-- **Trigger**: always
-- **Observed**: (silent) error('') with an empty message is a no-op in MATLAB, so the checks at lines 706-711 test nothing
-- **Expected**: an error when a row or column used for the rank analysis is not classified
-- **Source lines**: 706-711
 - **Documented in**: `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m`
 
 #### the thermodynamic consistency counts vary between runs

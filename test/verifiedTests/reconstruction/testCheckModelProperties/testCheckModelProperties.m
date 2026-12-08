@@ -27,22 +27,11 @@
 %     The lines below are unreachable because of what the helper functions guarantee.
 %     Line 214: reports a reaction whose SIntRxnBool changed; findStoichConsistentSubset never changes it.
 %     Line 347: an exchange reaction reported as consistent; findStoichConsistentSubset only tests reactions in SIntRxnBool.
+%     Lines 708-709, 712-713: the row and column classification checks; getRankLUSOL's permutations always
+%       partition the rows and columns used for the rank, so the checks are invariants that no input violates.
 %     Lines 477-480, 483: a metabolite that passes every test has a reaction in rxnBool4, because findThermoConsistentFluxSubset marks a metabolite only through a thermodynamically consistent reaction.
 %
 % Known defects documented (NOT tested, NOT fixed here):
-%     - DEFECT: minSij is zero for every model with a zero in S
-%       SEVERITY: wrong-result
-%       TRIGGER: any model with a sparse S (min(min(abs(S))) includes the structural zeros)
-%       OBSERVED: model.minSij = 0, although the documentation says minimum NONZERO magnitude
-%       EXPECTED: the smallest nonzero magnitude
-%       LINES: 791
-%     - DEFECT: the sanity checks after the rank computation never fire
-%       SEVERITY: wrong-result
-%       TRIGGER: always
-%       OBSERVED: (silent) error('') with an empty message is a no-op in MATLAB, so the checks at lines
-%         706-711 test nothing
-%       EXPECTED: an error when a row or column used for the rank analysis is not classified
-%       LINES: 706-711
 %     - DEFECT: the thermodynamic consistency counts vary between runs
 %       SEVERITY: cosmetic
 %       TRIGGER: findThermoConsistentFluxSubset uses randomised passes
@@ -63,6 +52,7 @@
 % Authors:
 %     - Generated for feature 20261029-120000-checkmodelproperties-scalability, 2026-10-29.
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.
+%     - maxSij, minSij and the rank classification checks fixed, 2026-11-15 (direct override of Spec Kit).
 
 % save the current path
 currentDir = pwd;
@@ -98,7 +88,10 @@ end
 % ranks that do not depend on the solver
 assert(out.rankFRvanilla == 72 && out.rankFRVvanilla == 95);
 assert(out.rankS == 67);
-assert(abs(out.maxSij - 104.81) < 1e-9);
+% extreme nonzero magnitudes of S (59.81 and 0.0709 read directly from ecoli_core S; before 2026-11-15 maxSij was the
+% largest row sum, 104.81, and minSij was 0)
+assert(abs(out.maxSij - 59.81) < 1e-9);
+assert(abs(out.minSij - 0.0709) < 1e-12);
 % the rows and columns of the rank analysis split into independent and dependent ones
 assert(isequal(out.FRirows | out.FRdrows, out.FRrows));
 assert(isequal(out.FRVicols | out.FRVdcols, out.FRVcols));
@@ -186,7 +179,8 @@ assert(isequal(find(sm.FRwrows)', [2 3]) && isequal(find(sm.FRVwcols)', [2 3]));
 Fh = -small.S; Fh(Fh < 0) = 0; Rh = small.S; Rh(Rh < 0) = 0;
 assert(norm(sm.FRW * [Fh(:, sm.FRVcols), Rh(:, sm.FRVcols)], inf) < 1e-9);
 assert(norm([Fh(sm.FRrows, :); Rh(sm.FRrows, :)] * sm.FRVW, inf) < 1e-9);
-assert(sm.maxSij == 4);
+% the extreme nonzero magnitudes of the small S are 2 (r1b) and 1, not the largest row sum (4) or a structural zero
+assert(sm.maxSij == 2 && sm.minSij == 1);
 % flat copy of the settings used: every printLevel gives the same booleans
 for pl = [0 1 2]
     evalc('smp = checkModelProperties(small, pl);');

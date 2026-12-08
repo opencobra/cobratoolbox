@@ -42,3 +42,4 @@ for i = 1:length(samples)
     sampleStats.skew(:, i) = cobraSkewness(samples{i}')';
     sampleStats.kurt(:, i) = cobraKurtosis(samples{i}')';
 end
+end

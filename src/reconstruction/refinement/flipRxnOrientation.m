@@ -43,3 +43,4 @@ if any(notInModel)
         fprintf('Reaction %s not present in model!\n', rxnsNotInModel{i});
     end
 end
+end

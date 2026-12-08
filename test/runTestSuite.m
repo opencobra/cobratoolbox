@@ -22,6 +22,18 @@ function [results, resultTable] = runTestSuite(testNames)
 %                    - `.Error`: Error message received from a failed or skipped test
 %    resultTable:   A Table with details of the results.
 %
+% NOTE:
+%    Optional result-file hooks (off unless the environment variables are set; used by the RunMat harness in
+%    test/runtimeCompatibility/RunMat/ and by MATLAB runs that are compared with it):
+%
+%    - COBRA_RUNMAT_RESULTS=<file>: append one tab-separated line per finished test to <file>
+%      (test, status, seconds, reason; reason is empty for a passed test), and write the test that is
+%      starting to <file>.current. A test is identified by its path under test/ without the extension
+%      (for example verifiedTests/base/testSolvers/testMapSolverStatus), because some test file names occur
+%      in more than one folder.
+%    - COBRA_RUNMAT_LIST_ONLY=1 (with COBRA_RUNMAT_RESULTS): write the selected tests to <file>.list, one
+%      per line, and return without running any test.
+%
 % Author:
 %    - Thomas Pfau Jan 2018.
 
@@ -39,6 +51,17 @@ currentDir = cd(testDir);
 testFiles = rdir(['verifiedTests' filesep '**' filesep 'test*.m']);
 testFileNames = {testFiles.name};
 testFileNames = testFileNames(~cellfun(@(x) isempty(regexp(x,testNames,'ONCE')),testFileNames));
+
+% optional result-file hooks (see NOTE above)
+resultsFile = getenv('COBRA_RUNMAT_RESULTS');
+writeResults = ~isempty(resultsFile);
+if writeResults && strcmp(getenv('COBRA_RUNMAT_LIST_ONLY'), '1')
+    writeTestList([resultsFile '.list'], testFileNames);
+    results = struct('passed', cell(0, 1));
+    resultTable = table();
+    cd(currentDir);
+    return
+end
 
 % save the current globals (all tests should have the same environment when
 % starting) and path 
@@ -67,7 +90,15 @@ for i = 1:numel(testFileNames)
     testName = file;
     fprintf('****************************************************\n\n');
     fprintf('Running %s\n\n',testName);
+    testId = testIdentifier(testFileNames{i});
+    if writeResults
+        writeCurrentTest([resultsFile '.current'], testId);
+    end
+    testStart = tic;
     results(i) = runScriptFile([file ext]);
+    if writeResults
+        appendResultLine(resultsFile, testId, results(i), toc(testStart));
+    end
     fprintf('\n\n%s %s!\n',testName,results(i).status);
     if ~results(i).passed
         if results(i).skipped
@@ -98,6 +129,92 @@ resultTable= table({results.fileName}',{results.status}',[results.passed]',[resu
 cd(currentDir)
 end
 
+
+function writeTestList(listFile, testFileNames)
+% Write the identifiers (path under test/ without extension) of the selected tests, one per line.
+%
+% USAGE:
+%    writeTestList(listFile, testFileNames)
+%
+% INPUTS:
+%    listFile:        file to write
+%    testFileNames:   cell array of test file paths
+
+    fid = fopen(listFile, 'w');
+    if fid == -1
+        error('COBRA:runTestSuite:resultsFile', 'Could not open %s for writing.', listFile);
+    end
+    for k = 1:numel(testFileNames)
+        fprintf(fid, '%s\n', testIdentifier(testFileNames{k}));
+    end
+    fclose(fid);
+end
+
+function testId = testIdentifier(testFileName)
+% Identifier of a test in the result files: its path under test/ without the extension, with '/' separators.
+%
+% USAGE:
+%    testId = testIdentifier(testFileName)
+%
+% INPUT:
+%    testFileName:   path of the test file relative to test/, as listed by rdir
+%
+% OUTPUT:
+%    testId:         for example 'verifiedTests/base/testSolvers/testMapSolverStatus'
+
+    [folder, name] = fileparts(testFileName);
+    testId = strrep(fullfile(folder, name), '\', '/');
+end
+
+function writeCurrentTest(currentFile, testName)
+% Record the name of the test that is starting, so that an external driver can tell which test is running.
+%
+% USAGE:
+%    writeCurrentTest(currentFile, testName)
+%
+% INPUTS:
+%    currentFile:   file to overwrite
+%    testName:      name of the test
+
+    fid = fopen(currentFile, 'w');
+    if fid == -1
+        error('COBRA:runTestSuite:resultsFile', 'Could not open %s for writing.', currentFile);
+    end
+    fprintf(fid, '%s\n', testName);
+    fclose(fid);
+end
+
+function appendResultLine(resultsFile, testName, result, seconds)
+% Append one tab-separated result line: test, status, seconds, reason.
+%
+% USAGE:
+%    appendResultLine(resultsFile, testName, result, seconds)
+%
+% INPUTS:
+%    resultsFile:   file to append to
+%    testName:      name of the test
+%    result:        result structure from runScriptFile
+%    seconds:       wall time of the test
+
+    reason = '';
+    if ~result.passed
+        reason = result.statusMessage;
+        if ~result.skipped && isa(result.Error, 'MException') && ~isempty(result.Error.identifier)
+            reason = [result.Error.identifier ': ' result.Error.message];
+        end
+        % one line per test: tabs and line breaks in messages become spaces
+        reason = regexprep(char(reason), '[\t\r\n]+', ' ');
+        if isempty(reason)
+            reason = result.status;
+        end
+    end
+    fid = fopen(resultsFile, 'a');
+    if fid == -1
+        error('COBRA:runTestSuite:resultsFile', 'Could not open %s for appending.', resultsFile);
+    end
+    fprintf(fid, '%s\t%s\t%.3f\t%s\n', testName, result.status, seconds, reason);
+    fclose(fid);
+end
 
 function globals = getGlobals()
 % Get all values of current globals in a struct.

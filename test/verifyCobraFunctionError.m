@@ -32,11 +32,11 @@ function success = verifyCobraFunctionError(functionCall, varargin)
 testMessage = false;
 parser = inputParser();
 parser.addRequired('functionCall',@ischar)
-parser.addParamValue('inputs',{},@iscell)
+parser.addParamValue('inputs',cell(0, 0),@iscell)
 parser.addParamValue('testMessage','',@ischar)
 parser.addParamValue('outputArgCount',0,@(x) isnumeric(x) && mod(x,1) == 0);
 
-parser.parse(functionCall,varargin{:});
+parse(parser, functionCall, varargin{:});
 
 outputArgcount = parser.Results.outputArgCount;
 testMessage = ~any(ismember('testMessage',parser.UsingDefaults));
@@ -63,3 +63,4 @@ end
 %If we reach this point, the function did not throw an error. i.e. the
 %verification is unsuccessful.
 success = false;
+end

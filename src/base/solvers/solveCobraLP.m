@@ -1026,6 +1026,15 @@ switch solver
             end
         end
 
+    case {'optSolver_gurobi', 'optSolver_mosek'}
+        % optSolver through the optsolver_solve MEX gateway (built only for RunMat)
+        optSolverResult = solveOptSolverProblem('LP', A, b, c, [], lb, ub, csense, osense, solver, ...
+            problemTypeParams, solverParams);
+        [x, f, y, w] = deal(optSolverResult.x, optSolverResult.f, optSolverResult.y, optSolverResult.w);
+        stat = optSolverResult.stat;
+        origStat = optSolverResult.origStat;
+        origStatText = optSolverResult.origStatText;
+
     case 'optarrow'
         optarrowResult = solveCobraLPOptArrow(LPproblem, problemTypeParams, solverParams);
         x = optarrowResult.x;
@@ -1427,7 +1436,7 @@ switch solver
         % d1,d2,options,x0,y0,z0,xsize,zsize
         
         % generate set of default parameters for this solver
-        options = pdcoSet;
+        options = pdcoSet();
         options.Method = 2;
         
         % set the printLevel

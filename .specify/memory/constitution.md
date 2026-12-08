@@ -1,5 +1,31 @@
 <!--
 Sync Impact Report
+Version change: 1.10.0 (upstream) + 1.9.0 (rmtfleming fork) -> 1.11.0
+Merge of two lines of amendments that both started from 1.7.1 and reused the numbers
+1.8.0 and 1.9.0 for different amendments:
+- upstream (opencobra): 1.8.0 III-Defects quarantine, 1.8.1 quarantine reach, 1.9.0
+  Principle XI, 1.10.0 Principle XI as a strong preference;
+- fork: 1.8.0 VIII-Runtime (alternative runtimes and compatibility debt), 1.9.0
+  VIII-Runtime scope boundary and cross-repository work.
+Modified principles: none reworded. The text of every amendment of both lines is kept
+as its own line wrote it; the two lines touched different sub-clauses (III and XI
+against VIII and IX), so no rule of one contradicts a rule of the other.
+Added sections: none. Removed sections: none.
+The reports of both lines follow, upstream first; the two fork reports are marked.
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md - carries the Constitution Check items of both
+  lines ("Alternative-runtime debt", "Dependency minimisation"); merged without conflict.
+- ✅ .specify/templates/spec-template.md, tasks-template.md - no change.
+Runtime guidance updated:
+- ✅ CLAUDE.md and AGENTS.md - remain thin pointers (Principle X); no change.
+Rationale for MINOR bump: relative to upstream 1.10.0 this document adds VIII-Runtime
+(new compliance requirements); a number above both lines keeps one number from naming
+two different documents again.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
 Version change: 1.9.0 -> 1.10.0
 Modified principles:
 - XI. Minimal Dependence On Third-Party Toolboxes And Proprietary Applications (same title).
@@ -96,6 +122,69 @@ ledger, follow-up testing); no principle removed or redefined, and the existing
 input-level rule still applies by default.
 Deferred items: none. How "calls f, directly or indirectly" is determined (the call graph)
 is defined by the feature that adopts quarantine.
+-->
+
+<!--
+Sync Impact Report
+Version change: 1.8.0 -> 1.9.0 (numbering of the rmtfleming fork before the merge recorded in the 1.11.0 report; not the upstream 1.9.0 below)
+Modified principles:
+- VIII-Runtime (two bullets added): "Runtime scope boundary" - an alternative runtime
+  such as RunMat implements only existing MATLAB built-in functions and MATLAB
+  language/runtime semantics; a function that is not a MATLAB built-in (for example
+  optsolver_solve, the COBRA bridge to the optSolver library) MUST NOT be requested
+  as a runtime builtin and lives in this repository (solver bridges under
+  src/base/solvers/, others per Principle IX). Missing or wrong built-ins are
+  specified in matlab-interface-spec and implemented in the runtime's repository;
+  optSolver changes are new features of the optSolver repository.
+  "Cross-repository work" - with the user's authorisation, an agent here may spawn
+  subagents to write those specifications and implementations in the other
+  repositories; each subagent MUST follow the target repository's own constitution.
+Added sections: none (bullets within VIII-Runtime). Removed sections: none.
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md - the "Alternative-runtime debt" item now
+  also asks for the scope-boundary check (cites VIII-Runtime, does not restate it).
+- ✅ .specify/templates/spec-template.md, tasks-template.md - reviewed; no change.
+Runtime guidance updated:
+- ✅ CLAUDE.md and AGENTS.md - remain thin pointers (Principle X); no change.
+Origin: feature specs/20261115-173718-runmat-testall-optsolver (user decision
+2026-11-15: optsolver_solve is not a MATLAB built-in and belongs in src/base/solvers).
+Rationale for MINOR bump: materially expanded compliance requirement; no principle
+removed or redefined.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
+Version change: 1.7.1 -> 1.8.0 (numbering of the rmtfleming fork; not the upstream 1.8.0 above)
+Modified principles:
+- VIII. Polyglot Interoperability And Cross-Language Fidelity (added sub-clause
+  VIII-Runtime: Alternative MATLAB-Language Runtimes And Compatibility Debt. MATLAB
+  stays the reference runtime. A runtime workaround is allowed only behind a
+  default-off opt-in, carries the marker % RUNTIME-DEBT(<runtime>:<defectId>), has one
+  entry in test/runtimeCompatibility/<runtime>/debtRegister.md with a reproducer of at
+  most 10 lines, and is covered by a re-check command that reports still-needed or
+  removable entries and fails on a marker/register mismatch. A compile-time
+  workaround that MATLAB evaluates identically is exempt from the opt-in but is still
+  registered. No shadowing functions;
+  external/, deprecated/ and submodules untouched; VII-A..VII-C still apply.)
+- IX. Repository File Organization And Artifact Placement (role map: test/ now names
+  test/runtimeCompatibility/<runtime>/ for the register, reproducers and re-check.)
+Modified sections: VIII, IX. Added sections: VIII-Runtime. Removed sections: none.
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md — Constitution Check gains an
+  "Alternative-runtime debt" item that references VIII-Runtime (not restated).
+- ✅ .specify/templates/spec-template.md, tasks-template.md — reviewed; no change.
+Runtime guidance updated:
+- ✅ CLAUDE.md and AGENTS.md — remain thin pointers (Principle X); no change.
+- ✅ documentation/source/guides/specDrivenDevelopment.rst — explanatory pointer only;
+  does not enumerate sub-clauses; no change.
+Origin: feature specs/20261104-001324-runmat-init-mode (FR-011), which supersedes
+FR-008 of 20261102-153951-runmat-compat for initCobraToolbox.m and test/testAll.m.
+Rationale for MINOR bump: new sub-clause with binding record format and placement;
+no principle removed or redefined. MATLAB-equivalent rewrites (as in feature
+20261102-153951-runmat-compat) are not debt and remain unaffected.
+Deferred items: none. The first register (RunMat) is created by the originating
+feature.
 -->
 
 <!--
@@ -915,6 +1004,72 @@ useful only if each language surface computes the same science; a port that keep
 the prose but discards the parameter assignments leaves users unable to tell what
 was actually configured.
 
+#### VIII-Runtime: Alternative MATLAB-Language Runtimes And Compatibility Debt
+
+MATLAB is the reference runtime. An alternative MATLAB-language runtime, for example
+RunMat, is supported only by **MATLAB-equivalent source rewrites**: rewrites under
+which MATLAB parses and evaluates the code identically. A **runtime workaround** is
+any code path that exists only because another runtime lacks or diverges from MATLAB
+behaviour. Each runtime workaround is compatibility debt and MUST satisfy every rule
+below. This clause is the single canonical statement of those rules: specs, plans,
+templates and code comments reference it and MUST NOT restate it (Principle X).
+
+* **Opt-in only.** A workaround MUST run only behind an explicit opt-in that is off
+  by default, such as a documented mode value of a public function or a documented
+  environment switch of a test harness. With the opt-in off, MATLAB behaviour MUST
+  be unchanged (Principle II). Runtime detection that changes behaviour without the
+  opt-in is not permitted. Exception: a workaround needed for the other runtime to
+  *compile* a file cannot sit behind a run-time opt-in. It is permitted without one
+  only when MATLAB evaluates it identically to the code it replaces. It is still a
+  registered debt entry.
+* **Marker.** Every workaround MUST carry, on or directly above the code it changes,
+  the comment `% RUNTIME-DEBT(<runtime>:<defectId>)`, for example
+  `% RUNTIME-DEBT(RunMat:D6)`. One marker names one defect. A path that works around
+  several defects carries one marker per defect.
+* **Register.** Each runtime has one debt register at
+  `test/runtimeCompatibility/<runtime>/debtRegister.md`, hand-maintained, with one
+  entry per marker. Each entry records:
+  * the defect ID;
+  * the file and the code construct;
+  * the MATLAB behaviour it replaces;
+  * the condition for removing it;
+  * the reproducer that shows whether the runtime still has the defect.
+* **Reproducers.** Each defect's reproducer MUST be at most 10 lines and live in
+  `test/runtimeCompatibility/<runtime>/repro/<defectId>/`. In MATLAB it MUST give
+  the result that the register entry records as expected.
+* **Re-check.** A re-check command in `test/runtimeCompatibility/<runtime>/` MUST run
+  every reproducer against a given runtime binary and report each register entry as
+  *still needed* or *removable*. It MUST also fail when marker occurrences and
+  register entries do not match one to one. Every feature that adds, changes or
+  removes a workaround MUST run it. An entry reported removable MUST be removed,
+  together with its workaround, by a spec-driven change (Principle VI).
+* **Containment.** A workaround MUST NOT add a function that shadows a MATLAB or
+  toolbox function on the shared path, and MUST NOT touch `external/`, `deprecated/`
+  or a submodule path (Principles V and IX). A workaround stays in the file whose
+  behaviour it adapts, unless a feature specification approves a dedicated helper.
+* **Standards still apply.** A workaround that needs an otherwise discouraged
+  construct, such as evaluating a name from text, MUST still meet VII-A to VII-C.
+  The register entry records why no MATLAB-equivalent rewrite exists.
+
+* **Runtime scope boundary.** An alternative runtime implements only existing MATLAB
+  built-in functions and MATLAB language and runtime semantics. A function that is not
+  a MATLAB built-in, for example `optsolver_solve`, the COBRA bridge to the optSolver
+  solver library, MUST NOT be requested as a runtime builtin. It lives in this
+  repository: solver bridges under `src/base/solvers/`, anything else where Principle
+  IX places it. A built-in that the runtime lacks or implements differently from
+  MATLAB is specified in the `matlab-interface-spec` repository and implemented in the
+  runtime's repository. A change to optSolver is a new feature of the optSolver
+  repository.
+* **Cross-repository work.** When the user authorises it, an agent in this repository
+  MAY spawn subagents to write those specifications and implementations in the other
+  repositories. Each subagent MUST follow the target repository's own constitution,
+  including its implementation gates, and MUST NOT disturb uncommitted work there.
+
+Rationale: an unrecorded workaround becomes permanent and silently forks the
+toolbox's behaviour by runtime. An opt-in keeps MATLAB users unaffected. A marker,
+a register and a re-check make the debt visible, keep it bounded, and show when it
+can be paid off.
+
 ### IX. Repository File Organization And Artifact Placement
 
 Every file MUST be placed by its role, honouring the established COBRA Toolbox
@@ -933,6 +1088,8 @@ The binding role map for this repository is:
 * `test/` — the test suite: `test/verifiedTests/<category>/test*.m`, run via
   `test/testAll.m` and the CI harness. Small test fixtures/models live with the
   tests that consume them (or under `test/models/`).
+  `test/runtimeCompatibility/<runtime>/` holds an alternative runtime's debt
+  register, its defect reproducers and its re-check command (VIII-Runtime).
 * `tutorials/` — user-facing tutorials and their assets.
 * `documentation/` and `DevelopersDocumentation/` — documentation sources for the
   Sphinx site; generated HTML is not committed to source.
@@ -1227,4 +1384,4 @@ Versioning follows semantic versioning:
 When a feature conflicts with the constitution, the constitution controls unless the
 feature first amends it through this governance process.
 
-**Version**: 1.10.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-11-20
+**Version**: 1.11.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-08

@@ -47,7 +47,7 @@ fid = fopen(reportFile, 'w');
 fprintf(fid, 'stale report\n');
 fclose(fid);
 
-generateSystemConfigReport;
+generateSystemConfigReport();
 
 % the report is complete, and the function returned to the folder it was called from
 reportText = fileread(reportFile);
@@ -64,7 +64,7 @@ savedTomlabPath = TOMLAB_PATH;
 TOMLAB_PATH = {'not a text'};
 lastwarn('');
 try
-    generateSystemConfigReport;
+    generateSystemConfigReport();
 catch ME
     TOMLAB_PATH = savedTomlabPath;
     rethrow(ME);

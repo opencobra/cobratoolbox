@@ -75,3 +75,4 @@ for i = 1:length(allMets)
        fluxChanges(:,2) = cellfun(@uminus, fluxChanges(:,2), 'UniformOutput', false);
    end
 end
+end

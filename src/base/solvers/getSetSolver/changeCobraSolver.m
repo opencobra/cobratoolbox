@@ -509,6 +509,12 @@ if compatibleStatus == 1 || compatibleStatus == 2
                 end
             end
         %}
+        case {'optSolver_gurobi', 'optSolver_mosek'}
+            % optSolver through the optsolver_solve MEX gateway (built only for RunMat)
+            [solverOK, optSolverReason] = isOptSolverBackendAvailable(strrep(solverName, 'optSolver_', ''));
+            if ~solverOK && printLevel > 0
+                fprintf(' > changeCobraSolver: %s is not available: %s\n', solverName, optSolverReason);
+            end
         case 'matlab'
             v = ver;
             %Both linprog and fmincon are part of the optimization toolbox.

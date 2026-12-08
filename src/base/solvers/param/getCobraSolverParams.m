@@ -194,4 +194,5 @@ end
 if returnStructure
     varargout{length(paramNames)+1}=paramStructureOut;
 end
+end
 
