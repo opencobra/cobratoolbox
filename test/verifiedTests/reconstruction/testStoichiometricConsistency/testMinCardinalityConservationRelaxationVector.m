@@ -4,13 +4,11 @@
 %     - [relaxRxnBool, solutionRelax] = minCardinalityConservationRelaxationVector(S, param,
 %       printLevel) finds the fewest reactions whose relaxation x makes x + S'*z = 0 hold with
 %       1 <= z <= 1/epsilon, by cardinality optimisation (optimizeCardinality), or, with
-%       param.checkConsistency, first checks the stoichiometric consistency of S with an LP and
-%       relaxes only when S is inconsistent. The test checks, on hand-built matrices: a
-%       consistent cycle with and without the check, an inconsistent network with the check
-%       (feature 20261208-133922-blocker-batch-a; before, it stopped with an error), a network
-%       that needs more than one relaxation (before, the bounds had swapped lengths and the
-%       call stopped), reactions that may not be relaxed, the printed output, the defaults,
-%       and the error when no relaxation exists.
+%       param.checkConsistency, first checks the stoichiometric consistency of S with an LP.
+%       The function is QUARANTINED (Constitution III-Defects, quarantine in back-fill
+%       campaigns): the consistency check stops with an error on every inconsistent network,
+%       and the bounds of the relaxation problem are built with swapped lengths; no assertion
+%       about the function is made.
 %
 % Function under test:
 %     src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m

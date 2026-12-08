@@ -1,0 +1,46 @@
+RESULT reactions with a different coefficient: 5 of 1005 matched
+RESULT   GLYAT: accoa_c -1->1, 2aobut_c 1->-1, coa_c 1->-1, gly_c -1->1
+RESULT   KARA1: 23dhmb_c -1->1, alac__S_c 1->-1, h_c 1->-1, nadp_c -1->1, nadph_c 1->-1
+RESULT   SUCCt2r: h_c 1->-1, h_e -1->1, succ_c 1->-1, succ_e -1->1
+RESULT   SULR: h2o_c 3->-3, h2s_c 1->-1, h_c -5->5, nadp_c 3->-3, nadph_c -3->3, so3_c -1->1
+RESULT lb differ 4, ub differ 4
+RESULT   GLYAT: old [-999999 0] new [0 999999]
+RESULT   KARA1: old [-999999 0] new [0 999999]
+RESULT   SUCCt2r: old [-999999 0] new [0 999999]
+RESULT   GLYAT: old [-999999 0] new [0 999999]
+RESULT   KARA1: old [-999999 0] new [0 999999]
+RESULT   SUCCt2r: old [-999999 0] new [0 999999]
+RESULT e_coli_core rxns: only old 3, only new 3; mets: only old 72, only new 54
+RESULT  rxns only old: FORt PYRt2 SUCDi
+RESULT  rxns only new: FORti FRD7:2 PYRt2r
+RESULT  mets only old: 13dpg_c 2pg_c 3pg_c 6pgc_c 6pgl_c ac_c ac_e acald_c acald_e accoa_c acon_C_c actp_c
+RESULT  mets only new: 13dpg 2pg 3pg 6pgc 6pgl ac acald accoa acon actp adp akg
+RESULT old rxns ASCII-sorted 0; old mets ASCII-sorted 0
+RESULT matched rxns 92/95, mets 0/72
+RESULT on matched: S equal 1 (max diff ), lb 1, ub 1, c 1
+RESULT rxnNames differ 68 e.g. PFK: [Phosphofructokinase] vs [phosphofructokinase]
+RESULT subSystems differ 92 e.g. PFK: [Glycolysis/Gluconeogenesis] vs [Glycolysis/Gluconeogenesis]
+RESULT grRules missing in new
+RESULT metNames differ 0
+RESULT metFormulas differ 0
+RESULT metCharges differ 0
+RESULT genes same set 1
+RESULT old description [e_coli_core.mat] modelID [e_coli_core]; new description [e_coli_core.biggr.xml] modelID [e_coli_core]
+RESULT old b,csense,osenseStr: 0 E max | new: 0 E max
+RESULT iJR904 rxns: only old 70, only new 70; mets: only old 17, only new 17
+RESULT  rxns only old: ADNt2_copy1 ADNt2_copy2 ALAR_copy1 ALAR_copy2 ASPCT ASPO3_1 ASPO4_1 ASPO5_1 ASPO6_1 CYSS CYTDK2 CYTDt2_copy1
+RESULT  rxns only new: ADNt2 ADNt2:2 ALAR ALAR:2 ARAT ASPCT_1 ASPO3 ASPO4 ASPO5 ASPO6 ATPX5P CYSS_2
+RESULT  mets only old: 1pyr5c_c 2h3oppan_c 2kmb_c 6hmhpt_c 6hmhptpp_c dhcinnm_c dscl_c gdpddman_c gdpofuc_c glu5sa_c hco3_c orn_c
+RESULT  mets only new: 2ahhmd_c 2ahhmp_c 2h3opp_c 34dhcinm_c 4met2obut_c gdpofuc_DUP1_c gdpofuc_c:-2 glusemald_c h2co3_c orn__L_c orn__L_e pre2_c
+RESULT old rxns ASCII-sorted 0; old mets ASCII-sorted 0
+RESULT matched rxns 1005/1075, mets 744/761
+RESULT on matched: S equal 0 (max diff 10), lb 0, ub 0, c 1
+RESULT rxnNames differ 563 e.g. ALATA_L2: [Alanine transaminase] vs [alanine transaminase]
+RESULT subSystems differ 1003 e.g. ALATA_L2: [Cofactor and Prosthetic Group Biosynthesis] vs [Cofactor and Prosthetic Group Biosynthesis]
+RESULT grRules missing in new
+RESULT metNames differ 683 e.g. 2ddglcn_e: [2-Dehydro-3-deoxy-D-gluconate] vs [2-dehydro-3-deoxy-D-gluconate]
+RESULT metFormulas differ 3 e.g. for_c: [CH1O2] vs [CHO2]
+RESULT metCharges differ 507 e.g. 2ddglcn_e: -1 vs 0
+RESULT genes same set 1
+RESULT old description [iJR904.mat] modelID [iJR904]; new description [iJR904.biggr.xml] modelID [iJR904]
+RESULT old b,csense,osenseStr: 0 E max | new: 0 E max

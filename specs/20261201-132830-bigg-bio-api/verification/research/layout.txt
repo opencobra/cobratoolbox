@@ -1,0 +1,148 @@
+RESULT oldMat | S | double | [1805 2583]
+RESULT oldMat | b | double | [1805 1]
+RESULT oldMat | c | double | [2583 1]
+RESULT oldMat | csense | char | [1805 1] value=EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+RESULT oldMat | description | char | [1 11] value=iJO1366.mat
+RESULT oldMat | genes | cell | [1367 1] elem=char first=b1377
+RESULT oldMat | grRules | cell | [2583 1] elem=char first=
+RESULT oldMat | lb | double | [2583 1]
+RESULT oldMat | metCharges | double | [1805 1]
+RESULT oldMat | metFormulas | cell | [1805 1] elem=char first=C20H21N7O7
+RESULT oldMat | metNames | cell | [1805 1] elem=char first=10-Formyltetrahydrofolate
+RESULT oldMat | mets | cell | [1805 1] elem=char first=10fthf_c
+RESULT oldMat | modelID | char | [1 7] value=iJO1366
+RESULT oldMat | osenseStr | char | [1 3] value=max
+RESULT oldMat | rules | cell | [2583 1] elem=char first=
+RESULT oldMat | rxnGeneMat | double | [2583 1367]
+RESULT oldMat | rxnNames | cell | [2583 1] elem=char first=Chloramphenicol exchange
+RESULT oldMat | rxns | cell | [2583 1] elem=char first=EX_cm_e
+RESULT oldMat | subSystems | cell | [2583 1] elem=char first=Extracellular exchange
+RESULT oldMat | ub | double | [2583 1]
+RESULT oldXml | S | double | [485 554]
+RESULT oldXml | b | double | [485 1]
+RESULT oldXml | c | double | [554 1]
+RESULT oldXml | compNames | cell | [2 1] elem=char first=cytosol
+RESULT oldXml | comps | cell | [2 1] elem=char first=c
+RESULT oldXml | csense | char | [485 1] value=EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+RESULT oldXml | description | char | [1 10] value=iIT341.xml
+RESULT oldXml | geneEntrezID | cell | [339 1] elem=char first=900343
+RESULT oldXml | geneNames | cell | [339 1] elem=char first=HP0056
+RESULT oldXml | geneisncbigiID | cell | [339 1] elem=char first=15644687
+RESULT oldXml | geneisrefseq_locus_tagID | cell | [339 1] elem=char first=HP0056
+RESULT oldXml | geneisrefseq_nameID | cell | [339 1] elem=char first=
+RESULT oldXml | geneisrefseq_synonymID | cell | [339 1] elem=char first=
+RESULT oldXml | genes | cell | [339 1] elem=char first=HP0056
+RESULT oldXml | lb | double | [554 1]
+RESULT oldXml | metBiGGID | cell | [485 1] elem=char first=atp
+RESULT oldXml | metBioCycID | cell | [485 1] elem=char first=META:ATP
+RESULT oldXml | metChEBIID | cell | [485 1] elem=char first=CHEBI:15422; CHEBI:10789; CHEBI:10841; CHEBI:2359; CHEBI:22249; CHEBI:13236; CHEBI:237958; CHEBI:30616; CHEBI:57299; CHEBI:40938
+RESULT oldXml | metEnviPathID | cell | [485 1] elem=char first=
+RESULT oldXml | metFormulas | cell | [485 1] elem=char first=C10H12N5O13P3
+RESULT oldXml | metHMDBID | cell | [485 1] elem=char first=HMDB00538
+RESULT oldXml | metKEGGID | cell | [485 1] elem=char first=C00002
+RESULT oldXml | metLIPIDMAPSID | cell | [485 1] elem=char first=
+RESULT oldXml | metMetaNetXID | cell | [485 1] elem=char first=MNXM3
+RESULT oldXml | metNames | cell | [485 1] elem=char first=ATP C10H12N5O13P3
+RESULT oldXml | metSBOTerms | cell | [485 1] elem=char first=SBO:0000247
+RESULT oldXml | metSEEDID | cell | [485 1] elem=char first=cpd00002
+RESULT oldXml | metSLMID | cell | [485 1] elem=char first=
+RESULT oldXml | metisinchi_keyID | cell | [485 1] elem=char first=ZKHQWZAMYRWXGA-KQYNXXCUSA-J
+RESULT oldXml | metiskegg__46__drugID | cell | [485 1] elem=char first=D08646
+RESULT oldXml | metiskegg__46__glycanID | cell | [485 1] elem=char first=
+RESULT oldXml | metisreactome__46__compoundID | cell | [485 1] elem=char first=8878982; 389573; 8938081; 211579; 113593; 113592; 5632460; 5696069; 29358; 8869363; 6798184
+RESULT oldXml | metissabiorkID | cell | [485 1] elem=char first=34
+RESULT oldXml | mets | cell | [485 1] elem=char first=atp[c]
+RESULT oldXml | modelID | char | [1 6] value=iIT341
+RESULT oldXml | modelVersion | struct | [1 1]
+RESULT oldXml | osenseStr | char | [1 3] value=max
+RESULT oldXml | proteinisncbigeneID | cell | [339 1] elem=char first=900343
+RESULT oldXml | proteinisncbigiID | cell | [339 1] elem=char first=15644687
+RESULT oldXml | proteinisrefseq_locus_tagID | cell | [339 1] elem=char first=HP0056
+RESULT oldXml | proteinisrefseq_nameID | cell | [339 1] elem=char first=
+RESULT oldXml | proteinisrefseq_synonymID | cell | [339 1] elem=char first=
+RESULT oldXml | proteins | cell | [339 1] elem=char first=HP0056
+RESULT oldXml | rules | cell | [554 1] elem=char first=( x(77) & x(76) )
+RESULT oldXml | rxnBiGGID | cell | [554 1] elem=char first=CPPPGO
+RESULT oldXml | rxnBioCycID | cell | [554 1] elem=char first=META:RXN0-1461
+RESULT oldXml | rxnECNumbers | cell | [554 1] elem=char first=1.3.3.3
+RESULT oldXml | rxnKEGGID | cell | [554 1] elem=char first=R03220
+RESULT oldXml | rxnMetaNetXID | cell | [554 1] elem=char first=MNXR96880
+RESULT oldXml | rxnNames | cell | [554 1] elem=char first=Coproporphyrinogen oxidase (O2 required)
+RESULT oldXml | rxnRheaID | cell | [554 1] elem=char first=18257; 18258; 18259; 18260
+RESULT oldXml | rxnSBOTerms | cell | [554 1] elem=char first=SBO:0000176
+RESULT oldXml | rxnisreactome__46__reactionID | cell | [554 1] elem=char first=
+RESULT oldXml | rxnissabiorkID | cell | [554 1] elem=char first=
+RESULT oldXml | rxnisseed__46__reactionID | cell | [554 1] elem=char first=rxn02303
+RESULT oldXml | rxns | cell | [554 1] elem=char first=CPPPGO
+RESULT oldXml | ub | double | [554 1]
+RESULT newJ | S | double | [1805 2583]
+RESULT newJ | b | double | [1805 1]
+RESULT newJ | c | double | [2583 1]
+RESULT newJ | compNames | cell | [3 1] elem=char first=Cytoplasm
+RESULT newJ | comps | cell | [3 1] elem=char first=c
+RESULT newJ | csense | char | [1805 1] value=EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+RESULT newJ | description | char | [1 17] value=iJO1366.biggr.xml
+RESULT newJ | geneNames | cell | [1367 1] elem=char first=G_b1377
+RESULT newJ | genes | cell | [1367 1] elem=char first=b1377
+RESULT newJ | lb | double | [2583 1]
+RESULT newJ | metChEBIID | cell | [1805 1] elem=char first=CHEBI:195366
+RESULT newJ | metCharges | double | [1805 1]
+RESULT newJ | metFormulas | cell | [1805 1] elem=char first=C20H21N7O7
+RESULT newJ | metNames | cell | [1805 1] elem=char first=(6R)-10-formyltetrahydrofolate(2-)
+RESULT newJ | metSBOTerms | cell | [1805 1] elem=char first=SBO:0000247
+RESULT newJ | metisbiggrID | cell | [1805 1] elem=char first=10fthf_c:-2
+RESULT newJ | mets | cell | [1805 1] elem=char first=10fthf_c[c]
+RESULT newJ | modelID | char | [1 7] value=iJO1366
+RESULT newJ | modelVersion | struct | [1 1]
+RESULT newJ | osenseStr | char | [1 3] value=max
+RESULT newJ | proteins | cell | [1367 1] elem=char first=b1377
+RESULT newJ | rules | cell | [2583 1] elem=char first=
+RESULT newJ | rxnECNumbers | cell | [2583 1] elem=char first=
+RESULT newJ | rxnNames | cell | [2583 1] elem=char first=Exchange of p-cresol.
+RESULT newJ | rxnRheaID | cell | [2583 1] elem=char first=
+RESULT newJ | rxnSBOTerms | cell | [2583 1] elem=char first=SBO:0000627
+RESULT newJ | rxnisbiggrID | cell | [2583 1] elem=char first=EX_pcresol_c
+RESULT newJ | rxns | cell | [2583 1] elem=char first=EX_pcresol_c
+RESULT newJ | subSystems | cell | [2583 1] elem=char first=
+RESULT newJ | ub | double | [2583 1]
+RESULT newI | S | double | [485 554]
+RESULT newI | b | double | [485 1]
+RESULT newI | c | double | [554 1]
+RESULT newI | compNames | cell | [2 1] elem=char first=extracellular
+RESULT newI | comps | cell | [2 1] elem=char first=e
+RESULT newI | csense | char | [485 1] value=EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+RESULT newI | description | char | [1 16] value=iIT341.biggr.xml
+RESULT newI | geneNames | cell | [339 1] elem=char first=G_HP0056
+RESULT newI | genes | cell | [339 1] elem=char first=HP0056
+RESULT newI | lb | double | [554 1]
+RESULT newI | metCharges | double | [485 1]
+RESULT newI | metFormulas | cell | [485 1] elem=char first=
+RESULT newI | metNames | cell | [485 1] elem=char first=Pimelate
+RESULT newI | metSBOTerms | cell | [485 1] elem=char first=SBO:0000247
+RESULT newI | metisbiggrID | cell | [485 1] elem=char first=__iIT341__pime_e:0
+RESULT newI | mets | cell | [485 1] elem=char first=__iIT341__pime_e[e]
+RESULT newI | modelID | char | [1 6] value=iIT341
+RESULT newI | modelVersion | struct | [1 1]
+RESULT newI | osenseStr | char | [1 3] value=max
+RESULT newI | proteins | cell | [339 1] elem=char first=HP0056
+RESULT newI | rules | cell | [554 1] elem=char first=
+RESULT newI | rxnNames | cell | [554 1] elem=char first=EX_pime_LPAREN_e_RPAREN_
+RESULT newI | rxnSBOTerms | cell | [554 1] elem=char first=SBO:0000627
+RESULT newI | rxnisbiggrID | cell | [554 1] elem=char first=EX___iIT341__pime_e
+RESULT newI | rxns | cell | [554 1] elem=char first=EX___iIT341__pime_e
+RESULT newI | ub | double | [554 1]
+RESULT oldMat mets sample: 10fthf_c 12dgr120_c 12dgr140_c 12dgr141_c 12dgr160_c
+RESULT oldXml mets sample: atp[c] pi[c] malcoa[c] adp[c] ac[c]
+RESULT newJ mets: 10fthf_c[c] 12dgr120_c[c] 12dgr140_c[c] xyl__D_p[p] xylu__L_p[p] zn2_p[p]
+RESULT newI mets: __iIT341__pime_e[e] __iIT341__phe__L_e[e] __iIT341__pheme_e[e] __iIT341__uppg1_c[c] __iIT341__cpppg1_c[c] __iIT341__uri_c[c]
+RESULT oldMat rxns: EX_cm_e EX_cmp_e EX_co2_e EX_cobalt2_e | newJ rxns: EX_pcresol_c EX_5drib_c EX_aacald_c EX_amob_c
+RESULT oldXml rxns: CPPPGO CS CTPS1 CYOO_HP | newI rxns: EX___iIT341__pime_e EX___iIT341__phe__L_e EX___iIT341__pheme_e EX___iIT341__pi_e
+RESULT oldMat order: rxns sorted 0 mets sorted 0 | oldXml: rxns sorted 0 mets sorted 0 | newJ rxns sorted 0
+RESULT genes: oldMat b1377 b0241 b0929 ... newJ b1377 b0241 b0929
+RESULT FBA iJO1366 max old 0.982371812727 (stat 1) new 0.982371812727 (stat 1)
+RESULT FBA iJO1366 min old 0 (stat 1) new 0 (stat 1)
+RESULT FBA iIT341 max old 0.692812693473 (stat 1) new 0.692812693473 (stat 1)
+RESULT FBA iIT341 min old 0 (stat 1) new 0 (stat 1)
+RESULT webread class struct, fields recordsTotal,recordsFiltered,data, data class struct size [4881 1]
+RESULT data fields: model__bigg_id,model__organism,modelcollection__bigg_id,modelcount__metabolite_count,modelcount__reaction_count,modelcount__gene_count
+RESULT 404 webread error id [MATLAB:webservices:HTTP404StatusCodeError]: The server returned the status 404 with message "Not Found" in response to the request to URL https://bigg.bio/api/v3/nonexistent.

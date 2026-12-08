@@ -1,0 +1,20 @@
+# Test first (T004, T006, T007, T011): the updated tests against develop's functions (6de698345)
+
+Run on 2026-12-01 with verification/runFeatureTests.m, with develop's two functions (written by verification/extract_baseline.sh) first on the path.
+
+```
+RESULT baseline first on the path: <baseline>/loadBiGGModel.m
+RESULT testListBiGGModels.m: status failed (2 s)
+RESULT   message: JSON syntax error at line 1, column 1 (character 1): expected value but found '<'.
+RESULT   at testListBiGGModels line 49
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT testLoadBiGGModel.m: status failed (1 s)
+RESULT   message: Assertion failed.
+RESULT   at webread line 2
+RESULT   at loadBiGGModel line 63
+RESULT   at testLoadBiGGModel line 102
+```
+
+- testListBiGGModels fails as in CI: develop's listBiGGModels reads the old address with urlread (the test double for webread is not used) and gets the HTML of the redirect.
+- testLoadBiGGModel fails in its first offline assertion: develop's loadBiGGModel asks for the old list address (http://bigg.ucsd.edu/api/v2/models), which the test double rejects. The selection scenarios (T011) therefore cannot run against develop's code; their assertions are unchanged.
