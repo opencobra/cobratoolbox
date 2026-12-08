@@ -25,11 +25,19 @@ function [solution] = relaxFBA_cappedL1(model, param)
 %                      * .excludedReactionUB - n x 1 bool vector, reactions whose upper bound is excluded from relaxation
 %                      * .excludedMetabolites - bool vector of size m, metabolites excluded from relaxation
 %                      * .toBeUnblockedReactions - n x 1 vector indicating reactions to be unblocked
+%                        (default `zeros(n,1)`, no reaction to unblock):
+%
+%                        * 1 - impose v(i) >= 100*feasTol (the LP feasibility tolerance)
+%                        * -1 - impose v(i) <= -100*feasTol
+%                        * 0 - no constraint on v(i)
 %                      * .nbMaxIteration - stopping criterion, maximum number of iterations
 %                      * .epsilon - stopping criterion tolerance
 %                      * .theta - parameter of the capped-L1 approximation
 %                      * .maxUB - maximum finite upper bound used when relaxing bounds
-%                      * .minLB - minimum finite lower bound used when relaxing bounds
+%                        (default `max(max(ub), -min(lb))`)
+%                      * .minLB - minimum finite lower bound used when relaxing bounds: the
+%                        relaxed lower bound `lb - p` of a reaction whose lower bound may be
+%                        relaxed is not below minLB (default `min(-max(ub), min(lb))`)
 %                      * .maxRelaxR - maximum relaxation of any bound or equality constraint permitted
 %                      * .printLevel - verbosity of the progress output
 %                      * .gamma0 - zero-norm weight on the reaction rate
@@ -63,6 +71,14 @@ function [solution] = relaxFBA_cappedL1(model, param)
 % `m` - number of metabolites,
 % `n` - number of reactions
 %
+% NOTE:
+%    2026-12-08 (feature 20261208-133922-blocker-batch-a): a given
+%    `param.minLB` is kept, and `param.toBeUnblockedReactions` defaults to
+%    `zeros(n,1)`. Before: `param.minLB` was always replaced by its default
+%    `min(-max(ub), min(lb))` (the code tested for a field `maxLB` instead
+%    of `minLB`), and omitting `param.toBeUnblockedReactions` stopped with the
+%    error 'Unrecognized field name "toBeUnblockedReactions"'.
+%
 % .. Author: - Hoai Minh Le	20/11/2015
 
 [m,n] = size(model.S); %Check inputs
@@ -70,7 +86,7 @@ function [solution] = relaxFBA_cappedL1(model, param)
 if ~isfield(param,'maxUB')
     param.maxUB = max(max(model.ub),-min(model.lb));
 end
-if ~isfield(param,'maxLB')
+if ~isfield(param,'minLB')
     param.minLB = min(-max(model.ub),min(model.lb));
 end
 if ~isfield(param,'maxRelaxR')
@@ -97,6 +113,9 @@ if exist('param','var')
     end
     if isfield(param,'excludedMetabolites') == 0
         param.excludedMetabolites = false(m,1);
+    end
+    if isfield(param,'toBeUnblockedReactions') == 0
+        param.toBeUnblockedReactions = zeros(n,1); % no reaction to unblock
     end
 
     if isfield(param,'nbMaxIteration') == 0

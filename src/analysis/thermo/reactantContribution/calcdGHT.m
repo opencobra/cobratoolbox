@@ -22,7 +22,8 @@ function [dGf0, dHf0, mf, aveHbound, aveZi, lambda, gpfnsp] = calcdGHT(dGzero, d
 %    temp:           temperature 273.15 K to 313.15 K
 %
 % OPTIONAL INPUT:
-%    dHzero:         `p x 1` standard enthalpy of formation at 298.15 K
+%    dHzero:         `p x 1` standard enthalpy of formation at 298.15 K,
+%                    assumed independent of temperature; empty ([]) if unknown
 %    chi:            electrical potential
 %    Legendre:       {(1), 0} Legendre Transformation for specifc pHr?
 %    LegendreCHI:    {(1), 0} Legendre Transformation for specifc electrical potential?
@@ -30,7 +31,19 @@ function [dGf0, dHf0, mf, aveHbound, aveZi, lambda, gpfnsp] = calcdGHT(dGzero, d
 %
 % OUTPUT:
 %    dGf0:           reactant standard transformed Gibbs energy of formation
-%    dHf0:           reactant standard transformed enthalpy of formation
+%    dHf0:           reactant standard transformed enthalpy of formation,
+%                    -temp^2 d(dGf0/temp)/dtemp (Gibbs-Helmholtz), computed
+%                    when dHzero is given and the reactant has 1, 2 or 3
+%                    species. It is NaN, without an error or a warning, when
+%                    dHzero is empty or the reactant has 4 or more species.
+%                    It is NaN with a warning (identifier
+%                    `COBRA:calcdGHT:dHf0NaN`), and no error, when the closed
+%                    form gives NaN: an exponential overflows (2 or 3
+%                    species whose standard Gibbs energies of formation are
+%                    about -1760 kJ/mol or lower, e.g. ADP and ATP) or an
+%                    input is NaN. dHf0 is always the enthalpy of the reactant
+%                    transformed at pHr: the Legendre option does not apply
+%                    to it.
 %    mf:             mole fraction of each species within a pseudoisomer group
 %    aveHbound:      average number of protons bound to a reactant
 %    aveZi:          average charge of a reactant
@@ -55,6 +68,19 @@ function [dGf0, dHf0, mf, aveHbound, aveZi, lambda, gpfnsp] = calcdGHT(dGzero, d
 %
 % Multiple Precision Toolbox for MATLAB by Ben Barrowes (mptoolbox_1.1)
 % http://www.mathworks.com/matlabcentral/fileexchange/6446
+%
+% NOTE:
+%    2026-12-08 (feature 20261208-133922-blocker-batch-a): dHf0 is computed
+%    when dHzero is given and the reactant has 1, 2 or 3 species, as described
+%    under OUTPUT. Before:
+%     - dHf0 was always NaN: dHzero was set to [] before the enthalpy was
+%       computed ("makes script faster to leave this out for now"), so a
+%       given dHzero was used only for the van't Hoff adjustment of the
+%       species Gibbs energies.
+%     - The enthalpy code, which never ran, stopped with an error for a
+%       reactant of 4 or more species and when the closed form gave NaN; both
+%       now return NaN, the latter with a warning, so that callers that
+%       received NaN before do not stop.
 %
 % .. Author: -Ronan M.T. Fleming
 
@@ -190,9 +216,7 @@ if strcmp(which('mp'),'') || 1 %TODO install
 %     fprintf('%s\n',int2str(length(dGzero)));
 
     %isomer group thermodynamic standard transformed Enthalpy of
-    %formation for a reactant
-    %%%%%%% makes script faster to leave this out for now.
-    dHzero=[];
+    %formation for a reactant of 1, 2 or 3 species, -t^2 d(dGf0/t)/dt
     if ~isempty(dHzero)
         %make temperature a smaller variable
         t=temp;
@@ -206,10 +230,6 @@ if strcmp(which('mp'),'') || 1 %TODO install
                 C=zi(1);
                 D=nH(1);
                 dHf0 =(B*(1+1.6*is^0.5)*s*v + (C^2)*(is^0.5)*(t^2)*(2*s*t*u-r*v)+D*(is^0.5)*(t^2)*(-2*s*t*u+r*v)) / ((1+1.6*is^0.5)*s*v);
-
-                if isnan(dHf0)
-                    error('No multiple precision toolbox: NaN returned if exp(x) gets too large')
-                end
             case 2
                 %see Mathematica file dHfn.nb
                 A=dGzero(1);
@@ -246,11 +266,6 @@ if strcmp(which('mp'),'') || 1 %TODO install
                 %             s.*t.*u+(-0.1E1).*r.*v)))).*(B.*(1+0.16E1.*is.^0.5E0).*s.*v+C.^2.* ...
                 %             is.^0.5E0.*t.^2.*(0.2E1.*s.*t.*u+(-0.1E1).*r.*v)+D.*is.^0.5E0.*t.^2.*(( ...
                 %             -0.2E1).*s.*t.*u+r.*v)));
-
-                if isnan(dHf0)
-                    %see Mathematica file dHfn.nb
-                    error('No multiple precision toolbox: NaN returned if exp(x) gets too large')
-                end
             case 3
 
                 A=dGzero(1);
@@ -394,17 +409,14 @@ if strcmp(which('mp'),'') || 1 %TODO install
                 %             p.*s.*v+q.*t.*(s.*t.*u+(-0.1E1).*r.*v))))...
                 %             *(f*(1+1.6*is.^0.5)*s*v+g^2*is^0.5*t.^2*(2*s*t*u-r*v)+h*is^0.5*t^2*(-2*s*t*u+r*v)));
                 %             dHf0=denominatorInv*numerator;
-
-                if isnan(dHf0)
-                    %see Mathematica file dHfn.nb
-                    error('No multiple precision toolbox: NaN returned if exp(x) gets too large')
-                end
             otherwise
+                %no closed form for 4 or more species: NaN, without an error
                 dHf0 = NaN;
         end
-        if isnan(dHf0)
+        if isnan(dHf0) && length(dGzero) <= 3
             %see Mathematica file dHfn.nb
-            error('Too many species in reactant so standard transformed enthalpy is NaN')
+            warning('COBRA:calcdGHT:dHf0NaN', ['Standard transformed enthalpy is NaN: ' ...
+                'exp(x) overflows without a multiple precision toolbox, or an input is NaN.'])
         end
     else
         %changed to NaN 20 July 2009

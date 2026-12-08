@@ -3,10 +3,17 @@
 % Purpose:
 %     - removeRxns(model, rxnRemoveList, ...) removes the listed reactions from every reaction
 %       field of the model, the metabolites they leave unused (metFlag, metRemoveMethod), the
-%       additional constraints C, d, dsense, ctrs, ctrNames they leave behind
-%       (ctrsRemoveMethod 'exclusive', 'inclusive', 'infeasible' with an LP per constraint, or
-%       'legacy'), and updates the forward-backward match of an irreversible model (irrevFlag).
-%       Quarantined: no behaviour of removeRxns is asserted until the defects below are fixed.
+%       additional constraints that ctrsRemoveMethod selects, and updates the forward-backward
+%       match of an irreversible model (irrevFlag). This test checks, on hand-built models: the
+%       removed reactions and metabolites with both metRemoveMethod values, metFlag, character
+%       input, the positional (old) call form, an unknown reaction, an invalid parameter,
+%       irrevFlag, a constraint that involves no removed reaction, and a reaction ID that occurs
+%       twice in the model: every copy is removed with a warning, and FBA then carries no flux
+%       through it (feature 20261130-122828-duplicate-rxn-ids).
+%     - Every ctrsRemoveMethod ('exclusive', 'inclusive', 'legacy', 'infeasible', an unknown
+%       value), with and without ctrs, with ctrNames and with extra variables (D); the forms of
+%       the removed lists; FBA on the 'infeasible' results (feature
+%       20261208-110251-remove-rxns-mets-fixes).
 %
 % Function under test:
 %     src/reconstruction/refinement/removeRxns.m

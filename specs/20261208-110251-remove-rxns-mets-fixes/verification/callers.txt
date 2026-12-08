@@ -1,0 +1,28 @@
+Callers' tests on the final code (T023), R2025a, 2026-12-08, runFeatureTests, 8G session.
+testXomicsToModel_* skip themselves outside the full mode; testEntropicFluxBalanceAnalysis needs mosek.
+
+RESULT test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m: status passed (0 s)
+RESULT test/verifiedTests/reconstruction/testRefinement/testRemoveMetabolites.m: status passed (0 s)
+RESULT test/verifiedTests/reconstruction/testConstraintModifications/testConstraintModifciation.m: status passed (0 s)
+RESULT test/verifiedTests/analysis/testFASTCORE/testFASTCORE.m: status passed (0 s)
+RESULT test/verifiedTests/analysis/testThermo/testCycleFreeFlux.m: status passed (6 s)
+RESULT test/verifiedTests/analysis/testTopology/testGenerateFullRowRankFR.m: status passed (17 s)
+RESULT test/verifiedTests/base/testEntropicFBA/testEntropicFluxBalanceAnalysis.m: status skipped (0 s)
+RESULT   message: mosek is a required solver for the test and not available on your system.
+RESULT   at prepareTest line 441
+RESULT   at testEntropicFluxBalanceAnalysis line 36
+RESULT   at run line 112
+RESULT test/verifiedTests/dataIntegration/testRFASTCORMICS/testRFASTCORMICS.m: status passed (0 s)
+RESULT test/verifiedTests/dataIntegration/testXomicsToModel/testRegulariseMitochondrialReactions.m: status passed (2 s)
+RESULT test/verifiedTests/dataIntegration/testXomicsToModel/testXomicsToModel_fastCore.m: status skipped (0 s)
+RESULT   message: testXomicsToModel_fastCore is full-mode-only (heavyweight ~10 min); skipped in fast mode.
+RESULT   at testXomicsToModel_fastCore line 25
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/dataIntegration/testXomicsToModel/testXomicsToModel_thermoKernel.m: status skipped (0 s)
+RESULT   message: testXomicsToModel_thermoKernel is full-mode-only (heavyweight ~10 min); skipped in fast mode.
+RESULT   at testXomicsToModel_thermoKernel line 25
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/reconstruction/testStoichiometricConsistency/testStoichiometricConsistency.m: status passed (13 s)
+

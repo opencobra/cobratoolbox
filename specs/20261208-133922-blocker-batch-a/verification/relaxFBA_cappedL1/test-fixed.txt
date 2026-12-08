@@ -1,0 +1,2 @@
+# testRelaxFBA_cappedL1 on the fixed relaxFBA_cappedL1.m (run_tests.sh, 2026-12-08, gurobi)
+RESULT test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m: status passed (0 s)

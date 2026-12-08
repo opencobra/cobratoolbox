@@ -1,0 +1,8 @@
+test/verifiedTests/base/testUtilities/testIssueConfirmationWarning.m|src/base/utilities/issueConfirmationWarning.m
+test/verifiedTests/reconstruction/testStoichiometricConsistency/testMinCardinalityConservationRelaxationVector.m|src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m
+test/verifiedTests/analysis/testMultiSpeciesModelling/testUseDiet.m|src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/useDiet.m
+test/verifiedTests/visualization/testCellDesigner/testPosition.m|src/visualization/cellDesigner/position.m
+test/verifiedTests/dataIntegration/testChemoInformatics/testFindRXNFiles.m|src/dataIntegration/chemoInformatics/RXN/findRXNFiles.m
+test/verifiedTests/analysis/testMgPipe/testParsave.m|src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/parsave.m
+test/verifiedTests/design/testTrimGdel/testReadGeneRules.m|src/design/TrimGdel/readGeneRules.m
+test/verifiedTests/visualization/testMetabolicCartography/testMapFormula.m|src/visualization/metabolicCartography/mapFormula.m

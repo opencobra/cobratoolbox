@@ -1,0 +1,93 @@
+Scan of the distributed models that carry constraints (scanCoupledModels.m, microbeRemoval.m),
+R2025a, gurobi, 2026-12-08. old = removeRxns_base (ffdc57f96), new = removeRxns_new (this feature),
+both with the default ctrsRemoveMethod and metFlag false.
+
+SCAN gurobi available: 1
+SCAN Harvey_1_03d: 81094 reactions, 103600 constraints; rows with 0/1/2/3+ entries: 0/27/101144/2429
+SCAN Harvey_1_03d: two-entry rows: 103452 leftovers redundant, 98836 not redundant
+SCAN Harvey_1_03d: reactions in some constraint: 70009; in a shared constraint (result of the default differs structurally): 70009; whose removal leaves a non-redundant two-entry row: 27; in a row with 3+ entries: 1723
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Kidney_biomass_maintenance: 9534
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Liver_biomass_maintenance: 8937
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Colon_biomass_maintenance: 7703
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Lung_biomass_maintenance: 4933
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Brain_biomass_maintenance: 4709
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Heart_biomass_maintenance: 4478
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Muscle_biomass_maintenance: 4171
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Pancreas_biomass_maintenance: 3705
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Skin_biomass_maintenance: 3659
+SCAN Harvey_1_03d:   non-redundant leftovers when removing Testis_biomass_maintenance: 3652
+SCAN Harvey_1_03d: FBA of the full model: stat 1, f 0
+SCAN Harvey_1_03d: remove Kidney_biomass_maintenance: constraints kept old 93103, new 103599
+SCAN Harvey_1_03d: remove Kidney_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+SCAN Harvey_1_03d: remove Colon_10FTHFtm: constraints kept old 103598, new 103600
+SCAN Harvey_1_03d: remove Colon_10FTHFtm: FBA old stat 1 f 0; new stat 1 f 0
+SCAN Harvey_1_03d: remove Colon_biomass_maintenance: constraints kept old 95226, new 103599
+SCAN Harvey_1_03d: remove Colon_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+SCAN Harvetta_1_03d: 83521 reactions, 107351 constraints; rows with 0/1/2/3+ entries: 0/29/104892/2430
+SCAN Harvetta_1_03d: two-entry rows: 107369 leftovers redundant, 102415 not redundant
+SCAN Harvetta_1_03d: reactions in some constraint: 72328; in a shared constraint (result of the default differs structurally): 72328; whose removal leaves a non-redundant two-entry row: 29; in a row with 3+ entries: 1723
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Kidney_biomass_maintenance: 9550
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Liver_biomass_maintenance: 8953
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Colon_biomass_maintenance: 7661
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Lung_biomass_maintenance: 4918
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Brain_biomass_maintenance: 4712
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Heart_biomass_maintenance: 4469
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Muscle_biomass_maintenance: 4198
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Skin_biomass_maintenance: 3695
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Pancreas_biomass_maintenance: 3666
+SCAN Harvetta_1_03d:   non-redundant leftovers when removing Agland_biomass_maintenance: 3362
+SCAN Harvetta_1_03d: FBA of the full model: stat 1, f 0
+SCAN Harvetta_1_03d: remove Kidney_biomass_maintenance: constraints kept old 96839, new 107350
+SCAN Harvetta_1_03d: remove Kidney_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+SCAN Harvetta_1_03d: remove Colon_10FTHFtm: constraints kept old 107349, new 107351
+SCAN Harvetta_1_03d: remove Colon_10FTHFtm: FBA old stat 1 f 0; new stat 1 f 0
+SCAN Harvetta_1_03d: remove Colon_biomass_maintenance: constraints kept old 99022, new 107350
+SCAN Harvetta_1_03d: remove Colon_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+SCAN mWBM_CSM5MCXD_male: 266525 reactions, 376314 constraints; rows with 0/1/2/3+ entries: 0/76/373809/2429
+SCAN mWBM_CSM5MCXD_male: two-entry rows: 376117 leftovers redundant, 371501 not redundant
+SCAN mWBM_CSM5MCXD_male: reactions in some constraint: 254550; in a shared constraint (result of the default differs structurally): 254550; whose removal leaves a non-redundant two-entry row: 123; in a row with 3+ entries: 1723
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing Kidney_biomass_maintenance: 9534
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing Liver_biomass_maintenance: 8937
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing Colon_biomass_maintenance: 7703
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing panBacteroides_uniformis_biomassPan: 6862
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing panBacteroides_ovatus_biomassPan: 6726
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing panParabacteroides_merdae_biomassPan: 6548
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing panBacteroides_fragilis_biomassPan: 6129
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing panBacteroides_thetaiotaomicron_biomassPan: 6117
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing panBacteroides_cellulosilyticus_biomassPan: 6101
+SCAN mWBM_CSM5MCXD_male:   non-redundant leftovers when removing panBacteroides_xylanisolvens_biomassPan: 5902
+SCAN mWBM_CSM5MCXD_male: FBA of the full model: stat 1, f 1
+SCAN mWBM_CSM5MCXD_male: remove Kidney_biomass_maintenance: constraints kept old 365817, new 376313
+SCAN mWBM_CSM5MCXD_male: remove Kidney_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+SCAN mWBM_CSM5MCXD_male: remove Colon_10FTHFtm: constraints kept old 376312, new 376314
+SCAN mWBM_CSM5MCXD_male: remove Colon_10FTHFtm: FBA old stat 1 f 1; new stat 1 f 1
+SCAN mWBM_CSM5MCXD_male: remove Colon_biomass_maintenance: constraints kept old 367940, new 376313
+SCAN mWBM_CSM5MCXD_male: remove Colon_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+SCAN mWBM_CSM5MCY2_female: 254418 reactions, 358879 constraints; rows with 0/1/2/3+ entries: 0/74/356375/2430
+SCAN mWBM_CSM5MCY2_female: two-entry rows: 358852 leftovers redundant, 353898 not redundant
+SCAN mWBM_CSM5MCY2_female: reactions in some constraint: 242339; in a shared constraint (result of the default differs structurally): 242339; whose removal leaves a non-redundant two-entry row: 113; in a row with 3+ entries: 1723
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing Kidney_biomass_maintenance: 9550
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing Liver_biomass_maintenance: 8953
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing Colon_biomass_maintenance: 7661
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing panBacteroides_uniformis_biomassPan: 6862
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing panBacteroides_ovatus_biomassPan: 6726
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing panParabacteroides_merdae_biomassPan: 6548
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing panBacteroides_fragilis_biomassPan: 6129
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing panBacteroides_thetaiotaomicron_biomassPan: 6117
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing panBacteroides_cellulosilyticus_biomassPan: 6101
+SCAN mWBM_CSM5MCY2_female:   non-redundant leftovers when removing panBacteroides_xylanisolvens_biomassPan: 5902
+SCAN mWBM_CSM5MCY2_female: FBA of the full model: stat 1, f 1
+SCAN mWBM_CSM5MCY2_female: remove Kidney_biomass_maintenance: constraints kept old 348367, new 358878
+SCAN mWBM_CSM5MCY2_female: remove Kidney_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+SCAN mWBM_CSM5MCY2_female: remove Colon_10FTHFtm: constraints kept old 358877, new 358879
+SCAN mWBM_CSM5MCY2_female: remove Colon_10FTHFtm: FBA old stat 1 f 1; new stat 1 f 1
+SCAN mWBM_CSM5MCY2_female: remove Colon_biomass_maintenance: constraints kept old 350550, new 358878
+SCAN mWBM_CSM5MCY2_female: remove Colon_biomass_maintenance: FBA old stat 0 f NaN; new stat 0 f NaN
+
+microbeRemoval('<shim>', 'test/models/mat/mWBM_CSM5MCXD_male.mat', 'panBacteroides_uniformis_biomassPan'):
+MICROBE panBacteroides_uniformis_biomassPan: 6862 coupling constraints, 4573 coupled reactions
+MICROBE constraints kept: old 369451, new 376313
+MICROBE model objective (Whole_body_objective_rxn): old stat 0 f NaN; new stat 0 f NaN
+MICROBE max flux of panBacteroides_uniformis_IEX_12dgr180[u]tr: full model stat 1 f 5.91154; old default stat 0 f NaN; new default stat 0 f NaN
+MICROBE max flux of panBacteroides_uniformis_G3PAT141: full model stat 1 f 62.9588; old default stat 0 f NaN; new default stat 0 f NaN
+MICROBE max flux of panBacteroides_uniformis_AMETRNAMTi: full model stat 1 f 62.9588; old default stat 0 f NaN; new default stat 0 f NaN

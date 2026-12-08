@@ -12,6 +12,8 @@ function [metRXNBool, rxnRXNBool, internalRxnBool] = findRXNFiles(model, rxnfile
 %                     * .S - `m` x `n` stoichiometric matrix
 %                     * .SConsistentRxnBool - `n` x 1 boolean vector, true for stoichiometrically consistent reactions (used if present)
 %                     * .SIntRxnBool - `n` x 1 boolean vector, true for internal reactions (used when .SConsistentRxnBool is absent)
+%                     * .mets - `m` x 1 metabolite identifiers (needed when both fields above are absent:
+%                       the internal reactions are then found with findSExRxnInd)
 %
 %    rxnfileDir:    path to directory containing atom mapped reactions. One .RXN file per reaction with each filename matching to model.rxns{i}
 %
@@ -19,6 +21,15 @@ function [metRXNBool, rxnRXNBool, internalRxnBool] = findRXNFiles(model, rxnfile
 %    metRXNBool:         `m x 1` boolean vector true for metabolites in atom mapped reactions
 %    rxnRXNBool:         `n x 1` boolean vector true for atom mapped reactions
 %    internalRxnBool:    `n x 1` boolean vector true for reactions considered internal
+%                        (a logical column, whatever the shape of the field it is taken from)
+%
+% NOTE:
+%    2026-12-08 (feature 20261208-133922-blocker-batch-a): internalRxnBool is
+%    assigned on every call, as a logical column. Before, it was assigned only
+%    when some reaction had no RXN file, so a call with three outputs stopped
+%    with 'Output argument "internalRxnBool" ... not assigned' when every
+%    reaction had one; and a row vector in the model field was returned as a
+%    row.
 %
 % .. Author: - Ronan M.T. Fleming, 2022
 
@@ -42,23 +53,23 @@ rxnRXNBool = (ismember(model.rxns,aRxns)); % True for atom mapped reactions
 
 assert(any(rxnRXNBool), 'No RXN files found for model reactions.\nCheck that rxnfile names match reaction identifiers in rxns.');
 
-if any(~rxnRXNBool)
-    if isfield(model,'SConsistentRxnBool')
-        internalRxnBool = model.SConsistentRxnBool;
-    else
-        if ~isfield(model,'SIntRxnBool')
-            if isfield(model,'mets')
-                %attempts to finds the reactions in the model which export/import from the model
-                %boundary i.e. mass unbalanced reactions
-                %e.g. Exchange reactions
-                %     Demand reactions
-                %     Sink reactions
-                model = findSExRxnInd(model,[],0);
-            end
-        end
-        internalRxnBool = model.SIntRxnBool;
+% Internal reactions
+if isfield(model,'SConsistentRxnBool')
+    internalRxnBool = model.SConsistentRxnBool;
+else
+    if ~isfield(model,'SIntRxnBool')
+        %attempts to finds the reactions in the model which export/import from the model
+        %boundary i.e. mass unbalanced reactions
+        %e.g. Exchange reactions
+        %     Demand reactions
+        %     Sink reactions
+        model = findSExRxnInd(model,[],0);
     end
- 
+    internalRxnBool = model.SIntRxnBool;
+end
+internalRxnBool = logical(internalRxnBool(:));
+
+if any(~rxnRXNBool)
     if any(~rxnRXNBool & internalRxnBool)
         
         fprintf('RXN files found for %d internal reactions.\n', sum(rxnRXNBool & internalRxnBool));

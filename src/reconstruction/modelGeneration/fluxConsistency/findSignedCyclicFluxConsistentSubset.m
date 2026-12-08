@@ -250,7 +250,7 @@ modelOrig.signedCyclicFluxConsistentRxnBool=signedCyclicFluxConsistentRxnBool;
 %Extract flux consistent submodel
 if 0 && any(~model.signedCyclicFluxConsistentRxnBool)
     %removes reactions and maintains stoichiometric consistency
-    [fluxConsistModel, ~] = removeRxns(modelOrig, modelOrig.rxns(~signedCyclicFluxConsistentRxnBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+    [fluxConsistModel, ~] = removeRxns(modelOrig, modelOrig.rxns(~signedCyclicFluxConsistentRxnBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
     try
         fluxConsistModel = removeUnusedGenes(fluxConsistModel);
     catch ME

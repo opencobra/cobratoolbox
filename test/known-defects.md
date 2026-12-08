@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-918 known defects in 500 functions (335 wrong-result, 300 error, 75 unusable-option, 141 cosmetic, 67 limitation).
+906 known defects in 495 functions (327 wrong-result, 291 error, 76 unusable-option, 144 cosmetic, 68 limitation).
 
 ## Summary
 
@@ -102,7 +102,7 @@
 | `src/analysis/igemRNA/filterNonFluxReactions/filterNonFluxReactions.m` | wrong-result | The result file is written next to the result folder, not into it | `test/verifiedTests/analysis/testFilterNonFluxReactions/testFilterNonFluxReactions.m` |
 | `src/analysis/igemRNA/findUpDownRegulatedGenes/findUpDownRegulatedGenes.m` | limitation | Errors when the source sheet holds no gene | `test/verifiedTests/analysis/testFindUpDownRegulatedGenes/testFindUpDownRegulatedGenes.m` |
 | `src/analysis/igemRNA/findUpDownRegulatedGenes/findUpDownRegulatedGenes.m` | wrong-result | Genes are matched by row position, not by gene ID | `test/verifiedTests/analysis/testFindUpDownRegulatedGenes/testFindUpDownRegulatedGenes.m` |
-| `src/analysis/multiSpecies/SteadyCom/subroutines/SteadyComSubroutines.m` | error | 'initialize' reads modelCom.indCom before building it from infoCom | `test/verifiedTests/analysis/testSteadyCom/testSteadyComSubroutines.m` |
+| `src/analysis/multiSpecies/SteadyCom/subroutines/SteadyComSubroutines.m` | unusable-option | 'updateLPcom' called without BMcon stops although grCur and GRfx have defaults | `test/verifiedTests/analysis/testSteadyCom/testSteadyComSubroutines.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/additionalAnalysis/correlateFluxWithTaxonAbundance.m` | error | Every call stops with an error when the taxonomy is prepared for export | `test/verifiedTests/analysis/testAdditionalAnalysis/testCorrelateFluxWithTaxonAbundance.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/additionalAnalysis/drawSecPot.m` | error | No reaction above the cutoff stops with an error instead of drawing | `test/verifiedTests/analysis/testAdditionalAnalysis/testDrawSecPot.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/additionalAnalysis/drawSecPot.m` | cosmetic | The help describes the cutoff test differently from the code | `test/verifiedTests/analysis/testAdditionalAnalysis/testDrawSecPot.m` |
@@ -119,7 +119,6 @@
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/mgSimResCollect.m` | wrong-result | The feasibility of every diet is read from the last diet | `test/verifiedTests/analysis/testMgPipe/testMgSimResCollect.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/mgSimResCollect.m` | error | Two samples stop with an error in the PCoA | `test/verifiedTests/analysis/testMgPipe/testMgSimResCollect.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/mgSimResCollect.m` | wrong-result | Uptake of an exchange missing from a sample is copied from the previous sample | `test/verifiedTests/analysis/testMgPipe/testMgSimResCollect.m` |
-| `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/parsave.m` | wrong-result | A structure without a rxns field is silently not saved | `test/verifiedTests/analysis/testMgPipe/testParsave.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/plotMappingInfo.m` | error | The documented matrix inputs stop with an error | `test/verifiedTests/analysis/testMgPipe/testPlotMappingInfo.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/plotMappingInfo.m` | wrong-result | The heatmap shows only the first four individuals | `test/verifiedTests/analysis/testMgPipe/testPlotMappingInfo.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/retrieveModelStats.m` | wrong-result | The size plot is never produced without a stratification file | `test/verifiedTests/analysis/testMgPipe/testRetrieveModelStats.m` |
@@ -133,8 +132,7 @@
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/printUptakeBoundCom.m` | limitation | A model without indCom cannot be printed | `test/verifiedTests/analysis/testMultiSpeciesModelling/testPrintUptakeBoundCom.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/printUptakeBoundCom.m` | limitation | A model without infoCom fails after the default abbreviations are built | `test/verifiedTests/analysis/testMultiSpeciesModelling/testPrintUptakeBoundCom.m` |
 | `src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/printUptakeBoundCom.m` | cosmetic | Continuation lines of long names are printed as the literal text %30s in the host layout | `test/verifiedTests/analysis/testMultiSpeciesModelling/testPrintUptakeBoundCom.m` |
-| `src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/useDiet.m` | error | A diet with fewer rows than columns stops with an index error | `test/verifiedTests/analysis/testMultiSpeciesModelling/testUseDiet.m` |
-| `src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/useDiet.m` | limitation | Numeric bounds become NaN | `test/verifiedTests/analysis/testMultiSpeciesModelling/testUseDiet.m` |
+| `src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/useDiet.m` | cosmetic | printLevel 0 switches every warning on when it returns | `test/verifiedTests/analysis/testMultiSpeciesModelling/testUseDiet.m` |
 | `src/analysis/parsimoniousFBA/pFBA.m` | error | A call with one output stops with an error | `test/verifiedTests/analysis/testpFBA/testpFBA.m` |
 | `src/analysis/persephone/additionalFunctions/combineFluxResults.m` | error | Errors for a common germ-free sample preceded by a sample of the first run only | `test/verifiedTests/analysis/testPersephone/testCombineFluxResults.m` |
 | `src/analysis/persephone/additionalFunctions/combineFluxResults.m` | wrong-result | Shadow prices of the second run are dropped when the folders hold different samples | `test/verifiedTests/analysis/testPersephone/testCombineFluxResults.m` |
@@ -186,8 +184,8 @@
 | `src/analysis/relaxedFBA/plotRelaxedFBA.m` | cosmetic | The count of external bounds relaxed also counts internal lower bounds | `test/verifiedTests/analysis/testRelaxedFBA/testPlotRelaxedFBA.m` |
 | `src/analysis/relaxedFBA/plotRelaxedFBA.m` | cosmetic | The first character of each reaction formula is printed as its character code | `test/verifiedTests/analysis/testRelaxedFBA/testPlotRelaxedFBA.m` |
 | `src/analysis/relaxedFBA/plotRelaxedFBA.m` | cosmetic | The tables of upper bound relaxations are headed "lower bounds relaxed" | `test/verifiedTests/analysis/testRelaxedFBA/testPlotRelaxedFBA.m` |
-| `src/analysis/relaxedFBA/relaxFBA_cappedL1.m` | error | Omitting the documented option toBeUnblockedReactions stops with an error | `test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m` |
-| `src/analysis/relaxedFBA/relaxFBA_cappedL1.m` | unusable-option | The documented option minLB is ignored and replaced by its default | `test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m` |
+| `src/analysis/relaxedFBA/relaxFBA_cappedL1.m` | error | Status 3 at the first iteration stops with an error when printLevel > 0 | `test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m` |
+| `src/analysis/relaxedFBA/relaxFBA_cappedL1.m` | unusable-option | The documented option excludedReactions has no effect | `test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m` |
 | `src/analysis/relaxedFBA/relaxedFBA.m` | limitation | A generic LP without rxns and mets stops with an error | `test/verifiedTests/analysis/testRelaxedFBA/testRelaxedFBA.m` |
 | `src/analysis/relaxedFBA/relaxedFBA.m` | error | Extra variables given only by model.D stop with an error | `test/verifiedTests/analysis/testRelaxedFBA/testRelaxedFBA.m` |
 | `src/analysis/robustnessAnalysis/doubleRobustnessAnalysis.m` | wrong-result | objRxn is ignored unless objType is also given | `test/verifiedTests/analysis/testRobustnessAnalysis/testDoubleRobustnessAnalysis.m` |
@@ -278,7 +276,7 @@
 | `src/analysis/thermo/protons/getMetabolitepKa.m` | wrong-result | Mol files are missed when another file precedes them or their name holds a dot or 'mol' | `test/verifiedTests/analysis/testThermo/testGetMetabolitepKa.m` |
 | `src/analysis/thermo/protons/moleFractionStats.m` | error | Fewer than two cytoplasmic reactants with a spread distribution stop the call | `test/verifiedTests/analysis/testThermo/testMoleFractionStats.m` |
 | `src/analysis/thermo/protons/plotActivityCoefficients.m` | wrong-result | The output lambda holds the ionic-strength curves, not the activity coefficients of the species | `test/verifiedTests/analysis/testThermo/testPlotActivityCoefficients.m` |
-| `src/analysis/thermo/reactantContribution/calcdGHT.m` | wrong-result | The standard transformed enthalpy dHf0 is always NaN | `test/verifiedTests/analysis/testThermo/testCalcdGHT.m` |
+| `src/analysis/thermo/reactantContribution/calcdGHT.m` | limitation | With Legendre = 0, dHf0 is not the enthalpy of the returned dGf0 | `test/verifiedTests/analysis/testThermo/testCalcdGHT.m` |
 | `src/analysis/thermo/reactantContribution/setCommonZeroStandardGibbsEnergyOfFormation.m` | error | Every call stops at getCompartment with Too many input arguments | `test/verifiedTests/analysis/testThermo/testSetCommonZeroStandardGibbsEnergyOfFormation.m` |
 | `src/analysis/thermo/reactantContribution/thermodynamicAdjustmentToStoichiometry.m` | error | An internal reaction with carbon dioxide stops with an index error | `test/verifiedTests/analysis/testThermo/testThermodynamicAdjustmentToStoichiometry.m` |
 | `src/analysis/thermo/reactantContribution/thermodynamicAdjustmentToStoichiometry.m` | error | Every call stops at getCompartment with Too many input arguments | `test/verifiedTests/analysis/testThermo/testThermodynamicAdjustmentToStoichiometry.m` |
@@ -389,14 +387,9 @@
 | `src/analysis/wholeBody/PSCMToolbox/getStatsOrganComp.m` | wrong-result | The results file named in the help text is never written | `test/verifiedTests/analysis/testWholeBody/testGetStatsOrganComp.m` |
 | `src/analysis/wholeBody/PSCMToolbox/io/addReactionsHH.m` | unusable-option | The coupling factor given by the caller is ignored | `test/verifiedTests/analysis/testWholeBody/testAddReactionsHH.m` |
 | `src/analysis/wholeBody/PSCMToolbox/io/addReactionsHH.m` | wrong-result | rxnGeneMat is not updated for the gene rules of the added reactions | `test/verifiedTests/analysis/testWholeBody/testAddReactionsHH.m` |
-| `src/analysis/wholeBody/PSCMToolbox/optimizeWBModel.m` | wrong-result | QPold rescales the bounds but not the coupling constraints | `test/verifiedTests/analysis/testWholeBody/testOptimizeWBModel.m` |
-| `src/analysis/wholeBody/PSCMToolbox/optimizeWBModel.m` | cosmetic | The CPLEX status text is never printed | `test/verifiedTests/analysis/testWholeBody/testOptimizeWBModel.m` |
-| `src/analysis/wholeBody/PSCMToolbox/optimizeWBModel.m` | cosmetic | The original status of gurobi is printed as a number | `test/verifiedTests/analysis/testWholeBody/testOptimizeWBModel.m` |
-| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | error | A solve without a solution stops the function with an undefined-function error | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
-| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | unusable-option | The documented LPSolver value 'ILOGcomplex' stops the function with an error | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
-| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | limitation | The status column holds the solver's own status, not the documented codes | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
-| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | cosmetic | The time per organ is printed in exponential notation | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
-| `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m` | wrong-result | ExclList is ignored for the blood exchanges of every organ but the kidney | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m` |
+| `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m` | limitation | A model without one of the literature-constraint reactions stops with an error | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m` |
+| `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m` | cosmetic | The help does not list the OrgansWeights field of IndividualParameters | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m` |
+| `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m` | cosmetic | The help gives the urine concentrations in uM; the code uses umol/mmol creatinine | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m` |
 | `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased_old.m` | wrong-result | ExclList is ignored for the blood exchanges of every organ but the kidney | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased_old.m` |
 | `src/analysis/wholeBody/PSCMToolbox/setConstraints/readInDietFromVMH.m` | limitation | Flux values are rounded to the default precision of num2str | `test/verifiedTests/analysis/testWholeBody/testReadInDietFromVMH.m` |
 | `src/analysis/wholeBody/PSCMToolbox/setConstraints/setDietConstraints.m` | error | A user diet with numeric flux values stops with an error | `test/verifiedTests/analysis/testWholeBody/testSetDietConstraints.m` |
@@ -569,7 +562,6 @@
 | `src/base/utilities/generateStructFunction.m` | error | A numeric array with more than two dimensions stops with an error and leaves the file open | `test/verifiedTests/base/testUtilities/testGenerateStructFunction.m` |
 | `src/base/utilities/generateStructFunction.m` | wrong-result | Numeric values lose their class and digits beyond the 15th | `test/verifiedTests/base/testUtilities/testGenerateStructFunction.m` |
 | `src/base/utilities/getGlobalValue.m` | limitation | The value of a global named globalName cannot be read | `test/verifiedTests/base/testUtilities/testGetGlobalValue.m` |
-| `src/base/utilities/issueConfirmationWarning.m` | wrong-result | The confirmation is asked only on a jenkins home, the opposite of the documentation | `test/verifiedTests/base/testUtilities/testIssueConfirmationWarning.m` |
 | `src/base/utilities/restoreEnvironment.m` | cosmetic | The printed path is cut at a folder name with a % sign | `test/verifiedTests/base/testUtilities/testRestoreEnvironment.m` |
 | `src/base/utilities/setGlobal.m` | limitation | A global named globalName cannot be set | `test/verifiedTests/base/testUtilities/testSetGlobal.m` |
 | `src/base/utilities/updateStructData.m` | limitation | A structure update is ignored when the original field is not a structure | `test/verifiedTests/base/testTools/testUpdateStructData.m` |
@@ -974,8 +966,6 @@
 | `src/visualization/cellDesigner/parseCD.m` | limitation | A reaction written on one line makes the function loop forever | `test/verifiedTests/visualization/testCellDesigner/testParseCD.m` |
 | `src/visualization/cellDesigner/parseCD.m` | cosmetic | Debug output of the keyword table, of every line read and of intermediate values | `test/verifiedTests/visualization/testCellDesigner/testParseCD.m` |
 | `src/visualization/cellDesigner/parseCD.m` | limitation | The input file is left open | `test/verifiedTests/visualization/testCellDesigner/testParseCD.m` |
-| `src/visualization/cellDesigner/position.m` | error | An attribute name that occurs more than once in the line stops the function | `test/verifiedTests/visualization/testCellDesigner/testPosition.m` |
-| `src/visualization/cellDesigner/position.m` | cosmetic | Debug output of the start index, the rest of the line and the end index | `test/verifiedTests/visualization/testCellDesigner/testPosition.m` |
 | `src/visualization/cellDesigner/readCD.m` | limitation | Attributes missing from the first reaction are dropped for all reactions | `test/verifiedTests/visualization/testCellDesigner/testReadCD.m` |
 | `src/visualization/cellDesigner/readCD.m` | cosmetic | Debug output of the attribute list and of the whole partial result | `test/verifiedTests/visualization/testCellDesigner/testReadCD.m` |
 | `src/visualization/cellDesigner/updateCD.m` | error | A text without "<species " lines stops with an error | `test/verifiedTests/visualization/testCellDesigner/testUpdateCD.m` |
@@ -1016,7 +1006,6 @@
 | `src/visualization/metabolicCartography/defaultLookMap.m` | wrong-result | An included species named as an ion makes the main species of the same index an ION | `test/verifiedTests/visualization/testMetabolicCartography/testDefaultLookMap.m` |
 | `src/visualization/metabolicCartography/findRxnsInMap.m` | error | A list with a reaction name absent from the map is an error | `test/verifiedTests/visualization/testMetabolicCartography/testFindRxnsInMap.m` |
 | `src/visualization/metabolicCartography/findRxnsInMap.m` | error | A single reaction name found once leaves the output rxnIDref unassigned | `test/verifiedTests/visualization/testMetabolicCartography/testFindRxnsInMap.m` |
-| `src/visualization/metabolicCartography/mapFormula.m` | error | Fails instead of returning empty lists when no listed reaction is in the map | `test/verifiedTests/visualization/testMetabolicCartography/testMapFormula.m` |
 | `src/visualization/metabolicCartography/removeCDReactions.m` | cosmetic | A name listed twice is reported as not present in the map | `test/verifiedTests/visualization/testMetabolicCartography/testRemoveCDReactions.m` |
 | `src/visualization/metabolicCartography/removeCDReactions.m` | wrong-result | A species still used as modifier by a kept reaction is removed, leaving dangling references | `test/verifiedTests/visualization/testMetabolicCartography/testRemoveCDReactions.m` |
 | `src/visualization/metabolicCartography/removeCDReactions.m` | wrong-result | A species that only modifies removed reactions is kept | `test/verifiedTests/visualization/testMetabolicCartography/testRemoveCDReactions.m` |
@@ -1998,13 +1987,13 @@
 
 ### `src/analysis/multiSpecies/SteadyCom/subroutines/SteadyComSubroutines.m`
 
-#### 'initialize' reads modelCom.indCom before building it from infoCom
+#### 'updateLPcom' called without BMcon stops although grCur and GRfx have defaults
 
-- **Severity**: error
-- **Trigger**: SteadyComSubroutines('initialize', modelCom) with modelCom having S, b, c, lb, ub, rxns, mets and infoCom (fields spBm, EXcom, EXsp, spAbbr, rxnSps, metSps) but no indCom, e.g. a one-reaction model with infoCom.spBm = {'r'}
-- **Observed**: 'Unrecognized field name "indCom".' at line 72 (MATLAB R2025a): lines 72-73 use modelCom.indCom before the test of line 76, so lines 76-83 never build it
-- **Expected**: indCom is derived from infoCom (line 82), as the header says (at least one of infoCom and indCom is needed)
-- **Source lines**: 72-73, 76-83
+- **Severity**: unusable-option
+- **Trigger**: SteadyComSubroutines('updateLPcom', modelCom), ('updateLPcom', modelCom, grCur) or ('updateLPcom', modelCom, grCur, GRfx), i.e. fewer than four inputs
+- **Observed**: 'Not enough input arguments.' at line 441 (MATLAB R2025a): LPproblem is not given, so the LP matrix is constructed, and BMcon, which has no default, is read
+- **Expected**: the LP matrix is constructed, as the help says for an LPproblem that is not given; lines 403-411 set the defaults of grCur and GRfx for these shorter calls, so an absent BMcon would add no biomass constraint
+- **Source lines**: 403-404, 408-413, 441
 - **Documented in**: `test/verifiedTests/analysis/testSteadyCom/testSteadyComSubroutines.m`
 
 ### `src/analysis/multiSpecies/microbiomeModelingToolbox/additionalAnalysis/correlateFluxWithTaxonAbundance.m`
@@ -2169,17 +2158,6 @@
 - **Source lines**: 81, 95-97
 - **Documented in**: `test/verifiedTests/analysis/testMgPipe/testMgSimResCollect.m`
 
-### `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/parsave.m`
-
-#### A structure without a rxns field is silently not saved
-
-- **Severity**: wrong-result
-- **Trigger**: parsave(fullfile(tempname, 'x.mat'), struct('a', 1))
-- **Observed**: no file is written and no warning or error is raised (the isfield test on line 15 has no else branch)
-- **Expected**: per the header ('Saves a data variable (e.g., model)'), the structure is saved; the callers in the toolbox pass only models or cell arrays. Severity audit 2026-11-15: INPUTS document data as "name of variable"; a struct without a rxns field is a documented data variable and is silently not saved (no else branch at line 15)
-- **Source lines**: 15
-- **Documented in**: `test/verifiedTests/analysis/testMgPipe/testParsave.m`
-
 ### `src/analysis/multiSpecies/microbiomeModelingToolbox/mgPipe/plotMappingInfo.m`
 
 #### The documented matrix inputs stop with an error
@@ -2319,22 +2297,13 @@
 
 ### `src/analysis/multiSpecies/microbiomeModelingToolbox/pairwiseInteractionModeling/useDiet.m`
 
-#### A diet with fewer rows than columns stops with an index error
+#### printLevel 0 switches every warning on when it returns
 
-- **Severity**: error
-- **Trigger**: useDiet(model, {'EX_a(e)', '-5', '10'}) or useDiet(model, {'EX_a(e)', '-5', '10'; 'EX_b(e)', '-2', '3'}) on a model with the exchanges EX_a(e), EX_b(e), EX_c(e) (createModel); likewise one constraint with two columns
-- **Observed**: "Index in position 1 exceeds array bounds. Index must not exceed 1." (two rows: "... must not exceed 2.") at line 54 (MATLAB R2025a): the loop of line 52 runs to length(dietConstraints), the larger dimension of the cell array, so it reads rows the diet does not have; a diet with three rows and three columns is applied correctly (lower bounds -5, -2, -1 and upper bounds 10, 3, 1)
-- **Expected**: the bounds of the listed exchanges set, whatever the number of rows
-- **Source lines**: 52-54
-- **Documented in**: `test/verifiedTests/analysis/testMultiSpeciesModelling/testUseDiet.m`
-
-#### Numeric bounds become NaN
-
-- **Severity**: limitation
-- **Trigger**: useDiet(model, {'EX_a(e)', -5; 'EX_b(e)', -2}), bounds given as numbers
-- **Observed**: the lower bounds of EX_a(e) and EX_b(e) are NaN (MATLAB R2025a): str2double of a double is NaN; the same bounds as text ('-5', '-2') give -5 and -2
-- **Expected**: numeric bounds applied as they are, or rejected with a message
-- **Source lines**: 54, 57, 62, 65
+- **Severity**: cosmetic
+- **Trigger**: warning('off', 'all'); useDiet(model, diet, 0)
+- **Observed**: (R2025a, 2026-12-08) every warning is on after the call: each changeRxnBounds call of printLevel 0 is wrapped in warning('off','all') ... warning('on','all'), which does not restore the caller's warning state
+- **Expected**: the caller's warning state unchanged
+- **Source lines**: 37-39, 46-48, 56-58, 64-66
 - **Documented in**: `test/verifiedTests/analysis/testMultiSpeciesModelling/testUseDiet.m`
 
 ### `src/analysis/parsimoniousFBA/pFBA.m`
@@ -2858,22 +2827,22 @@
 
 ### `src/analysis/relaxedFBA/relaxFBA_cappedL1.m`
 
-#### Omitting the documented option toBeUnblockedReactions stops with an error
+#### Status 3 at the first iteration stops with an error when printLevel > 0
 
 - **Severity**: error
-- **Trigger**: relaxFBA_cappedL1(model, struct('printLevel', 0, 'nbMaxIteration', 2)) with the model above (no toBeUnblockedReactions field), gurobi
-- **Observed**: (R2025a, 2026-11-23) 'Unrecognized field name "toBeUnblockedReactions".' at line 326 (relaxFBA_cappedL1_solveSubProblem): every other option gets a default in lines 70-141, this one none
-- **Expected**: a default of zeros(n, 1) (no reaction to unblock), as relaxedFBA uses
-- **Source lines**: 326
+- **Trigger**: relaxFBA_cappedL1(model, struct('toBeUnblockedReactions', zeros(3, 1), 'printLevel', 1)) with the chain model of this test, when the first subproblem LP has status 3 (solveCobraLP gives it for ibm_cplex codes 5, 6, 10-12, 21 and 22, and for linprog exit flag -1; observed with a stub solveCobraLP that returns status 3)
+- **Observed**: (R2025a, 2026-12-08) "Unrecognized function or variable 'obj_new'." at line 316: it prints obj_new, error_obj and error_x, which only a subproblem of status 1 sets (lines 278-280)
+- **Expected**: the solution of status 3 is returned with its warning, as with printLevel 0
+- **Source lines**: 316
 - **Documented in**: `test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m`
 
-#### The documented option minLB is ignored and replaced by its default
+#### The documented option excludedReactions has no effect
 
 - **Severity**: unusable-option
-- **Trigger**: relaxFBA_cappedL1(model, param) with param.minLB set and no param.maxLB, e.g. model.S = sparse([1 -1]), b = 0, c = [0; 0], lb = [-5; 1], ub = [10; 10], csense = 'E', param = struct('minLB', -1, 'printLevel', 2, 'nbMaxIteration', 1, 'toBeUnblockedReactions', zeros(2, 1)), gurobi
-- **Observed**: (R2025a, 2026-11-23) the parameter display of line 151 shows minLB: -10: line 73 tests isfield(param, 'maxLB') (an option that is not documented or used) instead of 'minLB', so line 74 always overwrites minLB with min(-max(ub), min(lb)) = -10
-- **Expected**: minLB: -1 - a given minLB is kept and bounds the relaxed lower bounds (line 431)
-- **Source lines**: 73-74
+- **Trigger**: relaxFBA_cappedL1(model, param) with model.S = sparse([1 1]), b = 0, c = [0; 0], lb = [1; 1], ub = [10; 10], csense = 'E', param = struct('excludedMetabolites', true, 'excludedReactions', [true; true], 'toBeUnblockedReactions', zeros(2, 1)), gurobi
+- **Observed**: (R2025a, 2026-12-08) stat 1 with v = [1; -1] and p = [0; 2]: the lower bound of reaction 2 is relaxed. excludedReactions is read only inside `if 0` (lines 479-486); the code that runs excludes the bounds of excludedReactionLB and excludedReactionUB only. relaxedFBA merges excludedReactions into these two options before it calls this function, so its calls are not affected
+- **Expected**: no bound of an excluded reaction is relaxed, as with excludedReactionLB = excludedReactionUB = [true; true]: here the subproblem is infeasible (stat 0)
+- **Source lines**: 479-486
 - **Documented in**: `test/verifiedTests/analysis/testRelaxedFBA/testRelaxFBA_cappedL1.m`
 
 ### `src/analysis/relaxedFBA/relaxedFBA.m`
@@ -3808,13 +3777,13 @@
 
 ### `src/analysis/thermo/reactantContribution/calcdGHT.m`
 
-#### The standard transformed enthalpy dHf0 is always NaN
+#### With Legendre = 0, dHf0 is not the enthalpy of the returned dGf0
 
-- **Severity**: wrong-result
-- **Trigger**: any call, e.g. calcdGHT(-100, -50, -1, 3, 7, 0.25, 298.15)
-- **Observed**: dHf0 = NaN; line 195 sets dHzero = [] before the enthalpy branch ("makes script faster to leave this out for now")
-- **Expected**: the documented output "reactant standard transformed enthalpy of formation"; dHzero is a documented OPTIONAL INPUT ("`p x 1` standard enthalpy of formation at 298.15 K") and dHf0 a documented OUTPUT, so the documented input is ignored and the documented output is always NaN (severity audit T009a)
-- **Source lines**: 195-196, 411
+- **Severity**: limitation
+- **Trigger**: calcdGHT([-396.45; -369.31], [-485.76; -486.01], [0; -1], [4; 3], 7, 0.25, 310.15, 0, 0)
+- **Observed**: dHf0 is the enthalpy of the reactant transformed at pHr (the closed forms always use the pH factor (10^-pHr)^nH and the ionic-strength term with z^2 - nH), while dGf0 is computed without the Legendre transformation for pH (no pH term, z^2 only)
+- **Expected**: Legendre is documented as the "Legendre Transformation for specific pHr", so with Legendre = 0 dHf0 = -T^2 d(dGf0/T)/dT of the returned dGf0 (no transformation); the help (2026-12-08) states that the Legendre option does not apply to dHf0
+- **Source lines**: 162-165, 232, 244-249, 285-310
 - **Documented in**: `test/verifiedTests/analysis/testThermo/testCalcdGHT.m`
 
 ### `src/analysis/thermo/reactantContribution/setCommonZeroStandardGibbsEnergyOfFormation.m`
@@ -5000,13 +4969,31 @@
 
 ### `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m`
 
-#### ExclList is ignored for the blood exchanges of every organ but the kidney
+#### A model without one of the literature-constraint reactions stops with an error
 
-- **Severity**: wrong-result
-- **Trigger**: a model with the reaction Liver_EX_xyz(e)_[bc] (Liver_xyz[e] <=> xyz[bc], bounds -1000/1000, xyz not in the HMDB table); physiologicalConstraintsHMDBbased(model, IndividualParameters, {'Liver_EX_xyz(e)_[bc]'})
-- **Observed**: MATLAB R2025a: the lower bound becomes -21.6 (default concentration 20 uM x liver plasma flow), the same as without ExclList; the general blood branch (lines 447-525) never consults ExclList, which only the kidney (line 425), CSF (line 605, HMDB input only) and urine (line 749) branches merge into their exclusion lists
-- **Expected**: the bounds of a reaction in ExclList unchanged (documented: "list of reaction identifiers that should not receive an updated bound")
-- **Source lines**: 447-525, 602-603
+- **Severity**: limitation
+- **Trigger**: a model with the reactions Liver_EX_xyz(e)_[bc], Kidney_EX_xyz(e)_[bc] and EX_urea[u] only (bounds -1000/1000); IndividualParameters as in the fixture of this test; physiologicalConstraintsHMDBbased(model, IndividualParameters) (HMDB input)
+- **Observed**: MATLAB R2025a: error "Operands to the logical AND (&&) and OR (||) operators must be convertible to logical scalar values" at line 890: the bounds of Muscle_EX_glc_D(e)_[bc], absent from the model, are empty; the same holds for each of the eight literature reactions
+- **Expected**: the literature constraint of a reaction the model does not have is skipped (as changeRxnBounds does for the air and water reactions), or the help states that the model must contain the eight reactions
+- **Source lines**: 890, 901, 915, 957, 982, 998, 1010, 1024
+- **Documented in**: `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m`
+
+#### The help does not list the OrgansWeights field of IndividualParameters
+
+- **Severity**: cosmetic
+- **Trigger**: IndividualParameters with every field the help lists (no OrgansWeights), a model with the eight reactions of the literature constraints (Muscle_EX_glc_D(e)_[bc], Muscle_EX_ala_L(e)_[bc], RBC_EX_glc_D(e)_[bc], Liver_EX_ala_L(e)_[bc], Liver_EX_glc_D(e)_[bc], Adipocytes_EX_glyc(e)_[bc], Brain_EX_glc_D(e)_[csf], Brain_EX_o2(e)_[csf]); physiologicalConstraintsHMDBbased(model, IndividualParameters)
+- **Observed**: MATLAB R2025a: error 'Unrecognized field name "OrgansWeights".' at line 967 (the brain weight of the brain oxygen constraint)
+- **Expected**: the help lists OrgansWeights (organ names in column 1, weights in g in column 2) among the fields of IndividualParameters
+- **Source lines**: 19-38, 967
+- **Documented in**: `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m`
+
+#### The help gives the urine concentrations in uM; the code uses umol/mmol creatinine
+
+- **Severity**: cosmetic
+- **Trigger**: a model with EX_xyz[u] (xyz[u] ->, bounds -1000/1000, xyz not in the HMDB urine table); IndividualParameters with MConDefaultUrMax 20, MConDefaultUrMin 0, MConUrCreatinineMax 1.2, UrFlowRate 2000; physiologicalConstraintsHMDBbased(model, IndividualParameters)
+- **Observed**: the upper bound is 20 x 0.10608 x 2000 / 1e6 = 0.004243 mmol/day: the default (like the HMDB urine table and direct urine input) is multiplied by the creatinine concentration in mmol/L (1.2 mg/dL x 10 / 113.1179), i.e. read as umol/mmol creatinine; the help says "Metabolite concentrations are given in uM" and MConDefaultUrMax/MConDefaultUrMin "(uM)", which would give 20 x 2000 / 1e6 = 0.04 mmol/day
+- **Expected**: the help gives urine concentrations in umol/mmol creatinine
+- **Source lines**: 3, 32-33, 688-690
 - **Documented in**: `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m`
 
 ### `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased_old.m`
@@ -6727,17 +6714,6 @@
 - **Source lines**: 13-14
 - **Documented in**: `test/verifiedTests/base/testUtilities/testGetGlobalValue.m`
 
-### `src/base/utilities/issueConfirmationWarning.m`
-
-#### The confirmation is asked only on a jenkins home, the opposite of the documentation
-
-- **Severity**: wrong-result
-- **Trigger**: any call, for example issueConfirmationWarning('probe message') on a machine whose HOME does not contain 'jenkins'
-- **Observed**: the warning is issued and the function returns at once without asking for a confirmation; with HOME set to '/var/lib/jenkins' (setenv) it calls input and, in a -batch session, stops with "Support for user input is required, which is not available on this platform." (MATLAB:services:MissingRequiredCapability, line 22; R2025a, 2026-11-15)
-- **Expected**: as the help text ("blocks execution until confirmation by the user") and the comment of line 21 ("stall only if we are NOT on jenkins! I.e. not on the CI") say, ask for a confirmation outside jenkins and continue without asking on jenkins
-- **Source lines**: 20-26
-- **Documented in**: `test/verifiedTests/base/testUtilities/testIssueConfirmationWarning.m`
-
 ### `src/base/utilities/restoreEnvironment.m`
 
 #### The printed path is cut at a folder name with a % sign
@@ -8111,31 +8087,13 @@
 
 ### `src/design/TrimGdel/readGeneRules.m`
 
-#### A model without any gene rule stops with an error
+#### The error for mixed operators writes the workspace to readGeneRules.mat
 
-- **Severity**: error
-- **Trigger**: readGeneRules(model) with every model.grRules entry empty
-- **Observed**: error "Unrecognized function or variable 'term2'." at line 115
-- **Expected**: empty term and zero counts
-- **Source lines**: 115
-- **Documented in**: `test/verifiedTests/design/testTrimGdel/testReadGeneRules.m`
-
-#### A rule enclosed in parentheses stops with an error
-
-- **Severity**: error
-- **Trigger**: readGeneRules(model) with model.rxns = {'r1'}, model.genes = {'g1'; 'g2'} and model.grRules = {'(g1 or g2)'} (also '(g1)', a single gene whose name contains "or" or "and" such as 'gor', and ecoli_core_model from getDistributedModel, many of whose rules, e.g. "(b3925 or b4232)" of FBP, are enclosed in parentheses)
-- **Observed**: error "Index exceeds the number of array elements. Index must not exceed 1." at line 83: after the inner term is replaced, "(term_1)" (or "(g1)") is left, whose single word has no operator unit(2)
-- **Expected**: parentheses around a whole rule or a single gene accepted, as in the grRules of the distributed models
-- **Source lines**: 41-42, 75-89
-- **Documented in**: `test/verifiedTests/design/testTrimGdel/testReadGeneRules.m`
-
-#### reactionKO2term points into the term list before it is reordered
-
-- **Severity**: wrong-result
-- **Trigger**: model.rxns = {'r1';'r2';'r3';'r4';'r5'}, model.genes = {'g1';'g2';'g3';'g4'}, model.grRules = {'g1'; 'g1 and g2'; ''; '(g1 and g2) or g3'; 'g3 or g4'}
-- **Observed**: reactionKO2term = [1 2 0 4 5] but the returned term lists term_2 first, so term(1).output is 'term_2', not 'reactionKO_1', and term(2) is reactionKO_1; lines 103-115 reorder term (internal terms first) after lines 48 and 93 set the map
-- **Expected**: term(reactionKO2term(i)).output equal to reactionKO_<i> for every reaction i with a rule, as the help text documents
-- **Source lines**: 48, 93, 103-115
+- **Severity**: cosmetic
+- **Trigger**: readGeneRules(model) with model.grRules = {'g1 and g2 or g3'}
+- **Observed**: (R2025a, 2026-12-08) before the error 'Boolean functions are inappropriate.' the function saves its workspace to readGeneRules.mat in the current folder
+- **Expected**: the error, without a file written in the caller's folder
+- **Source lines**: 106
 - **Documented in**: `test/verifiedTests/design/testTrimGdel/testReadGeneRules.m`
 
 ### `src/design/analyzeOptKnock.m`
@@ -10367,22 +10325,13 @@
 
 ### `src/reconstruction/refinement/convertToIrreversible.m`
 
-#### Coupling constraints keep their sign for flipped (_r) reactions
+#### orderReactions reorders the rows of S when the model has as many metabolites as the irreversible model has reactions
 
 - **Severity**: wrong-result
-- **Trigger**: model = createModel({'R1', 'R2', 'R3'}, {'', '', ''}, {'a[c] <=> b[c]', 'b[c] <=> c[c]', 'c[c] <=> a[c]'}, 'lowerBoundList', [-10 -10 -10], 'upperBoundList', [10 0 10], 'printLevel', 0); model.C = sparse([1 2 3]); model.d = 5; model.dsense = 'L'; model.ctrs = {'k1'}; model.ctrNames = {'k1'}; irrev = convertToIrreversible(model)
-- **Observed**: (R2025a, 2026-11-23) irrev.rxns = {R1_f, R2_r, R3_f, R1_b, R3_b} and full(irrev.C) = [1 2 3 -1 -3]: lines 83-88 negate S(:, R2), c and the bounds of the flipped R2 but not C(:, R2), so the constraint v1 + 2*v2 + 3*v3 <= 5 becomes v1 - 2*v2 + 3*v3 <= 5 in the original fluxes
-- **Expected**: C = [1 -2 3 -1 -3]; the split backward reactions are negated (line 127), and C must be negated in the same way for flipped reactions
-- **Source lines**: 82-89
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testConvertToIrreversible.m`
-
-#### orderReactions errors for a model with coupling constraints
-
-- **Severity**: error
-- **Trigger**: the model above; convertToIrreversible(model, 'orderReactions', true)
-- **Observed**: (R2025a, 2026-11-23) "Unable to perform assignment because the indices on the left side are not compatible with the size of the right side." at line 182: C (1 x 5) .* reacdir (5 x 1) expands to 5 x 5; with k constraints, k ~= 1 and k ~= n, the product errors at line 181; the new columns were already negated at line 127, so multiplying by reacdir would negate them a second time
-- **Expected**: C with columns reordered as the reactions (backward after forward), signs as after line 127
-- **Source lines**: 180-182
+- **Trigger**: model = createModel({'R1', 'R2', 'R3'}, {'', '', ''}, {'a[c] <=> b[c] + d[c]', 'b[c] <=> c[c]', 'c[c] <=> a[c] + e[c]'}, 'lowerBoundList', [-10 -10 -10], 'upperBoundList', [10 0 10], 'printLevel', 0); irrev = convertToIrreversible(model, 'orderReactions', true)
+- **Observed**: (R2025a, 2026-12-08) irrev.rxns = {R1_f, R1_b, R2_r, R3_f, R3_b} and irrev.mets keep the order a, b, c, d, e, but the rows of irrev.S are reordered (a, d, b, c, e) and its columns are not: column 2 of irrev.S is R2_r, not R1_b. Line 203 takes the dimension of S whose size is the number of reactions, and checks the rows first
+- **Expected**: the columns of S reordered with the reactions and its rows unchanged, as for any other number of metabolites (the fixtures of this test have 3 metabolites and 4 or 5 irreversible reactions)
+- **Source lines**: 203-204
 - **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testConvertToIrreversible.m`
 
 ### `src/reconstruction/refinement/convertToReversible.m`
@@ -10796,26 +10745,6 @@
 - **Source lines**: 30, 32
 - **Documented in**: `test/verifiedTests/visualization/testCellDesigner/testParseCD.m`
 
-### `src/visualization/cellDesigner/position.m`
-
-#### An attribute name that occurs more than once in the line stops the function
-
-- **Severity**: error
-- **Trigger**: position({'<reaction metaid="re1" id="re2">'}, 'id') (id also occurs inside metaid)
-- **Observed**: (R2025a, 2026-11-15) prints 'p_st = 19 28' and fails with 'Colon operands must be real scalars.' at line 25: every match of strfind is kept, so p_st is a vector (older MATLAB releases took the first element of a colon operand and would return the value of metaid, 're1')
-- **Expected**: the value of the attribute id, 're2'
-- **Source lines**: 21-25, 33, 37
-- **Documented in**: `test/verifiedTests/visualization/testCellDesigner/testPosition.m`
-
-#### Debug output of the start index, the rest of the line and the end index
-
-- **Severity**: cosmetic
-- **Trigger**: any call, e.g. position({'<celldesigner:line width="1.0" color="ff000000"/>'}, 'color')
-- **Observed**: (R2025a, 2026-11-15) 'p_st = 39', 'ff000000"/>' and '46' are printed before the value 'ff000000' is returned
-- **Expected**: no output
-- **Source lines**: 23, 27, 34
-- **Documented in**: `test/verifiedTests/visualization/testCellDesigner/testPosition.m`
-
 ### `src/visualization/cellDesigner/readCD.m`
 
 #### Attributes missing from the first reaction are dropped for all reactions
@@ -11221,17 +11150,6 @@
 - **Expected**: rxnID = 2 and rxnIDref = {'r2'}
 - **Source lines**: 26-34
 - **Documented in**: `test/verifiedTests/visualization/testMetabolicCartography/testFindRxnsInMap.m`
-
-### `src/visualization/metabolicCartography/mapFormula.m`
-
-#### Fails instead of returning empty lists when no listed reaction is in the map
-
-- **Severity**: error
-- **Trigger**: a map without the reactions of rxnList, e.g. mapFormula(map, {'RX'}) with any map structure whose rxnName does not contain 'RX', such as the four-reaction map (HEX1, PGI, HEX1, PFK) of the wave 11 version of this test (also with the first output only)
-- **Observed**: MATLAB R2025a prints 'Attention : 1 reaction(s) not present in the map!!!' and raises 'Output argument "formulaList" (and possibly others) not assigned a value in the execution with "mapFormula" function.'; formulaList and rxnsList are assigned only inside the loop over the present reactions.
-- **Expected**: empty formulaList and rxnsList, absentRxns = {'RX'}, duplicatedRxns empty; absentRxns is a documented output and line 41 prints 'Attention : N reaction(s) not present in the map!!!', so absent reactions are an intended input, which fails when every listed reaction is absent (severity audit T009a)
-- **Source lines**: 51, 99-100
-- **Documented in**: `test/verifiedTests/visualization/testMetabolicCartography/testMapFormula.m`
 
 ### `src/visualization/metabolicCartography/removeCDReactions.m`
 
