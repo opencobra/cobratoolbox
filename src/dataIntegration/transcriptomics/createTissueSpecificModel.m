@@ -314,7 +314,7 @@ if funcModel ==1
     [~,fluxConsistentRxnBool] = findFluxConsistentSubset(tissueModel,paramConsistency);
     remove=tissueModel.rxns(fluxConsistentRxnBool==0);
     %tissueModel = removeRxns(tissueModel,remove);
-    tissueModel = removeRxns(tissueModel, remove,'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+    tissueModel = removeRxns(tissueModel, remove,'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
     tissueModel = removeUnusedGenes(tissueModel);
 end
 

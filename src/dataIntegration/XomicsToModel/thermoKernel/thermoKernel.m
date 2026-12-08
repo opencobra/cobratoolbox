@@ -876,7 +876,7 @@ if isfield(model,'activeRxn')
     model = rmfield(model,'activeRxn');
 end
 
-[thermoModel,metRemoveList]= removeRxns(model, model.rxns(~thermoModelRxnBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','inclusive');
+[thermoModel,metRemoveList]= removeRxns(model, model.rxns(~thermoModelRxnBool),'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
 metRemoveBoolTest=ismember(model.mets,metRemoveList);
 if ~all(~thermoModelMetBool==metRemoveBoolTest)
     error('inconsistent metabolite removal')

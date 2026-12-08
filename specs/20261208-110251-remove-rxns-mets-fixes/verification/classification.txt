@@ -1,0 +1,66 @@
+Classification of the tests that failed or were killed in the comparison run (T020), R2025a, 2026-12-08.
+Each test rerun alone (10G), first with the fixed code, then with the base commit's removeRxns,
+removeMetabolites and 7 switched callers first on the path (extract_baseline.sh, ffdc57f96).
+testConstraintModifciation was rerun after the 'legacy' field-removal fix (see review.md).
+
+== fixed code
+RESULT test/verifiedTests/reconstruction/testConstraintModifications/testConstraintModifciation.m: status passed (1 s)
+RESULT test/verifiedTests/base/testPyPath/testGet_py_path.m: status failed (11 s)
+RESULT   message: Unable to resolve the name 'py.sys.path'.
+RESULT   at testGet_py_path line 39
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/analysis/testReactingMoieties/testExtractBondSubgraphs.m: status failed (1 s)
+RESULT   message: extractBondSubgraphs raised a different error from the pre-change function (namedBIGNodes): expected MATLAB:UndefinedFunction: Undefined function 'eq' for input arguments of type 'cell'.; got MATLAB:math:mustBeNumericCharOrLogical: Invalid data type. Argument must be numeric, char, or logical. (src/analysis/topology/reactingMoieties/extractBondSubgraphs.m:458).
+RESULT   at testExtractBondSubgraphs line 61
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/analysis/testReactingMoieties/testClassifySubgraphIsomorphism.m: status failed (2 s)
+RESULT   message: classifySubgraphIsomorphism raised a different error from the pre-change helper (error case 1): expected MATLAB:table:IllegalVarSubscript: Table variable names must be strings or character vectors.; got MATLAB:table:IllegalVarSubscript: A table variable name must be a string scalar or a character vector. (<matlabroot>/toolbox/matlab/datatypes/tabular/@tabular/dotReference.m:231).
+RESULT   at testClassifySubgraphIsomorphism line 129
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/tutorialDerived/analysis/vonBertalanffy/findThermoConsistentFluxSubset/tutorial_findThermoConsistentFluxSubset.m: status failed (0 s)
+RESULT   message: Unrecognized function or variable 'driver_thermoModelLoad'.
+RESULT   at tutorial_findThermoConsistentFluxSubset line 62
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/tutorialDerived/dataIntegration/thermoKernel/tutorial_thermoKernel.m: status failed (0 s)
+RESULT   message: Unrecognized function or variable 'driver_thermoModelLoad'.
+RESULT   at tutorial_thermoKernel line 27
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/analysis/testEcosystem/testEcosystemScenarios.m: status passed (29 s)
+RESULT test/verifiedTests/analysis/testEcosystem/testPlotEcosystemGrid.m: status passed (18 s)
+RESULT test/verifiedTests/base/testTools/testSetWorkerCount.m: status passed (11 s)
+== base code (extract_baseline.sh, ffdc57f96, first on the path)
+RESULT baseline first on the path: <baseline>/removeRxns.m
+RESULT test/verifiedTests/reconstruction/testConstraintModifications/testConstraintModifciation.m: status passed (1 s)
+RESULT test/verifiedTests/base/testPyPath/testGet_py_path.m: status failed (11 s)
+RESULT   message: Unable to resolve the name 'py.sys.path'.
+RESULT   at testGet_py_path line 39
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/analysis/testReactingMoieties/testExtractBondSubgraphs.m: status failed (1 s)
+RESULT   message: extractBondSubgraphs raised a different error from the pre-change function (namedBIGNodes): expected MATLAB:UndefinedFunction: Undefined function 'eq' for input arguments of type 'cell'.; got MATLAB:math:mustBeNumericCharOrLogical: Invalid data type. Argument must be numeric, char, or logical. (src/analysis/topology/reactingMoieties/extractBondSubgraphs.m:458).
+RESULT   at testExtractBondSubgraphs line 61
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/analysis/testReactingMoieties/testClassifySubgraphIsomorphism.m: status failed (2 s)
+RESULT   message: classifySubgraphIsomorphism raised a different error from the pre-change helper (error case 1): expected MATLAB:table:IllegalVarSubscript: Table variable names must be strings or character vectors.; got MATLAB:table:IllegalVarSubscript: A table variable name must be a string scalar or a character vector. (<matlabroot>/toolbox/matlab/datatypes/tabular/@tabular/dotReference.m:231).
+RESULT   at testClassifySubgraphIsomorphism line 129
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/tutorialDerived/analysis/vonBertalanffy/findThermoConsistentFluxSubset/tutorial_findThermoConsistentFluxSubset.m: status failed (0 s)
+RESULT   message: Unrecognized function or variable 'driver_thermoModelLoad'.
+RESULT   at tutorial_findThermoConsistentFluxSubset line 62
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/tutorialDerived/dataIntegration/thermoKernel/tutorial_thermoKernel.m: status failed (0 s)
+RESULT   message: Unrecognized function or variable 'driver_thermoModelLoad'.
+RESULT   at tutorial_thermoKernel line 27
+RESULT   at run line 112
+RESULT   at runScriptFile line 62
+RESULT test/verifiedTests/analysis/testEcosystem/testEcosystemScenarios.m: status passed (29 s)
+RESULT test/verifiedTests/analysis/testEcosystem/testPlotEcosystemGrid.m: status passed (18 s)
+RESULT test/verifiedTests/base/testTools/testSetWorkerCount.m: status passed (12 s)

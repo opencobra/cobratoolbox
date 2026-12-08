@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-918 known defects in 500 functions (335 wrong-result, 300 error, 75 unusable-option, 141 cosmetic, 67 limitation).
+913 known defects in 499 functions (332 wrong-result, 299 error, 75 unusable-option, 140 cosmetic, 67 limitation).
 
 ## Summary
 
@@ -828,11 +828,6 @@
 | `src/reconstruction/refinement/mergeTwoModels.m` | wrong-result | A field that cannot be concatenated is dropped with a debug message | `test/verifiedTests/reconstruction/testModelManipulation/testMergeTwoModels.m` |
 | `src/reconstruction/refinement/moveRxn.m` | wrong-result | Reaction-indexed fields are permuted along the wrong dimension when another dimension has the same size | `test/verifiedTests/reconstruction/testRefinement/testMoveRxn.m` |
 | `src/reconstruction/refinement/removeFieldEntriesForType.m` | error | removing genes from a model that has grRules but no rules field fails | `test/verifiedTests/reconstruction/testRemoveFieldEntriesForType/testRemoveFieldEntriesForType.m` |
-| `src/reconstruction/refinement/removeRxns.m` | wrong-result | ctrsRemoveMethod 'exclusive' and 'inclusive' are swapped | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
-| `src/reconstruction/refinement/removeRxns.m` | wrong-result | ctrsRemoveMethod 'infeasible' keeps constraints the removal makes infeasible | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
-| `src/reconstruction/refinement/removeRxns.m` | error | ctrsRemoveMethod 'legacy' fails on a model with C but no ctrs | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
-| `src/reconstruction/refinement/removeRxns.m` | wrong-result | ctrsRemoveMethod 'legacy' returns {''} as ctrsRemovedList although it removes constraints | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
-| `src/reconstruction/refinement/removeRxns.m` | cosmetic | metRemovedList is {''} when metFlag is false | `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m` |
 | `src/reconstruction/refinement/updateFieldOrderForType.m` | limitation | An order that repeats indices is accepted | `test/verifiedTests/reconstruction/testModelManipulation/testUpdateFieldOrderForType.m` |
 | `src/reconstruction/refinement/updateFieldOrderForType.m` | unusable-option | The type proteins is accepted but always stops with an error | `test/verifiedTests/reconstruction/testModelManipulation/testUpdateFieldOrderForType.m` |
 | `src/reconstruction/refinement/updateGenes.m` | wrong-result | With two duplicated genes, different genes are merged | `test/verifiedTests/reconstruction/testModelManipulation/testUpdateGenes.m` |
@@ -9204,53 +9199,6 @@
 - **Expected**: the gene reaction rules are rewritten and the model has no rules field
 - **Source lines**: 86-87, 173, 190-196
 - **Documented in**: `test/verifiedTests/reconstruction/testRemoveFieldEntriesForType/testRemoveFieldEntriesForType.m`
-
-### `src/reconstruction/refinement/removeRxns.m`
-
-#### ctrsRemoveMethod 'exclusive' and 'inclusive' are swapped
-
-- **Severity**: wrong-result
-- **Trigger**: m.S = sparse([-1 0 0 0; 1 -1 0 0; 0 1 -1 0; 0 0 1 -1]); m.mets = {'A';'B';'C';'D'}; m.rxns = {'R1';'R2';'R3';'R4'}; m.lb = zeros(4,1); m.ub = 10*ones(4,1); m.c = [0;0;0;1]; m.b = zeros(4,1); m.csense = repmat('E',4,1); m.C = sparse([1 1 0 0; 0 0 1 1; 1 0 0 0; 0 0 0 0]); m.d = [5;6;7;0]; m.dsense = ['L';'L';'L';'L']; m.ctrs = {'mixed12';'mixed34';'only1';'empty'}; [o, mr, cr] = removeRxns(m, {'R1'}) (default 'exclusive') and the same call with 'ctrsRemoveMethod', 'inclusive'
-- **Observed**: (R2025a, 2026-11-25) default: o.ctrs = {'mixed34'}, cr = {'mixed12','only1', 'empty'} (the constraint shared by the removed R1 and the kept R2 is removed); 'inclusive': o.ctrs = {'mixed12';'mixed34'}, cr = {'only1','empty'} (the constraint involving the removed R1 is kept). Lines 188 and 192 pass the kept reactions (selectRxns) as the column set, which inverts the meaning of both modes
-- **Expected**: 'exclusive' (default) removes only constraints exclusively involved in removed reactions (only1, as 'legacy' does); 'inclusive' removes every constraint involving a removed reaction (mixed12 and only1), as the help states
-- **Source lines**: 186-193
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
-
-#### ctrsRemoveMethod 'infeasible' keeps constraints the removal makes infeasible
-
-- **Severity**: wrong-result
-- **Trigger**: m as above with m.C = sparse([1 1 0 0; 1 0 0 0; 0 0 1 1]); m.d = [15;7;1]; m.dsense = ['G';'G';'L']; m.ctrs = {'mixed12';'only1';'mixed34'}; o = removeRxns(m, {'R1'}, 'ctrsRemoveMethod', 'infeasible'); s = optimizeCbModel(o) (glpk)
-- **Observed**: (R2025a, 2026-11-25) o.ctrs = {'mixed12';'only1';'mixed34'}, cr = {''}, s.stat = 0: v2 >= 15 (ub 10) and 0 >= 7 remain. Line 198 tests only constraints that involve no kept reaction (mixed12 is never tested) and line 203 tests feasibility with the removed reactions' coefficients (v1 >= 7, feasible) instead of the kept ones
-- **Expected**: constraints involving a removed reaction that are infeasible without it (mixed12 and only1) are removed and the reduced model stays feasible
-- **Source lines**: 198-203
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
-
-#### ctrsRemoveMethod 'legacy' fails on a model with C but no ctrs
-
-- **Severity**: error
-- **Trigger**: m2 = rmfield(m, 'ctrs') with the four-constraint model of the first entry; removeRxns(m2, {'R1'}, 'ctrsRemoveMethod', 'legacy')
-- **Observed**: (R2025a, 2026-11-25) error "Unrecognized field name "ctrs"." from getEmptyConstraints called at line 183; line 242 would then read selectConstraints, which the 'legacy' branch never defines
-- **Expected**: the empty constraints are removed and ctrsRemovedList is the logical vector of removed rows, as the help documents ctrs as read if present
-- **Source lines**: 183, 242
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
-
-#### ctrsRemoveMethod 'legacy' returns {''} as ctrsRemovedList although it removes constraints
-
-- **Severity**: wrong-result
-- **Trigger**: [o, mr, cr] = removeRxns(m, {'R1'}, 'ctrsRemoveMethod', 'legacy') with the four-constraint model of the first entry
-- **Observed**: (R2025a, 2026-11-25) o.ctrs = {'mixed12';'mixed34'} (only1 and empty removed) but cr = {''}: line 185 sets bool = 0, so line 240 reports nothing removed
-- **Expected**: cr = {'only1';'empty'}, the model.ctrs that were removed
-- **Source lines**: 180-185, 238-240
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
-
-#### metRemovedList is {''} when metFlag is false
-
-- **Severity**: cosmetic
-- **Trigger**: [o, mr] = removeRxns(m, {'R1'}, 'metFlag', false)
-- **Observed**: (R2025a, 2026-11-25) mr = {0x0 char}, a list with one empty identifier
-- **Expected**: an empty cell array: no metabolite was removed
-- **Source lines**: 173
-- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testRemoveRxns.m`
 
 ### `src/reconstruction/refinement/updateFieldOrderForType.m`
 

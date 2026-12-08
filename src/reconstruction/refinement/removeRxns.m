@@ -17,8 +17,8 @@ function [modelOut, metRemovedList, ctrsRemovedList] = removeRxns(model, rxnRemo
 %                         * .ub - `n x 1` upper flux bounds
 %                         * .match - `n x 1` forward-backward reaction
 %                           mapping vector (read/reassigned if `irrevFlag`)
-%                         * .C - `ctrs x n` additional constraints matrix
-%                           (read if present)
+%                         * .C - `ctrs x n` additional constraints matrix,
+%                           `C*v + D*w (dsense) d` (read if present)
 %                         * .d - `ctrs x 1` right-hand side of the
 %                           additional constraints (read if present)
 %                         * .dsense - `ctrs x 1` constraint senses (read if
@@ -27,7 +27,11 @@ function [modelOut, metRemovedList, ctrsRemovedList] = removeRxns(model, rxnRemo
 %                           if present)
 %                         * .ctrNames - `ctrs x 1` constraint names (read
 %                           if present)
-%    rxnRemoveList:     Cell array of reaction abbreviations to be removed
+%                         * .D - `ctrs x evars` coefficients of the extra
+%                           variables `w` in the additional constraints, with
+%                           .evarlb and .evarub their bounds (read if present)
+%    rxnRemoveList:     Cell array of reaction abbreviations to be removed,
+%                       or one abbreviation as a character vector
 %
 % OPTIONAL INPUTS:
 %    varargin:          Parameters in ParameterName, Value pair representation.
@@ -35,11 +39,29 @@ function [modelOut, metRemovedList, ctrsRemovedList] = removeRxns(model, rxnRemo
 %                       *  metRemoveMethod
 %                          'exclusive' =  remove metabolites exclusively involved in removed reactions (default)
 %                          'inclusive' =  remove any metabolite involved in one or more removed reactions (can cause stoichiometric inconsistency)
-%                       *  ctrsRemoveMethod
-%                          'exclusive' =  only remove constraints exclusively involved in removed reactions (default)
-%                          'inclusive' =  any constraint involved in a removed reaction is to be removed
-%                          'infeasible' = if a removed reaction involves any constraint then remove that constraint, unless the constraint is still feasible.
-%                          'legacy' =  remove empty constraints, it seems equivalent to 'exclusive', but kept for completeness
+%                       *  ctrsRemoveMethod: which additional constraints
+%                          (rows of C) are removed with the reactions. A
+%                          constraint that is kept loses the removed
+%                          reactions' coefficients, which is the same as
+%                          fixing their flux at 0. In every method, a
+%                          constraint left without any entry (it involved
+%                          only removed reactions, or nothing, and has no
+%                          entry in D) is removed. Then:
+%                          'exclusive' =  remove only those constraints (default)
+%                          'inclusive' =  also remove every constraint involved in a removed reaction
+%                          'infeasible' = also remove a constraint involved in a removed reaction
+%                                         that the kept reactions (and extra variables) cannot
+%                                         satisfy within their bounds. Each such constraint is
+%                                         tested alone with an LP (solveCobraLP), not together
+%                                         with S*v = b or the other constraints, so the reduced
+%                                         model can still be infeasible.
+%                          'legacy' =     the same constraints as 'exclusive'; in addition, as
+%                                         before, when C is empty afterwards the fields C, D,
+%                                         d, dsense, ctrs and ctrNames are removed from the model
+%                          Any other value stops with the error
+%                          'COBRA:removeRxns:ctrsRemoveMethod'.
+%                          The rows of C, D, d, dsense, ctrs and ctrNames
+%                          are removed together.
 %
 %                       * irrevFlag:   Irreverseble (true) or reversible (false) reaction
 %                         format (Default = false)
@@ -47,11 +69,14 @@ function [modelOut, metRemovedList, ctrsRemovedList] = removeRxns(model, rxnRemo
 %
 % OUTPUT:
 %    modelOut:          COBRA model w/o selected reactions
-%    metRemovedList:    Cell array of metabolite abbreviations that were removed
-%    ctrsRemovedList:    Cell array of model.ctrs that were removed
-%                       Alternatively, if model.ctrs did not exist, then a
-%                       boolean vector displaying the rows of C*v <=d that were
-%                       removed.
+%    metRemovedList:    Cell array (column) of metabolite abbreviations that
+%                       were removed; empty (0 x 1) when none was removed or
+%                       metFlag is false
+%    ctrsRemovedList:   Cell array (column) of model.ctrs that were removed;
+%                       empty (0 x 1) when none was removed. If model.ctrs
+%                       does not exist, a logical vector, true for each row
+%                       of C that was removed. If model.C does not exist, an
+%                       empty (0 x 1) cell array.
 %
 % Optional inputs are used as parameter value pairs
 %
@@ -61,6 +86,23 @@ function [modelOut, metRemovedList, ctrsRemovedList] = removeRxns(model, rxnRemo
 %    warning (identifier `COBRA:removeRxns:duplicateRxns`) naming the
 %    duplicated reactions. Before, only the first copy was removed, silently,
 %    and the other copies stayed in the model.
+%
+%    2026-12-08 (feature 20261208-110251-remove-rxns-mets-fixes): the
+%    ctrsRemoveMethod options now do what this help says. Before:
+%     - 'exclusive' (default) removed every constraint involved in a removed
+%       reaction, and 'inclusive' only those left without any entry: the two
+%       were swapped (the kept reactions were passed where the removed ones
+%       were meant). Callers in the toolbox that passed 'inclusive' now pass
+%       'exclusive', so their results are unchanged.
+%     - 'infeasible' tested the constraints that involved no kept reaction,
+%       with the removed reactions' coefficients, so a constraint that the
+%       kept reactions cannot satisfy was kept, and empty constraints were kept.
+%     - 'legacy' stopped on a model with C but without ctrs, and returned
+%       {''} although it removed constraints.
+%     - D kept all its rows when constraints were removed.
+%     - metRemovedList was {''} when metFlag was false, and ctrsRemovedList
+%       was {''} when no constraint was removed or the model had no C.
+%     - An unknown ctrsRemoveMethod was not reported.
 %
 % EXAMPLES:
 %    1) Remove the reactions 'ATPM' and 'TKT1' from the given model
@@ -105,6 +147,10 @@ irrevFlag = parser.Results.irrevFlag;
 metFlag = parser.Results.metFlag;
 metRemoveMethod = parser.Results.metRemoveMethod;
 ctrsRemoveMethod = parser.Results.ctrsRemoveMethod;
+if ~ismember(ctrsRemoveMethod, {'exclusive', 'inclusive', 'infeasible', 'legacy'})
+    error('COBRA:removeRxns:ctrsRemoveMethod', ['ctrsRemoveMethod ''%s'' is not recognised; use ' ...
+        '''exclusive'', ''inclusive'', ''infeasible'' or ''legacy''.'], ctrsRemoveMethod);
+end
 
 [nMets, nRxns] = size(model.S);
 if isfield(model, 'genes')
@@ -170,79 +216,82 @@ if metFlag
         modelOut = removeMetabolites(modelOut, metRemovedList, false);
     end
 else
-    metRemovedList = {''};
+    % no metabolite is removed
+    metRemovedList = cell(0, 1);
 end
 
-%Also if there is a C field, remove all empty Constraints (i.e. constraints
-%with nnz = 0)
-if isfield(modelOut,'C')
+% Remove the additional constraints C*v + D*w (dsense) d that ctrsRemoveMethod selects. A kept
+% constraint loses the removed reactions' coefficients, which is the same as fixing their flux at 0.
+if isfield(model, 'C')
+    nCtrs = size(model.C, 1);
+    hasD = isfield(model, 'D') && size(model.D, 1) == nCtrs && size(model.D, 2) > 0;
+    % rows with a coefficient on a kept reaction, or on an extra variable (D)
+    involvesKept = any(model.C(:, selectRxns) ~= 0, 2);
+    if hasD
+        involvesKept = involvesKept | any(model.D ~= 0, 2);
+    end
+    % rows with a coefficient on a removed reaction
+    involvesRemoved = any(model.C(:, ~selectRxns) ~= 0, 2);
     switch ctrsRemoveMethod
-        case 'legacy'
-            %this was the default behaviour, to remove empty
-            %it seems equivalent to 'exclusive', but kept for completeness
-            removeConstraints = getEmptyConstraints(modelOut);
-            modelOut = removeCOBRAConstraints(modelOut,removeConstraints);
-            bool=0;
-        case 'exclusive'
-            %only remove constraints exclusively involved in removed reactions
-            selectConstraints = getCorrespondingRows(model.C,true(size(model.C,1),1),selectRxns,'exclusive');
-            bool=1;
+        case {'exclusive', 'legacy'}
+            % remove only the constraints left without any entry: those exclusively involved in
+            % removed reactions, and empty ones
+            selectConstraints = involvesKept;
         case 'inclusive'
-            %any constraint involved in a removed reaction is to be removed
-            selectConstraints = getCorrespondingRows(model.C,true(size(model.C,1),1),selectRxns,'inclusive');
-            bool=1;
+            % also remove every constraint involved in a removed reaction
+            selectConstraints = involvesKept & ~involvesRemoved;
         case 'infeasible'
-            bool=0;
-            %If a removed reaction involves any constraint then remove that
-            %constraint, unless the constraint is still feasible.
-            involvedConstraintInd = find(~getCorrespondingRows(model.C,true(size(model.C,1),1),selectRxns,'inclusive'));
-            
-            selectConstraints = true(size(model.C,1),1);
-            for i=1:length(involvedConstraintInd)
-                LPproblem.A = model.C(involvedConstraintInd(i),:);
-                LPproblem.A(:,selectRxns)=0;
-                LPproblem.b = model.d(involvedConstraintInd(i));
-                LPproblem.lb = model.lb;
-                LPproblem.ub = model.ub;
-                LPproblem.csense = model.dsense(involvedConstraintInd(i));
+            % also remove a constraint involved in a removed reaction that cannot be met by the
+            % kept reactions (and extra variables) within their bounds; each row is tested alone
+            selectConstraints = involvesKept;
+            testInd = find(involvesKept & involvesRemoved);
+            for i = 1:numel(testInd)
+                LPproblem = struct();
+                LPproblem.A = model.C(testInd(i), selectRxns);
+                LPproblem.lb = model.lb(selectRxns);
+                LPproblem.ub = model.ub(selectRxns);
+                if hasD
+                    LPproblem.A = [LPproblem.A, model.D(testInd(i), :)];
+                    LPproblem.lb = [LPproblem.lb; model.evarlb];
+                    LPproblem.ub = [LPproblem.ub; model.evarub];
+                end
+                LPproblem.b = model.d(testInd(i));
+                LPproblem.csense = model.dsense(testInd(i));
                 LPproblem.osense = 1;
-                LPproblem.c = zeros(size(model.C,2),1);
+                LPproblem.c = zeros(size(LPproblem.A, 2), 1);
                 solution = solveCobraLP(LPproblem);
-                if solution.stat~=1
-                    %infeasible constraint to be removed
-                    selectConstraints(involvedConstraintInd(i))=0;
-                    bool=1;
+                if solution.stat ~= 1
+                    % the constraint cannot be met without the removed reactions
+                    selectConstraints(testInd(i)) = false;
                 end
             end
-            
     end
-    if bool==1 && any(~selectConstraints)
-        
-        %remove using boolean indexing
-        modelOut.C = model.C(selectConstraints,selectRxns);
-        modelOut.d = model.d(selectConstraints,1);
-        modelOut.dsense = model.dsense(selectConstraints,1);
-        if isfield(model,'ctrs')
-            modelOut.ctrs = model.ctrs(selectConstraints,1);
-            ctrsRemovedList=model.ctrs(~selectConstraints,1);
-        else
-            ctrsRemovedList=~selectConstraints;
+    if any(~selectConstraints)
+        % removes the rows of C, D, d, dsense, ctrs, ctrNames and any other constraint field;
+        % removeFieldEntriesForType requires a ctrs field, so a model without one gets a
+        % temporary one
+        tempCtrs = ~isfield(modelOut, 'ctrs');
+        if tempCtrs
+            modelOut.ctrs = strcat({'ctr'}, cellfun(@num2str, num2cell((1:nCtrs)'), 'UniformOutput', false));
         end
-        if isfield(model,'ctrNames')
-            modelOut.ctrNames = model.ctrNames(selectConstraints,1);
+        modelOut = removeFieldEntriesForType(modelOut, ~selectConstraints, 'ctrs', nCtrs);
+        if tempCtrs
+            modelOut = rmfield(modelOut, 'ctrs');
         end
-        if size(modelOut.C,2)~=size(modelOut.S,2)
-            error('size(modelOut.C,2)~=size(modelOut.S,2)')
-        end
-        fprintf('%s\n',[num2str(nnz(~selectConstraints)) ' model.C constraints removed'])
+        fprintf('%s\n', [num2str(nnz(~selectConstraints)) ' model.C constraints removed'])
+    end
+    if strcmp(ctrsRemoveMethod, 'legacy') && isempty(modelOut.C)
+        % as 'legacy' always did (through removeCOBRAConstraints): when C is empty, the
+        % constraint fields are removed from the model
+        modelOut = rmfield(modelOut, intersect(fieldnames(modelOut), ...
+            {'C', 'D', 'd', 'dsense', 'ctrs', 'ctrNames'}));
+    end
+    if isfield(model, 'ctrs')
+        ctrsRemovedList = model.ctrs(~selectConstraints);
+        ctrsRemovedList = ctrsRemovedList(:);
     else
-        if isfield(model,'ctrs')
-            ctrsRemovedList={''};
-        else
-            ctrsRemovedList = ~selectConstraints;
-        end
+        ctrsRemovedList = ~selectConstraints;
     end
 else
-    ctrsRemovedList = {''};
+    ctrsRemovedList = cell(0, 1);
 end
-
