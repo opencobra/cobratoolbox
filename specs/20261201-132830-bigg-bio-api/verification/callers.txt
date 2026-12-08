@@ -1,0 +1,9 @@
+# Callers' tests (T013), run 2026-12-01 on the new code (gurobi as LP solver), with runFeatureTests.m
+
+```
+RESULT testReadSBML.m: status passed (9 s)
+RESULT testReadWriteCbModel.m: status passed (7 s)
+RESULT testSbmlTestModelToMat.m: status passed (16 s)
+RESULT testWriteCbModel.m: status passed (6 s)
+RESULT testWriteSBML.m: status passed (19 s)
+```

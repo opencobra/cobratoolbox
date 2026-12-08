@@ -1,0 +1,7 @@
+# Service check, 2026-12-01T13:55Z
+http://bigg.ucsd.edu/api/v2/models -> 301 https://bigg.ucsd.edu/api/v2/models
+https://bigg.ucsd.edu/api/v2/models -> curl: (60) SSL certificate problem: certificate has expired
+https://bigg.bio/api/v3/models -> recordsTotal 4881 fields ['model__bigg_id', 'model__organism', 'modelcollection__bigg_id', 'modelcount__gene_count', 'modelcount__metabolite_count', 'modelcount__reaction_count']
+null organisms 8 null counts 7
+https://bigg.bio/static/models/models/iJO1366.biggr.sbml.gz -> 200
+https://bigg.bio/static/models/models/iIT341.biggr.sbml.gz -> 200

@@ -1,0 +1,23 @@
+# Final check (T014), run 2026-12-01 with finalCheck.m on the final loadBiGGModel
+
+References: the distributed iJO1366.mat and iIT341.xml (test/models), and archived copies of the old e_coli_core.mat and iJR904.mat (see quickstart.md).
+
+```
+RESULT e_coli_core (mat): fields same order 1, classes 1, prefix left 0, IDs unique 1
+RESULT e_coli_core: rxns 95/95, mets 72/72, genes 137/137 (new/old); IDs also in the old model: rxns 92, mets 71
+RESULT e_coli_core FBA max: old 0.873921506968, new 0.873921506968, difference 3.33e-16
+RESULT e_coli_core FBA min: old 0, new 0, difference 0
+RESULT iJR904 (mat): fields same order 1, classes 1, prefix left 0, IDs unique 1
+RESULT iJR904: rxns 1075/1075, mets 761/761, genes 904/904 (new/old); IDs also in the old model: rxns 1005, mets 744
+RESULT iJR904 FBA max: old 0.921948094955, new 0.92194809506, difference 1.05e-10
+RESULT iJR904 FBA min: old 0, new 0, difference 0
+RESULT iJO1366 (mat): fields same order 1, classes 1, prefix left 0, IDs unique 1
+RESULT iJO1366: rxns 2583/2583, mets 1805/1805, genes 1367/1367 (new/old); IDs also in the old model: rxns 2501, mets 1773
+RESULT iJO1366: renamed: 1tdecg3p_p -> 1tdecg3p_p:-1
+RESULT iJO1366 FBA max: old 0.982371812727, new 0.982371812727, difference 1.89e-13
+RESULT iJO1366 FBA min: old 0, new 0, difference 0
+RESULT iIT341 (sbml): fields same order 0, classes 0, prefix left 0, IDs unique 1
+RESULT iIT341: rxns 554/554, mets 485/485, genes 339/339 (new/old); IDs also in the old model: rxns 514, mets 472
+RESULT iIT341 FBA max: old 0.692812693352, new 0.692812693363, difference 1.05e-11
+RESULT iIT341 FBA min: old 0, new 0, difference 0
+```
