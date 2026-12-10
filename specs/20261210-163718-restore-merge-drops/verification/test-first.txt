@@ -1,0 +1,42 @@
+# Test-first: the 38 tests with the upstream/develop (e431755b2) findRxnIDs and physiologicalConstraintsHMDBbased first on the path (R2025a, gurobi, 2026-12-10)
+
+Totals: {'failed': 38} (38 tests)
+
+- analysis/testBiomassPrecursorCheck/testBiomassPrecursorCheck.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testDeletionStudy/testDeleteModelGenes.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testDeletionStudy/testDeletionStudy.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testExploration/testFindRxnIDs.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testFBA/testFBA.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testGeometricFBA/testGeometricFBA.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testMTA/testMTA.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testMultiSpeciesModelling/testCreateMultipleSpeciesModel.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testMultiSpeciesModelling/testPrintUptakeBoundCom.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testMultiSpeciesModelling/testSimulatePairwiseInteractions.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testMultiSpeciesModelling/testUseDiet.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testPrint/testSurfNet.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testRMTA/testCalculateGeneKOMatrix.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testSteadyCom/testSteadyCom.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testpFBA/testpFBA.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testrFBA/testOptimizeRegModel.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testrFBA/testSolveBooleanRegModel.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- dataIntegration/testInactiveGeneDeletion/testInactiveGeneDeletion.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- dataIntegration/testMetaboTools/testSetMediumConstraints.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- dataIntegration/testMetaboTools/testSetQualitativeConstraints.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- design/testAnalyzeGCdesign.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- design/testMultiProductionEnvelope.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- design/testMultiProductionEnvelopeInorg.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- design/testProductionEnvelope.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- design/testSimpleOptKnock.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- design/testDesign/testRandomKO.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- design/testGDLS/testGDLS.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testDemeter/testTestAromaticAADegradation.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testDemeter/testTestBileAcidBiosynthesis.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testDemeter/testTestCarbonSources.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testDemeter/testTestDrugMetabolism.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testDemeter/testTestFermentationProducts.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testDemeter/testTestPutrefactionPathways.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testModelGeneration/testTest4HumanFctExt.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testModelManipulation/testBatchAddition.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- reconstruction/testModelManipulation/testChangeRxnBounds.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- visualization/testVisualizeEpistasis/testFindSubsystemOfGenes.m: failed -- Output argument "listIndex" (and possibly others) not assigned a value in the execution with "findRxnIDs" function.
+- analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m: failed -- ExclList: Liver_EX_xyz(e)_[bc] received an updated bound in the blood branch

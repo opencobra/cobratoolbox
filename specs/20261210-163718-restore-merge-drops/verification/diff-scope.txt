@@ -1,0 +1,11 @@
+# Diff scope against upstream/develop (e431755b2), src and test only
+
+ src/analysis/exploration/findRxnIDs.m              |  37 +++++++
+ .../physiologicalConstraintsHMDBbased.m            |   8 ++
+ src/base/io/BiGG/listBiGGModels.m                  |   1 +
+ .../refinement/changeGeneAssociation.m             |   2 +
+ test/known-defects.md                              | 116 ++++++++++++++-------
+ .../verifiedTests/base/testIO/testListBiGGModels.m |   3 +
+ test/verifiedTests/base/testIO/testLoadBiGGModel.m |   3 +
+ .../testCheckModelPropertiesSkip.m                 |   3 +
+ 8 files changed, 138 insertions(+), 35 deletions(-)

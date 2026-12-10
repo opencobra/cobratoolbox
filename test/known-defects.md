@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-906 known defects in 495 functions (327 wrong-result, 291 error, 76 unusable-option, 144 cosmetic, 68 limitation).
+1037 known defects in 564 functions (364 wrong-result, 326 error, 89 unusable-option, 183 cosmetic, 75 limitation).
 
 ## Summary
 
@@ -386,6 +386,13 @@
 | `src/analysis/wholeBody/PSCMToolbox/getStatsOrganComp.m` | wrong-result | The results file named in the help text is never written | `test/verifiedTests/analysis/testWholeBody/testGetStatsOrganComp.m` |
 | `src/analysis/wholeBody/PSCMToolbox/io/addReactionsHH.m` | unusable-option | The coupling factor given by the caller is ignored | `test/verifiedTests/analysis/testWholeBody/testAddReactionsHH.m` |
 | `src/analysis/wholeBody/PSCMToolbox/io/addReactionsHH.m` | wrong-result | rxnGeneMat is not updated for the gene rules of the added reactions | `test/verifiedTests/analysis/testWholeBody/testAddReactionsHH.m` |
+| `src/analysis/wholeBody/PSCMToolbox/optimizeWBModel.m` | wrong-result | QPold rescales the bounds but not the coupling constraints | `test/verifiedTests/analysis/testWholeBody/testOptimizeWBModel.m` |
+| `src/analysis/wholeBody/PSCMToolbox/optimizeWBModel.m` | cosmetic | The CPLEX status text is never printed | `test/verifiedTests/analysis/testWholeBody/testOptimizeWBModel.m` |
+| `src/analysis/wholeBody/PSCMToolbox/optimizeWBModel.m` | cosmetic | The original status of gurobi is printed as a number | `test/verifiedTests/analysis/testWholeBody/testOptimizeWBModel.m` |
+| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | error | A solve without a solution stops the function with an undefined-function error | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
+| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | unusable-option | The documented LPSolver value 'ILOGcomplex' stops the function with an error | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
+| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | limitation | The status column holds the solver's own status, not the documented codes | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
+| `src/analysis/wholeBody/PSCMToolbox/organEssentiality.m` | cosmetic | The time per organ is printed in exponential notation | `test/verifiedTests/analysis/testWholeBody/testOrganEssentiality.m` |
 | `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m` | limitation | A model without one of the literature-constraint reactions stops with an error | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m` |
 | `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m` | cosmetic | The help does not list the OrgansWeights field of IndividualParameters | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m` |
 | `src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m` | cosmetic | The help gives the urine concentrations in uM; the code uses umol/mmol creatinine | `test/verifiedTests/analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m` |
@@ -592,7 +599,6 @@
 | `src/dataIntegration/XomicsToModel/proteomics/activeProteinList.m` | wrong-result | The inactive proteins are those above the threshold | `test/verifiedTests/dataIntegration/testXomicsToModel/testActiveProteinList.m` |
 | `src/dataIntegration/XomicsToModel/thermoKernel/thermoQP/thermoQP.m` | error | An omitted param, or a param without the field fbaOptimal, stops with an error | `test/verifiedTests/dataIntegration/testXomicsToModel/testThermoQP.m` |
 | `src/dataIntegration/XomicsToModel/thermoKernel/thermoQP/thermoQP.m` | error | The QP solve passes an invalid parameter name, so every call stops | `test/verifiedTests/dataIntegration/testXomicsToModel/testThermoQP.m` |
-| `src/dataIntegration/chemoInformatics/RXN/findRXNFiles.m` | error | internalRxnBool is not assigned when every reaction has an RXN file | `test/verifiedTests/dataIntegration/testChemoInformatics/testFindRXNFiles.m` |
 | `src/dataIntegration/chemoInformatics/RXN/writeRxnfile.m` | cosmetic | The reaction equation drops every "1 " it contains, not only unit coefficients | `test/verifiedTests/dataIntegration/testChemoInformatics/testWriteRxnfile.m` |
 | `src/dataIntegration/chemoInformatics/checkChemoinformaticDependencies.m` | error | A system without java stops with an undefined variable options | `test/verifiedTests/dataIntegration/testChemoInformatics/testCheckChemoinformaticDependencies.m` |
 | `src/dataIntegration/chemoInformatics/deleteProtons.m` | wrong-result | Reactions that carried only protons are removed from the reaction fields but not from S | `test/verifiedTests/dataIntegration/testChemoInformatics/testDeleteProtons.m` |
@@ -696,9 +702,7 @@
 | `src/design/OptKnock.m` | error | A model with coupling constraints stops with an error | `test/verifiedTests/design/testOptKnock/testOptKnock.m` |
 | `src/design/OptKnock.m` | wrong-result | Without constrOpt the inner growth maximisation is lost | `test/verifiedTests/design/testOptKnock/testOptKnock.m` |
 | `src/design/TrimGdel/modelSetting.m` | wrong-result | A model without rev gets rev as a row vector | `test/verifiedTests/design/testTrimGdel/testModelSetting.m` |
-| `src/design/TrimGdel/readGeneRules.m` | error | A model without any gene rule stops with an error | `test/verifiedTests/design/testTrimGdel/testReadGeneRules.m` |
-| `src/design/TrimGdel/readGeneRules.m` | error | A rule enclosed in parentheses stops with an error | `test/verifiedTests/design/testTrimGdel/testReadGeneRules.m` |
-| `src/design/TrimGdel/readGeneRules.m` | wrong-result | reactionKO2term points into the term list before it is reordered | `test/verifiedTests/design/testTrimGdel/testReadGeneRules.m` |
+| `src/design/TrimGdel/readGeneRules.m` | cosmetic | The error for mixed operators writes the workspace to readGeneRules.mat | `test/verifiedTests/design/testTrimGdel/testReadGeneRules.m` |
 | `src/design/analyzeOptKnock.m` | error | An infeasible knock-out strain stops the function with a solver error | `test/verifiedTests/design/testDesign/testAnalyzeOptKnock.m` |
 | `src/design/analyzeOptKnock.m` | wrong-result | The objective value is used as the biomass flux | `test/verifiedTests/design/testDesign/testAnalyzeOptKnock.m` |
 | `src/design/doubleProductionEnvelope.m` | limitation | An infeasible knock-out strain stops the function with a solver error | `test/verifiedTests/design/testDesign/testDoubleProductionEnvelope.m` |
@@ -858,8 +862,7 @@
 | `src/reconstruction/modelGeneration/stoichConsistency/maxEntConsVector.m` | wrong-result | The entropy maximiser is resolved only to the pdco optimality tolerance | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMaxEntConsVector.m` |
 | `src/reconstruction/modelGeneration/stoichConsistency/maxEntConsVector.m` | wrong-result | The objective passed to pdco does not match its gradient and Hessian | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMaxEntConsVector.m` |
 | `src/reconstruction/modelGeneration/stoichConsistency/maxEntConsVector.m` | cosmetic | printLevel is ignored and pdco always prints its iteration log | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMaxEntConsVector.m` |
-| `src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m` | error | The consistency check stops with an error instead of relaxing an inconsistent network | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMinCardinalityConservationRelaxationVector.m` |
-| `src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m` | error | The upper bounds of the relaxation problem are built with swapped lengths | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMinCardinalityConservationRelaxationVector.m` |
+| `src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m` | cosmetic | printLevel 3 labels the largest z as the smallest | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMinCardinalityConservationRelaxationVector.m` |
 | `src/reconstruction/modelGeneration/stoichConsistency/optimalConservationVectors.m` | error | Every call stops with an error because delta is passed as a parameter | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testOptimalConservationVectors.m` |
 | `src/reconstruction/modelGeneration/stoichConsistency/optimalConservationVectors.m` | wrong-result | The bounds of x and y are built with swapped lengths | `test/verifiedTests/reconstruction/testStoichiometricConsistency/testOptimalConservationVectors.m` |
 | `src/reconstruction/modelGeneration/test4HumanFctExt.m` | error | an error when no test carried flux | `test/verifiedTests/reconstruction/testModelGeneration/testTest4HumanFctExt.m` |
@@ -902,6 +905,12 @@
 | `src/reconstruction/refinement/addGenes.m` | limitation | A single gene id given as a character array is stored as a column of characters | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addGenes.m` | cosmetic | The error messages name reactions instead of genes | `test/verifiedTests/reconstruction/testRefinement/testAddGenes.m` |
 | `src/reconstruction/refinement/addMetabolite.m` | cosmetic | The second EXAMPLE of the help text uses the parameter name metCharge and fails | `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m` |
+| `src/reconstruction/refinement/addMultipleReactions.m` | wrong-result | A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m` |
+| `src/reconstruction/refinement/addMultipleReactions.m` | error | A rules input without genes stops on a model without a rules field | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m` |
+| `src/reconstruction/refinement/addMultipleReactions.m` | wrong-result | Reaction IDs already in the model, or repeated in rxnIDs, are added a second time | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m` |
+| `src/reconstruction/refinement/addMultipleReactionsIT.m` | wrong-result | A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m` |
+| `src/reconstruction/refinement/addMultipleReactionsIT.m` | error | A rules input without genes stops on a model without a rules field | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m` |
+| `src/reconstruction/refinement/addMultipleReactionsIT.m` | wrong-result | Reaction IDs already in the model, or repeated in rxnIDs, are added a second time | `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | error | A formula whose first metabolite has no coefficient stops with an error | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A new metabolite used twice in one call is added twice or loses a coefficient | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
 | `src/reconstruction/refinement/addReactionGEM.m` | wrong-result | A proteins field of another size than the gene list discards the result | `test/verifiedTests/reconstruction/testModelManipulation/testAddReactionGEM.m` |
@@ -920,8 +929,7 @@
 | `src/reconstruction/refinement/changeRxnMets.m` | cosmetic | A partly unknown reaction list is not reported | `test/verifiedTests/reconstruction/testModelManipulation/testChangeRxnMets.m` |
 | `src/reconstruction/refinement/changeRxnMets.m` | wrong-result | The extra reactions are drawn from a set that already contains the selected ones | `test/verifiedTests/reconstruction/testModelManipulation/testChangeRxnMets.m` |
 | `src/reconstruction/refinement/changeRxnMets.m` | wrong-result | With one metabolite to change, the random selection reduces the S row to a scalar | `test/verifiedTests/reconstruction/testModelManipulation/testChangeRxnMets.m` |
-| `src/reconstruction/refinement/convertToIrreversible.m` | wrong-result | Coupling constraints keep their sign for flipped (_r) reactions | `test/verifiedTests/reconstruction/testRefinement/testConvertToIrreversible.m` |
-| `src/reconstruction/refinement/convertToIrreversible.m` | error | orderReactions errors for a model with coupling constraints | `test/verifiedTests/reconstruction/testRefinement/testConvertToIrreversible.m` |
+| `src/reconstruction/refinement/convertToIrreversible.m` | wrong-result | orderReactions reorders the rows of S when the model has as many metabolites as the irreversible model has reactions | `test/verifiedTests/reconstruction/testRefinement/testConvertToIrreversible.m` |
 | `src/reconstruction/refinement/convertToReversible.m` | wrong-result | The objective coefficient of a reverse-only reaction keeps the sign of the irreversible model | `test/verifiedTests/reconstruction/testRefinement/testConvertToReversible.m` |
 | `src/reconstruction/refinement/extractSubSysModel.m` | wrong-result | A single subsystem name given as text selects almost every reaction | `test/verifiedTests/reconstruction/testModelManipulation/testExtractSubSysModel.m` |
 | `src/reconstruction/refinement/isSameCobraModel.m` | wrong-result | Logical fields are never compared | `test/verifiedTests/reconstruction/testRefinement/testIsSameCobraModel.m` |
@@ -7011,17 +7019,6 @@
 - **Source lines**: 237
 - **Documented in**: `test/verifiedTests/dataIntegration/testXomicsToModel/testThermoQP.m`
 
-### `src/dataIntegration/chemoInformatics/RXN/findRXNFiles.m`
-
-#### internalRxnBool is not assigned when every reaction has an RXN file
-
-- **Severity**: error
-- **Trigger**: model = createModel({'R1'}, {''}, {'h2[c] -> 2 h[c]'}, 'printLevel', 0); a folder holding R1.rxn; [metRXNBool, rxnRXNBool, internalRxnBool] = findRXNFiles(model, folder)
-- **Observed**: (R2025a, 2026-11-23) "Output argument "internalRxnBool" (and possibly others) not assigned a value in the execution with "findRXNFiles" function." (MATLAB:unassignedOutputs): internalRxnBool is set only inside the block of line 45, which runs when some reaction has no RXN file; with two outputs the call works
-- **Expected**: the documented n x 1 internalRxnBool (here true, R1 is internal), as findRXNFilesPlain returns it
-- **Source lines**: 45-73
-- **Documented in**: `test/verifiedTests/dataIntegration/testChemoInformatics/testFindRXNFiles.m`
-
 ### `src/dataIntegration/chemoInformatics/RXN/writeRxnfile.m`
 
 #### The reaction equation drops every "1 " it contains, not only unit coefficients
@@ -9681,22 +9678,13 @@
 
 ### `src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m`
 
-#### The consistency check stops with an error instead of relaxing an inconsistent network
+#### printLevel 3 labels the largest z as the smallest
 
-- **Severity**: error
-- **Trigger**: S = sparse([-1 0 1 -1; 1 -1 0 0; 0 1 -1 2]) (R4: A -> 2 C makes it inconsistent); minCardinalityConservationRelaxationVector(S, struct('epsilon', 1e-4), 0) (param given without checkConsistency, whose default is then 1, line 55) or with checkConsistency = 1
-- **Observed**: (R2025a, gurobi, 2026-11-25) the consistency LP is infeasible (stat 0) and the function stops with "solve for minimum cardinality of conservation relaxation vector failed" (line 166); with printLevel 3 it stops earlier with 'Unrecognized field name "x".' at line 148. Line 83 sets done = 1 whatever the LP status, so the relaxation never runs after the check. The same S with param omitted (checkConsistency = 0) returns relaxRxnBool = [0 0 0 1]
-- **Expected**: the check "prior to relaxation" (help text) followed by the relaxation when S is inconsistent: relaxRxnBool = [0 0 0 1]
-- **Source lines**: 54-56, 63-86, 148, 165-166
-- **Documented in**: `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMinCardinalityConservationRelaxationVector.m`
-
-#### The upper bounds of the relaxation problem are built with swapped lengths
-
-- **Severity**: error
-- **Trigger**: minCardinalityConservationRelaxationVector(sparse([1 -3]), struct('epsilon', 0.5, 'checkConsistency', 0), 0)
-- **Observed**: (R2025a, gurobi, 2026-11-25) optimizeCardinality returns stat 0 (INF_OR_UNBD) and the function stops with "solve for minimum cardinality of conservation relaxation vector failed": with [mlt, nlt] = size(S') (mlt reactions, nlt metabolites) line 102 builds ub = [inf(nlt, 1); (1/epsilon)*ones(mlt, 1)], so the second relaxation x(2) = 3*z >= 3 is capped at 1/epsilon = 2. The documented problem is feasible: solveCobraLP of x + S'*z = 0, x free, 1 <= z <= 2 returns stat 1 with x = [-1; 3], z = 1. The mirrored S = sparse([-3 1]) returns relaxRxnBool = [1 1]
-- **Expected**: ub = [inf(mlt, 1); (1/epsilon)*ones(nlt, 1)] (line 100 builds lb in that order) and relaxRxnBool = [1 1] for S = [1 -3]
-- **Source lines**: 102
+- **Severity**: cosmetic
+- **Trigger**: minCardinalityConservationRelaxationVector(S, [], 3) for any S
+- **Observed**: (R2025a, 2026-12-08) the line printed for max(solutionRelax.z) ends with ' = min(z_i)', the same text as the line before it
+- **Expected**: ' = max(z_i)'
+- **Source lines**: 150
 - **Documented in**: `test/verifiedTests/reconstruction/testStoichiometricConsistency/testMinCardinalityConservationRelaxationVector.m`
 
 ### `src/reconstruction/modelGeneration/stoichConsistency/optimalConservationVectors.m`
@@ -10112,6 +10100,64 @@
 - **Expected**: the example works; the parameter list of the help text names it Charge, and addMetabolite(model, 'MetWithForm', 'metFormula', 'H3O', 'Charge', 1) works
 - **Source lines**: 34
 - **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMetabolite.m`
+
+### `src/reconstruction/refinement/addMultipleReactions.m`
+
+#### A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty
+
+- **Severity**: wrong-result
+- **Trigger**: m = createModel({'R1','R2'}, {'',''}, {'a[c] -> b[c]', 'b[c] -> '}, 'grRuleList', {'g1',''}, 'printLevel', 0); m2 = addMultipleReactions(m, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''}) (also with 'genes', {'g9';'g1'} and rules {'x(1) | x(2)', ''})
+- **Observed**: (R2025a, 2026-11-25) m2.rules = {'x(1)'; ''; 'x(1)'; ''} but m2.grRules = {'g1'; ''; ''; ''} and full(m2.rxnGeneMat) = [1; 0; 0; 0]: the rule of N1 refers to g1 while its grRule is empty and its rxnGeneMat row marks no gene. Line 186 empties the new grRules and line 222 looks for new rules in model.rules, the input model whose rules field was never extended, so the update of lines 224-244 is never reached (line 228 would also read the genes of the input model)
+- **Expected**: the grRules and rxnGeneMat rows of the new reactions agree with the given rules, as the comment of line 220 states and as the grRules input gives
+- **Source lines**: 186, 222-246
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m`
+
+#### A rules input without genes stops on a model without a rules field
+
+- **Severity**: error
+- **Trigger**: the model above; mm = rmfield(m, 'rules'); addMultipleReactions(mm, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''})
+- **Observed**: (R2025a, 2026-11-25) error "Unrecognized field name "rules"." at line 222: lines 211-212 create the rules of newmodel, but line 222 reads model.rules
+- **Expected**: the rules created at lines 211-212 are used and the reactions are added
+- **Source lines**: 211-212, 222
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m`
+
+#### Reaction IDs already in the model, or repeated in rxnIDs, are added a second time
+
+- **Severity**: wrong-result
+- **Trigger**: the model above; m4 = addMultipleReactions(m, {'R1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1]) and m5 = addMultipleReactions(m, {'N1','N1'}, {'a[c]','b[c]'}, [1 0; -1 1])
+- **Observed**: (R2025a, 2026-11-25) m4 warns "The following reaction IDs are already IDs of variables in the model: R1" and returns rxns {'R1','R2','R1','N2'}; m5 returns {'R1','R2','N1','N1'} without a warning. Line 97 tests exist('varargin','var'), which is always true in a function with varargin, so the recovery of lines 100-115 (drop the existing IDs) is unreachable; the error for duplicate reaction IDs was replaced by this warning in 2020 (commit 9fd8de21ea) and nothing checks repeats within rxnIDs, whereas repeated metabolites raise an error (line 120)
+- **Expected**: reaction IDs stay unique: existing IDs are rejected or skipped (the intent of lines 100-115), repeated IDs in rxnIDs are rejected as repeated metabolites are
+- **Source lines**: 94-117
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactions.m`
+
+### `src/reconstruction/refinement/addMultipleReactionsIT.m`
+
+#### A rules input leaves the grRules and rxnGeneMat entries of the new reactions empty
+
+- **Severity**: wrong-result
+- **Trigger**: m = createModel({'R1','R2'}, {'',''}, {'a[c] -> b[c]', 'b[c] -> '}, 'grRuleList', {'g1',''}, 'printLevel', 0); m2 = addMultipleReactionsIT(m, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''}) (also with 'genes', {'g9';'g1'} and rules {'x(1) | x(2)', ''})
+- **Observed**: (R2025a, 2026-11-25) m2.rules = {'x(1)'; ''; 'x(1)'; ''} but m2.grRules = {'g1'; ''; ''; ''} and full(m2.rxnGeneMat) = [1; 0; 0; 0]: the rule of N1 refers to g1 while its grRule is empty and its rxnGeneMat row marks no gene. Line 186 empties the new grRules and line 222 looks for new rules in model.rules, the input model whose rules field was never extended, so the update of lines 224-244 is never reached (line 228 would also read the genes of the input model)
+- **Expected**: the grRules and rxnGeneMat rows of the new reactions agree with the given rules, as the comment of line 220 states and as the grRules input gives
+- **Source lines**: 186, 222-246
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m`
+
+#### A rules input without genes stops on a model without a rules field
+
+- **Severity**: error
+- **Trigger**: the model above; mm = rmfield(m, 'rules'); addMultipleReactionsIT(mm, {'N1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1], 'rules', {'x(1)', ''})
+- **Observed**: (R2025a, 2026-11-25) error "Unrecognized field name "rules"." at line 222: lines 211-212 create the rules of newmodel, but line 222 reads model.rules
+- **Expected**: the rules created at lines 211-212 are used and the reactions are added
+- **Source lines**: 211-212, 222
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m`
+
+#### Reaction IDs already in the model, or repeated in rxnIDs, are added a second time
+
+- **Severity**: wrong-result
+- **Trigger**: the model above; m4 = addMultipleReactionsIT(m, {'R1','N2'}, {'a[c]','b[c]'}, [1 0; -1 1]) and m5 = addMultipleReactionsIT(m, {'N1','N1'}, {'a[c]','b[c]'}, [1 0; -1 1])
+- **Observed**: (R2025a, 2026-11-25) m4 warns "The following reaction IDs are already IDs of variables in the model: R1" and returns rxns {'R1','R2','R1','N2'}; m5 returns {'R1','R2','N1','N1'} without a warning. Line 97 tests exist('varargin','var'), which is always true in a function with varargin, so the recovery of lines 100-115 (drop the existing IDs) is unreachable; the error for duplicate reaction IDs was replaced by this warning in 2020 (commit 9fd8de21ea, in addMultipleReactions.m) and nothing checks repeats within rxnIDs, whereas repeated metabolites raise an error (line 120)
+- **Expected**: reaction IDs stay unique: existing IDs are rejected or skipped (the intent of lines 100-115), repeated IDs in rxnIDs are rejected as repeated metabolites are
+- **Source lines**: 94-117
+- **Documented in**: `test/verifiedTests/reconstruction/testRefinement/testAddMultipleReactionsIT.m`
 
 ### `src/reconstruction/refinement/addReactionGEM.m`
 
