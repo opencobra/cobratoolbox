@@ -12,7 +12,9 @@
 %     - The partial basis is written on every exit path, including the time budget, in
 %       the caller's orientation, so it resumes without a transpose in either mode.
 %     - Rays are compared with isequal deliberately: kept vectors are COPIED, not
-%       computed, and must come back bit-for-bit unchanged (FR-001, SC-002).
+%       computed, and must come back bit-for-bit unchanged (FR-001, SC-002). The exception
+%       is the stored iDopaNeuroC baseline (1b), recorded on another machine: it is compared
+%       up to rounding.
 %
 % Authors:
 %     - Variational kinetics feature 089 large-model-solver-speed, November 2026
@@ -48,6 +50,11 @@ assert(nRays >= 3, 'fixture needs at least three rays');
 % greedyExtremeRayBasis at 980e532b2, whose source is identical to 467094a5d, the parent of
 % the commit that added these options (variational kinetics feature 089). Same model
 % construction, seed and budgets as baselineRecord.
+% Both bases are compared up to rounding (sameBasisUpToRounding: same size, same support, every
+% entry within 1e-12 times the largest reference entry), and the counts exactly. The baseline was
+% recorded on R2026a; on R2025a with gurobi 11.0.3 the bases have the same rays, rows and supports,
+% and differ by at most 1.4e-15 (feature 20261211-155631-fix-three-ci-tests). Z holds entries of
+% rounding size (down to 9.3e-33), which is why the support counts only entries above the tolerance.
 cobraRoot = fileparts(which('initCobraToolbox'));
 dopaFile = fullfile(cobraRoot, 'papers', '2023_iDopaNeuro', 'models', 'iDopaNeuroC.mat');
 baselineFile = fullfile(fileDir, 'greedyIDopaNeuroCLeftBaseline.mat');
@@ -74,13 +81,16 @@ else
         'lusolSeed', false, 'remainingDirections', 'search'));
     assert(sD.nRestarts == 0 && reference.status.nRestarts == 0, ...
         'a restart makes the path depend on wall-clock time');
-    assert(isequal(ZposD, reference.Zpos) && isequal(ZD, reference.Z), ...
+    assert(sameBasisUpToRounding(ZposD, reference.Zpos) && sameBasisUpToRounding(ZD, reference.Z), ...
         'absent options do not reproduce the basis of the code before them (iDopaNeuroC)');
     assert(isequal(sD.raysFound, reference.status.raysFound) && ...
         isequal(sD.nTargetedObjectives, reference.status.nTargetedObjectives) && ...
         isequal(sD.raysRejectedForDependence, reference.status.raysRejectedForDependence), ...
         'absent options change the search path on iDopaNeuroC');
-    fprintf('testGreedyExtremeRayBasisResume: iDopaNeuroC basis identical to the code before the options (%d rays).\n', ...
+    % negative controls: a copy of the baseline changed beyond the tolerance, in a value or in
+    % the support, or in size, is not the same basis
+    assertSameBasisControls(reference.Zpos);
+    fprintf('testGreedyExtremeRayBasisResume: iDopaNeuroC basis equal to the code before the options, up to rounding (%d rays).\n', ...
         size(ZposD, 1));
 end
 
@@ -183,3 +193,34 @@ assert(max(abs(N'*R8), [], 'all') <= s8.acceptanceTarget);
 
 fprintf('testGreedyExtremeRayBasisResume: all checks passed (%d rays).\n', nRays);
 cd(currentDir);
+
+function same = sameBasisUpToRounding(A, B)
+% True when the basis A equals the reference B up to rounding: the same size, the same support
+% (the entries larger than tol in magnitude) and every entry within tol, with
+% tol = 1e-12 * max(1, max(abs(B(:)))). Entries below tol are rounding noise. The tolerance is
+% about 700 times the largest difference measured between releases and solver versions (1.4e-15),
+% and far below the entries of a ray (feature 20261211-155631-fix-three-ci-tests).
+same = isequal(size(A), size(B));
+if same
+    tol = 1e-12 * max(1, full(max(abs(B(:)))));
+    same = isequal(abs(A) > tol, abs(B) > tol) && full(max(abs(A(:) - B(:)))) <= tol;
+end
+end
+
+function assertSameBasisControls(B)
+% Negative controls of sameBasisUpToRounding on a non-empty reference basis B with a zero entry.
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+nonZero = find(B, 1);
+zeroEntry = find(B == 0, 1);
+changedValue = B;
+changedValue(nonZero) = changedValue(nonZero) + 10 * tol;
+removedEntry = B;
+removedEntry(nonZero) = 0;
+addedEntry = B;
+addedEntry(zeroEntry) = 10 * tol;
+assert(sameBasisUpToRounding(B, B), 'A basis must be the same basis as itself.');
+assert(~sameBasisUpToRounding(changedValue, B), 'An entry changed beyond the tolerance must be detected.');
+assert(~sameBasisUpToRounding(removedEntry, B), 'An entry removed from the support must be detected.');
+assert(~sameBasisUpToRounding(addedEntry, B), 'An entry added to the support must be detected.');
+assert(~sameBasisUpToRounding(B(:, 2:end), B), 'A basis of another size must be detected.');
+end

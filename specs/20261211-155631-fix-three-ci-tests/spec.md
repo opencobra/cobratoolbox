@@ -1,0 +1,163 @@
+# Feature Specification: Fix the three tests still failing after #2738
+
+**Feature Branch**: `20261211-155631-fix-three-ci-tests` (from `upstream/develop` at `e431755b2`)
+
+**Created**: 2026-12-11
+
+**Status**: Draft
+
+**Input**: User description (maintainer, 2026-12-11): "Could you fix these three failed tests?".
+These are the three failures of the CI report of #2738 that #2739 does not fix.
+
+## Background
+
+The CI report of #2738 lists 41 failures. #2739 restores the code the merge dropped and fixes 38 of
+them. The other three were run on the maintainer's machine (MATLAB R2025a, gurobi 11.0.3) and
+diagnosed:
+
+| Test | CI message | Cause |
+|---|---|---|
+| `testCheckThermodynamicConsistency` | "Incorrect size(model.sense)" | The CI runner runs each test by file name. A stale 14-line script with the same name, `src/analysis/thermo/thermoFBA/testCheckThermodynamicConsistency.m` (2025), comes first on the MATLAB path, because `initCobraToolbox` re-adds `src/analysis/thermo/**` after `test/`. That script builds a model without `sense` and calls the quarantined `checkThermodynamicConsistency`, which stops. The real test, added on 2026-11-25, never runs in CI. |
+| `testGreedyExtremeRayBasis` | "ecoli, P: the reproduction settings must give the release's output bit for bit." | The test compares a floating-point basis with a stored reference using exact equality. The reference was recorded on MATLAB R2026a with gurobi 13.0.3. On another machine the basis has the same size, rays, row order, supports and LP count; only rounding differs (largest difference 4.2e-17). |
+| `testGreedyExtremeRayBasisResume` | "absent options do not reproduce the basis of the code before them (iDopaNeuroC)" | The same: same size, rays, row order and supports, the largest difference 1.4e-15. |
+
+The greedy tests and their references arrived in opencobra with #2738, from the fork side
+(`d9f80f07d`, 2026-11-16). The hand resolution of that merge did not touch them.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - The thermodynamic test that CI runs is the real one (Priority: P1)
+
+A maintainer reads the CI report. The entry for `testCheckThermodynamicConsistency` must report
+the test in `test/verifiedTests/analysis/testThermo/`, not a stale script of the same name.
+
+**Why this priority**: it has failed every CI run since 2026-11-25, and it hides the real test.
+
+**Independent Test**: after `initCobraToolbox`, the name resolves to the test under
+`test/verifiedTests/`, and running the test by name, as CI does, passes.
+
+**Acceptance Scenarios**:
+
+1. **Given** an initialised toolbox, **When** the test is run by name, as the CI runner runs it,
+   **Then** the file under `test/verifiedTests/analysis/testThermo/` runs, and it passes.
+2. **Given** a user script that runs the old scratch script by name, **When** it runs after the
+   change, **Then** the old script is still available in `deprecated/`, unchanged, with lower
+   priority on the path than the test (deprecation, not deletion).
+
+---
+
+### User Story 2 - The greedy reproduction checks pass wherever the basis is the same (Priority: P2)
+
+A maintainer runs the greedy tests on a machine other than the one that recorded the references.
+When the function returns the same basis up to rounding, the checks pass. When it returns a
+different basis (another vertex, other rays, another search path), they fail, as now.
+
+**Why this priority**: two failing tests on every machine except the one that recorded the
+references, including the CI runner.
+
+**Independent Test**: `testGreedyExtremeRayBasis` and `testGreedyExtremeRayBasisResume` pass on the
+maintainer's machine, by name, as CI runs them.
+
+**Acceptance Scenarios**:
+
+1. **Given** a basis equal to the reference up to rounding (the same size, the same support, and
+   every entry within the stated tolerance), **When** the reproduction checks run, **Then** they
+   pass.
+2. **Given** a basis whose support, size or any entry beyond the tolerance differs from the
+   reference, **When** the checks run, **Then** they fail with the existing message.
+3. **Given** the integer counts of the search (rays found, LP solves, restarts, targeted
+   objectives, rays rejected for dependence), **When** the checks run, **Then** they are still
+   compared exactly.
+
+---
+
+### User Story 3 - The record of #2739 is correct (Priority: P3)
+
+A reviewer of #2739 reads that the merge "brought nothing into this function or its tests". That
+is wrong: the greedy tests arrived with #2738. The reviewer gets corrected text and a pointer to
+this fix.
+
+**Why this priority**: documentation only, but a reviewer may act on the wrong cause.
+
+**Independent Test**: the corrected text names the cause of each of the three failures and this
+pull request.
+
+**Acceptance Scenarios**:
+
+1. **Given** the description of #2739, **When** the maintainer replaces its "Not fixed here"
+   section with the corrected text, **Then** it states the causes found here.
+
+### Edge Cases
+
+- The scratch script moved to `deprecated/` keeps its name. `deprecated/` sits below `test/` on the
+  path, so the test still wins; this is checked after `initCobraToolbox`, as for the two existing
+  duplicates in `deprecated/`.
+- The rounding differences come from the MATLAB release, the BLAS or the solver version. The
+  tolerance must cover them with a wide margin and stay far below any difference a different
+  vertex would make.
+- A machine without gurobi skips the greedy reproduction sections already. That stays.
+- A machine without the `papers` submodule skips the iDopaNeuroC comparison already. That stays.
+- Same-session comparisons in these tests (for example a checkpoint against the returned basis)
+  are deterministic on one machine. They keep exact equality.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: After `initCobraToolbox`, the name `testCheckThermodynamicConsistency` MUST resolve
+  to the file under `test/verifiedTests/analysis/testThermo/`.
+- **FR-002**: The stale script MUST be kept, unchanged, under `deprecated/` (Principle II), not
+  deleted.
+- **FR-003**: In `testGreedyExtremeRayBasis`, the bit-for-bit reproduction check MUST compare the
+  basis with the reference by: equal size, equal support (the entries larger than the tolerance in
+  magnitude), and every entry within a stated and justified tolerance (Principle III). Entries
+  below the tolerance are rounding noise: the iDopaNeuroC reference `Z` holds 954 of them, down to
+  9.3e-33.
+- **FR-004**: In `testGreedyExtremeRayBasisResume`, the check of the iDopaNeuroC basis against the
+  code before the options MUST compare both returned bases in the same way.
+- **FR-005**: The integer outputs compared in those sections (rays found, LP solves, restarts,
+  targeted objectives, rays rejected for dependence) MUST still be compared exactly.
+- **FR-006**: The failure messages MUST stay as they are, and the comments that say "bit for bit"
+  MUST say what is now compared, and why.
+- **FR-007**: No toolbox function changes. The only source-tree change is the move of the stale
+  script.
+- **FR-008**: The corrected text for the "Not fixed here" section of #2739 MUST be given to the
+  maintainer.
+
+### Key Entities
+
+- **Reference basis**: a stored matrix of rays from an earlier version of the function, with its
+  integer search counts, used to show that the options, when absent, reproduce that version.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: The three tests fail before the change and pass after it, when run by name as CI
+  runs them, on the maintainer's machine.
+- **SC-002**: After `initCobraToolbox`, the test name resolves to `test/verifiedTests/` first.
+- **SC-003**: The tolerance is at least 100 times the largest rounding difference observed
+  (1.4e-15), and at least 1000 times smaller than the smallest non-zero entry of the reference ray
+  bases (1.68e-5).
+- **SC-004**: A basis changed by more than the tolerance in one entry, or with one entry's zero
+  support changed, fails the new checks (shown by a check on a perturbed copy, in the
+  verification).
+- **SC-005**: The diff touches only the two greedy tests and the moved script, apart from this
+  feature's directory.
+
+## Assumptions
+
+- The CI runner keeps running tests by file name (`runScriptFile([file ext])` in
+  `test/runTestSuite_Actions.m`). Changing the runner is out of scope.
+- Rounding differences of this size come from the environment and are not a behaviour change of
+  the function: the size, zero pattern, row order and integer counts are identical.
+- The other duplicated test names (`testBilinearDecomposition`, and two in `deprecated/`) resolve
+  to the real test, checked with `which -all`, and are out of scope.
+- The tests are the maintainer's colleague's; the pull request explains the change of comparison,
+  so its author can object.
+
+## Traceability
+
+- US1 → FR-001, FR-002, FR-007; SC-001, SC-002, SC-005.
+- US2 → FR-003 to FR-006; SC-001, SC-003, SC-004, SC-005.
+- US3 → FR-008.

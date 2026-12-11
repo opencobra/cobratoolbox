@@ -1278,13 +1278,18 @@ greedyExtremeRayBasis(sparseModel, struct('printLevel', 0, 'lusolSeed', false, .
 assert(~strcmp(warnId, 'greedyExtremeRayBasis:noLUSOL'), ...
     'The noLUSOL warning must not be issued when the seed and the completion are off.');
 
-%% Reproduction of earlier releases, bit for bit (FR-004, SC-004)
+%% Reproduction of earlier releases, up to rounding (FR-004, SC-004)
 % greedyReproductionReference.mat holds the output of develop 1cf14bd32 (before this feature) with
 % rng(1) and gurobi on the ecoli_core fixture: P with param.sparseBasis = false, D with the defaults
 % of that release (sparseBasis = true). lusolSeed = false and remainingDirections = 'search' must
-% reproduce both. Recon3T is not compared bit for bit here: on a genome-scale LP gurobi's vertex can
+% reproduce both. Recon3T is not compared here: on a genome-scale LP gurobi's vertex can
 % depend on CPU load (a run beside the test suite differed), so its reproduction is recorded by the
 % benchmark of the feature instead (specs/20261115-192306-greedy-lusol-sparse-basis/measurements).
+% The basis is compared up to rounding (sameBasisUpToRounding: same size, same support, every entry
+% within 1e-12 times the largest reference entry), and the counts exactly. The reference was recorded
+% on R2026a with gurobi 13.0.3; on R2025a with gurobi 11.0.3 the basis has the same rays, rows,
+% supports and LP count, and differs by at most 4.2e-17 (feature 20261211-155631-fix-three-ci-tests).
+% Another vertex changes entries at the scale of the rays (smallest non-zero entry 2.8e-3) and fails.
 reference = load(fullfile(fileDir, 'greedyReproductionReference.mat'));
 reproCases = {sparseModel, 'ecoli'};
 if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 'gurobi'))
@@ -1295,7 +1300,7 @@ if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 
                 'solver', 'gurobi', 'lusolSeed', false, 'remainingDirections', 'search', ...
                 'sparseBasis', strcmp(config{1}, 'D')));
             expected = reference.(reproCases{iCase, 2}).(config{1});
-            assert(isequal(Zpos, expected.Zpos) && status.raysFound == expected.raysFound && ...
+            assert(sameBasisUpToRounding(Zpos, expected.Zpos) && status.raysFound == expected.raysFound && ...
                 status.nLPSolves == expected.nLPSolves, ...
                 sprintf('%s, %s: the reproduction settings must give the release''s output bit for bit.', ...
                 reproCases{iCase, 2}, config{1}));
@@ -1303,6 +1308,9 @@ if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 
                 'The reproduction settings must report the seed off and the search.');
         end
     end
+    % negative controls: a copy of the reference changed beyond the tolerance, in a value or in
+    % the support, or in size, is not the same basis
+    assertSameBasisControls(reference.ecoli.P.Zpos);
 else
     fprintf('%s\n', 'Reproduction section skipped: the reference was recorded with gurobi.');
 end
@@ -1549,4 +1557,35 @@ for name = {'greedySteps', 'greedyNextStep', 'greedyLpFails'}
     end
 end
 rehash path
+end
+
+function same = sameBasisUpToRounding(A, B)
+% True when the basis A equals the reference B up to rounding: the same size, the same support
+% (the entries larger than tol in magnitude) and every entry within tol, with
+% tol = 1e-12 * max(1, max(abs(B(:)))). Entries below tol are rounding noise. The tolerance is
+% about 700 times the largest difference measured between releases and solver versions (1.4e-15),
+% and far below the entries of a ray (feature 20261211-155631-fix-three-ci-tests).
+same = isequal(size(A), size(B));
+if same
+    tol = 1e-12 * max(1, full(max(abs(B(:)))));
+    same = isequal(abs(A) > tol, abs(B) > tol) && full(max(abs(A(:) - B(:)))) <= tol;
+end
+end
+
+function assertSameBasisControls(B)
+% Negative controls of sameBasisUpToRounding on a non-empty reference basis B with a zero entry.
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+nonZero = find(B, 1);
+zeroEntry = find(B == 0, 1);
+changedValue = B;
+changedValue(nonZero) = changedValue(nonZero) + 10 * tol;
+removedEntry = B;
+removedEntry(nonZero) = 0;
+addedEntry = B;
+addedEntry(zeroEntry) = 10 * tol;
+assert(sameBasisUpToRounding(B, B), 'A basis must be the same basis as itself.');
+assert(~sameBasisUpToRounding(changedValue, B), 'An entry changed beyond the tolerance must be detected.');
+assert(~sameBasisUpToRounding(removedEntry, B), 'An entry removed from the support must be detected.');
+assert(~sameBasisUpToRounding(addedEntry, B), 'An entry added to the support must be detected.');
+assert(~sameBasisUpToRounding(B(:, 2:end), B), 'A basis of another size must be detected.');
 end
