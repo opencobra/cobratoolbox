@@ -1,0 +1,50 @@
+# Merge audit: 8ff6ab99f (Merge branch 'develop' into develop, for #2738)
+fork side (parent 1): 22a9333bf   opencobra side (parent 2): 0980528a4   base: 6de698345
+
+## Conflicted files (git merge-tree --write-tree --name-only 8ff6ab99f^1 8ff6ab99f^2)
+src/analysis/exploration/findRxnIDs.m
+src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m
+src/base/io/BiGG/listBiGGModels.m
+src/base/io/BiGG/loadBiGGModel.m
+src/reconstruction/refinement/changeGeneAssociation.m
+src/reconstruction/refinement/removeRxns.m
+test/known-defects.md
+
+## Files where 8ff6ab99f differs from git's automatic merge tree
+src/analysis/exploration/findRxnIDs.m
+src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m
+src/base/io/BiGG/listBiGGModels.m
+src/base/io/BiGG/loadBiGGModel.m
+src/reconstruction/refinement/changeGeneAssociation.m
+src/reconstruction/refinement/removeRxns.m
+test/known-defects.md
+
+## Per conflicted file: lines added/removed (numstat)
+file                                                                                       base→fork    base→opencobra fork→merge   opencobra→merge verdict
+src/analysis/exploration/findRxnIDs.m                                                      +1/-0          +72/-5         +34/-5         +0/-37        
+src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m      +75/-70        +26/-5         +18/-5         +74/-77       
+src/base/io/BiGG/listBiGGModels.m                                                          +1/-0          +37/-10        +36/-10                      
+src/base/io/BiGG/loadBiGGModel.m                                                           +1/-0          +164/-25       +163/-25                     
+src/reconstruction/refinement/changeGeneAssociation.m                                      +2/-0          +36/-10        +36/-12                      
+src/reconstruction/refinement/removeRxns.m                                                 +1/-0          +141/-73       +141/-72       +2/-0         
+test/known-defects.md                                                                      +11/-43        +1556/-200     +1556/-200     +10/-42       
+
+## Verdicts (from the diffs of each side; an empty cell means the files are identical)
+- findRxnIDs.m: the fork side only added the function terminator (+1). The merge kept the fork file
+  plus the first part of the opencobra change, and DROPPED 37 lines of the opencobra side: listIndex
+  for more than one ID, the duplicate expansion, the local function warnDuplicates. Restore: the
+  opencobra blob (it already has the terminator).
+- physiologicalConstraintsHMDBbased.m: the fork side changed row separators, catch lines and the
+  terminator. The merge kept these, and DROPPED the 7-line ExclList block of the opencobra side
+  (#2737, batch A) at the end of the file. Restore: the block, before the final end.
+- listBiGGModels.m: the merge is the opencobra file; the fork side's function terminator (+1) was
+  DROPPED. Restore: the terminator.
+- changeGeneAssociation.m: the merge is the opencobra file; the fork side's two function terminators
+  (+2) were DROPPED. Restore: the terminators.
+- loadBiGGModel.m: the merge is the opencobra file, which ends every function with end; the fork
+  side's terminator is therefore present. KEPT.
+- removeRxns.m: the merge is the opencobra file plus the fork side's terminator. KEPT.
+- test/known-defects.md: a generated file, merged by hand: 906 entries; it lists defects that
+  #2737 fixed and lacks entries recorded on the fork side. Regenerate it (the generator first needs
+  the defects section in three test headers that lack it, one gap per side, both before the merge).
+- Every other file of the merge equals git's automatic merge (section above).

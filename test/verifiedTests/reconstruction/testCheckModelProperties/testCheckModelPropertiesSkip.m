@@ -19,6 +19,9 @@
 %
 % Tier: Tier 2 - ecoli_core_model, an LP solver.
 %
+% Known defects documented (NOT tested, NOT fixed here):
+%     None found.
+%
 % Authors:
 %     - variationalKinetics feature 090, 2026-11-16.
 

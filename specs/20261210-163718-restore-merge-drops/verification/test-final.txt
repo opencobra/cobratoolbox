@@ -1,0 +1,51 @@
+# Fixed code: the 38 tests that failed in the CI report of #2738 (R2025a, gurobi, 2026-12-10)
+
+Totals: {'passed': 38} (38 tests)
+
+- analysis/testBiomassPrecursorCheck/testBiomassPrecursorCheck.m: passed
+- analysis/testDeletionStudy/testDeleteModelGenes.m: passed
+- analysis/testDeletionStudy/testDeletionStudy.m: passed
+- analysis/testExploration/testFindRxnIDs.m: passed
+- analysis/testFBA/testFBA.m: passed
+- analysis/testGeometricFBA/testGeometricFBA.m: passed
+- analysis/testMTA/testMTA.m: passed
+- analysis/testMultiSpeciesModelling/testCreateMultipleSpeciesModel.m: passed
+- analysis/testMultiSpeciesModelling/testPrintUptakeBoundCom.m: passed
+- analysis/testMultiSpeciesModelling/testSimulatePairwiseInteractions.m: passed
+- analysis/testMultiSpeciesModelling/testUseDiet.m: passed
+- analysis/testPrint/testSurfNet.m: passed
+- analysis/testRMTA/testCalculateGeneKOMatrix.m: passed
+- analysis/testSteadyCom/testSteadyCom.m: passed
+- analysis/testpFBA/testpFBA.m: passed
+- analysis/testrFBA/testOptimizeRegModel.m: passed
+- analysis/testrFBA/testSolveBooleanRegModel.m: passed
+- dataIntegration/testInactiveGeneDeletion/testInactiveGeneDeletion.m: passed
+- dataIntegration/testMetaboTools/testSetMediumConstraints.m: passed
+- dataIntegration/testMetaboTools/testSetQualitativeConstraints.m: passed
+- design/testAnalyzeGCdesign.m: passed
+- design/testMultiProductionEnvelope.m: passed
+- design/testMultiProductionEnvelopeInorg.m: passed
+- design/testProductionEnvelope.m: passed
+- design/testSimpleOptKnock.m: passed
+- design/testDesign/testRandomKO.m: passed
+- design/testGDLS/testGDLS.m: passed
+- reconstruction/testDemeter/testTestAromaticAADegradation.m: passed
+- reconstruction/testDemeter/testTestBileAcidBiosynthesis.m: passed
+- reconstruction/testDemeter/testTestCarbonSources.m: passed
+- reconstruction/testDemeter/testTestDrugMetabolism.m: passed
+- reconstruction/testDemeter/testTestFermentationProducts.m: passed
+- reconstruction/testDemeter/testTestPutrefactionPathways.m: passed
+- reconstruction/testModelGeneration/testTest4HumanFctExt.m: passed
+- reconstruction/testModelManipulation/testBatchAddition.m: passed
+- reconstruction/testModelManipulation/testChangeRxnBounds.m: passed
+- visualization/testVisualizeEpistasis/testFindSubsystemOfGenes.m: passed
+- analysis/testWholeBody/testPhysiologicalConstraintsHMDBbased.m: passed
+
+# Fixed code: the tests of the other touched files (R2025a, gurobi, 2026-12-10)
+
+Totals: {'passed': 4} (4 tests)
+
+- base/testIO/testListBiGGModels.m: passed
+- base/testIO/testLoadBiGGModel.m: passed
+- reconstruction/testRefinement/testChangeGeneAssociation.m: passed
+- reconstruction/testCheckModelProperties/testCheckModelPropertiesSkip.m: passed

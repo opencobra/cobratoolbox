@@ -18,6 +18,9 @@
 %     Lines 113-114: GUI, the selection dialog of a desktop session. Headless, as in CI, the
 %     function asks through input instead.
 %
+% Known defects documented (NOT tested, NOT fixed here):
+%     None found.
+%
 % Authors:
 %     - Thomas Pfau
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.

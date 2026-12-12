@@ -12,7 +12,9 @@
 %     - The partial basis is written on every exit path, including the time budget, in
 %       the caller's orientation, so it resumes without a transpose in either mode.
 %     - Rays are compared with isequal deliberately: kept vectors are COPIED, not
-%       computed, and must come back bit-for-bit unchanged (FR-001, SC-002).
+%       computed, and must come back bit-for-bit unchanged (FR-001, SC-002). The exception
+%       is the stored iDopaNeuroC baseline (1b), recorded on another machine: it is compared
+%       up to rounding.
 %
 % Authors:
 %     - Variational kinetics feature 089 large-model-solver-speed, November 2026
@@ -48,6 +50,11 @@ assert(nRays >= 3, 'fixture needs at least three rays');
 % greedyExtremeRayBasis at 980e532b2, whose source is identical to 467094a5d, the parent of
 % the commit that added these options (variational kinetics feature 089). Same model
 % construction, seed and budgets as baselineRecord.
+% Both bases are compared up to rounding (sameBasisUpToRounding: same size, same support, every
+% entry within 1e-12 times the largest reference entry), and the counts exactly. The baseline was
+% recorded on R2026a; on R2025a with gurobi 11.0.3 the bases have the same rays, rows and supports,
+% and differ by at most 1.4e-15 (feature 20261211-155631-fix-three-ci-tests). Z holds entries of
+% rounding size (down to 9.3e-33), which is why the support counts only entries above the tolerance.
 cobraRoot = fileparts(which('initCobraToolbox'));
 dopaFile = fullfile(cobraRoot, 'papers', '2023_iDopaNeuro', 'models', 'iDopaNeuroC.mat');
 baselineFile = fullfile(fileDir, 'greedyIDopaNeuroCLeftBaseline.mat');
@@ -74,13 +81,24 @@ else
         'lusolSeed', false, 'remainingDirections', 'search'));
     assert(sD.nRestarts == 0 && reference.status.nRestarts == 0, ...
         'a restart makes the path depend on wall-clock time');
-    assert(isequal(ZposD, reference.Zpos) && isequal(ZD, reference.Z), ...
-        'absent options do not reproduce the basis of the code before them (iDopaNeuroC)');
+    % on failure, the message says what differs: CI (gurobi 12) failed here, with only the message
+    % in its log (US4)
+    dopaMessage = sprintf(['absent options do not reproduce the basis of the code before them ' ...
+        '(iDopaNeuroC). Zpos: %s; Z: %s; rays found %d (reference %d); targeted objectives %d ' ...
+        '(reference %d); rays rejected for dependence %d (reference %d); %s.'], ...
+        basisDifference(ZposD, reference.Zpos), basisDifference(ZD, reference.Z), sD.raysFound, ...
+        reference.status.raysFound, sD.nTargetedObjectives, reference.status.nTargetedObjectives, ...
+        sD.raysRejectedForDependence, reference.status.raysRejectedForDependence, runEnvironment());
+    assert(sameBasisUpToRounding(ZposD, reference.Zpos) && sameBasisUpToRounding(ZD, reference.Z), ...
+        '%s', dopaMessage);
     assert(isequal(sD.raysFound, reference.status.raysFound) && ...
         isequal(sD.nTargetedObjectives, reference.status.nTargetedObjectives) && ...
         isequal(sD.raysRejectedForDependence, reference.status.raysRejectedForDependence), ...
         'absent options change the search path on iDopaNeuroC');
-    fprintf('testGreedyExtremeRayBasisResume: iDopaNeuroC basis identical to the code before the options (%d rays).\n', ...
+    % negative controls: a copy of the baseline changed beyond the tolerance, in a value or in
+    % the support, or in size, is not the same basis
+    assertSameBasisControls(reference.Zpos);
+    fprintf('testGreedyExtremeRayBasisResume: iDopaNeuroC basis equal to the code before the options, up to rounding (%d rays).\n', ...
         size(ZposD, 1));
 end
 
@@ -183,3 +201,84 @@ assert(max(abs(N'*R8), [], 'all') <= s8.acceptanceTarget);
 
 fprintf('testGreedyExtremeRayBasisResume: all checks passed (%d rays).\n', nRays);
 cd(currentDir);
+
+function same = sameBasisUpToRounding(A, B)
+% True when the basis A equals the reference B up to rounding: the same size, the same support
+% (the entries larger than tol in magnitude) and every entry within tol, with
+% tol = 1e-12 * max(1, max(abs(B(:)))). Entries below tol are rounding noise. The tolerance is
+% about 700 times the largest difference measured between releases and solver versions (1.4e-15),
+% and far below the entries of a ray (feature 20261211-155631-fix-three-ci-tests).
+same = isequal(size(A), size(B));
+if same
+    tol = 1e-12 * max(1, full(max(abs(B(:)))));
+    same = isequal(abs(A) > tol, abs(B) > tol) && full(max(abs(A(:) - B(:)))) <= tol;
+end
+end
+
+function assertSameBasisControls(B)
+% Negative controls of sameBasisUpToRounding on a non-empty reference basis B with a zero entry.
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+nonZero = find(B, 1);
+zeroEntry = find(B == 0, 1);
+changedValue = B;
+changedValue(nonZero) = changedValue(nonZero) + 10 * tol;
+removedEntry = B;
+removedEntry(nonZero) = 0;
+addedEntry = B;
+addedEntry(zeroEntry) = 10 * tol;
+assert(sameBasisUpToRounding(B, B), 'A basis must be the same basis as itself.');
+assert(~sameBasisUpToRounding(changedValue, B), 'An entry changed beyond the tolerance must be detected.');
+assert(~sameBasisUpToRounding(removedEntry, B), 'An entry removed from the support must be detected.');
+assert(~sameBasisUpToRounding(addedEntry, B), 'An entry added to the support must be detected.');
+assert(~sameBasisUpToRounding(B(:, 2:end), B), 'A basis of another size must be detected.');
+% the description of the difference names each change (US4)
+assert(contains(basisDifference(B, B), ', 0 entries in the support of only one, 0 rows'), ...
+    'The description of a basis equal to the reference must report no difference.');
+assert(contains(basisDifference(changedValue, B), ', 0 entries in the support of only one, 1 rows'), ...
+    'The description must report a row changed beyond the tolerance.');
+assert(contains(basisDifference(removedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
+    'The description must report an entry removed from the support.');
+assert(contains(basisDifference(addedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
+    'The description must report an entry added to the support.');
+assert(contains(basisDifference(B(:, 2:end), B), sprintf('reference %dx%d', size(B, 1), size(B, 2))), ...
+    'The description must report the sizes when they differ.');
+environment = runEnvironment();
+assert(startsWith(environment, ['MATLAB ' version('-release') ', gurobi ']) && ...
+    contains(environment, ', LP feasTol '), ...
+    'The environment must name the MATLAB release, the gurobi version and the LP tolerances.');
+end
+
+function text = basisDifference(A, B)
+% How the basis A differs from the reference B, for a failure message, with the tolerance of
+% sameBasisUpToRounding: the sizes when they differ; otherwise the number of entries in the support
+% of only one, the number of rows with an entry beyond tol, the largest difference and tol
+% (feature 20261211-155631-fix-three-ci-tests, US4).
+if ~isequal(size(A), size(B))
+    text = sprintf('size %dx%d, reference %dx%d', size(A, 1), size(A, 2), size(B, 1), size(B, 2));
+    return
+end
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+difference = abs(A - B);
+text = sprintf(['size %dx%d as the reference, %d entries in the support of only one, %d rows ' ...
+    'differ beyond tol, largest difference %.3g, tol %.3g'], size(A, 1), size(A, 2), ...
+    full(nnz(xor(abs(A) > tol, abs(B) > tol))), full(nnz(any(difference > tol, 2))), ...
+    full(max(difference(:))), tol);
+end
+
+function text = runEnvironment()
+% The MATLAB release, the gurobi version and the LP tolerances in effect, for a failure message.
+% The LP solves of greedyExtremeRayBasis take feasTol and optTol from the global LP parameters, so a
+% value left by an earlier test of the suite would show here. The gurobi version is read from the
+% gurobi path (getCobraSolverVersion); 'unknown' when it cannot be read.
+try
+    gurobiVersion = getCobraSolverVersion('gurobi', 0);
+catch
+    gurobiVersion = '';
+end
+if isempty(gurobiVersion)
+    gurobiVersion = 'unknown';
+end
+[feasTol, optTol] = getCobraSolverParams('LP', {'feasTol', 'optTol'});
+text = sprintf('MATLAB %s, gurobi %s, LP feasTol %g, optTol %g', version('-release'), gurobiVersion, ...
+    feasTol, optTol);
+end

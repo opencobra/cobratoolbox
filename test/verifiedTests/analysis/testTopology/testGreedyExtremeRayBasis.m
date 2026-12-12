@@ -1278,31 +1278,59 @@ greedyExtremeRayBasis(sparseModel, struct('printLevel', 0, 'lusolSeed', false, .
 assert(~strcmp(warnId, 'greedyExtremeRayBasis:noLUSOL'), ...
     'The noLUSOL warning must not be issued when the seed and the completion are off.');
 
-%% Reproduction of earlier releases, bit for bit (FR-004, SC-004)
+%% Reproduction of earlier releases, up to rounding (FR-004, SC-004)
 % greedyReproductionReference.mat holds the output of develop 1cf14bd32 (before this feature) with
 % rng(1) and gurobi on the ecoli_core fixture: P with param.sparseBasis = false, D with the defaults
 % of that release (sparseBasis = true). lusolSeed = false and remainingDirections = 'search' must
-% reproduce both. Recon3T is not compared bit for bit here: on a genome-scale LP gurobi's vertex can
+% reproduce both. Recon3T is not compared here: on a genome-scale LP gurobi's vertex can
 % depend on CPU load (a run beside the test suite differed), so its reproduction is recorded by the
 % benchmark of the feature instead (specs/20261115-192306-greedy-lusol-sparse-basis/measurements).
+% The basis is compared up to rounding (sameBasisUpToRounding: same size, same support, every entry
+% within 1e-12 times the largest reference entry), and the counts exactly. The reference was recorded
+% on R2026a with gurobi 13.0.3; on R2025a with gurobi 11.0.3 the basis has the same rays, rows,
+% supports and LP count, and differs by at most 4.2e-17 (feature 20261211-155631-fix-three-ci-tests).
+% Another vertex changes entries at the scale of the rays (smallest non-zero entry 2.8e-3) and fails.
+% On failure the message adds what differs (basisDifference), the counts and their reference
+% values, and the MATLAB release and gurobi version: CI (gurobi 12) failed here, with only the message
+% in its log (US4). CI then reported other rays for P (149 support entries, 6 rows, counts equal),
+% which no LP method, thread count, objective change up to 1e-10 or MKL code path reproduces on
+% R2025a with gurobi 11.0.3, so a failure also reruns the call with the function's record of every
+% LP and reports the LP whose ray first differs (reproductionTrace, US5).
 reference = load(fullfile(fileDir, 'greedyReproductionReference.mat'));
 reproCases = {sparseModel, 'ecoli'};
 if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 'gurobi'))
     for iCase = 1:size(reproCases, 1)
         for config = {'P', 'D'}
+            reproOptions = struct('printLevel', 0, 'solver', 'gurobi', 'lusolSeed', false, ...
+                'remainingDirections', 'search', 'sparseBasis', strcmp(config{1}, 'D'));
             rng(1, 'twister');
-            [Zpos, ~, status] = greedyExtremeRayBasis(reproCases{iCase, 1}, struct('printLevel', 0, ...
-                'solver', 'gurobi', 'lusolSeed', false, 'remainingDirections', 'search', ...
-                'sparseBasis', strcmp(config{1}, 'D')));
+            [Zpos, ~, status] = greedyExtremeRayBasis(reproCases{iCase, 1}, reproOptions);
             expected = reference.(reproCases{iCase, 2}).(config{1});
-            assert(isequal(Zpos, expected.Zpos) && status.raysFound == expected.raysFound && ...
-                status.nLPSolves == expected.nLPSolves, ...
-                sprintf('%s, %s: the reproduction settings must give the release''s output bit for bit.', ...
-                reproCases{iCase, 2}, config{1}));
+            reproduced = sameBasisUpToRounding(Zpos, expected.Zpos) && ...
+                status.raysFound == expected.raysFound && status.nLPSolves == expected.nLPSolves;
+            % on failure, the message says what differs (US4) and traces the LP that diverged (US5)
+            reproMessage = sprintf(['%s, %s: the reproduction settings must give the release''s ' ...
+                'output bit for bit. Basis: %s; rays found %d (reference %d); LP solves %d ' ...
+                '(reference %d); %s.'], reproCases{iCase, 2}, config{1}, ...
+                basisDifference(Zpos, expected.Zpos), status.raysFound, expected.raysFound, ...
+                status.nLPSolves, expected.nLPSolves, runEnvironment());
+            if ~reproduced
+                reproMessage = sprintf('%s Trace: %s.', reproMessage, ...
+                    reproductionTrace(reproCases{iCase, 1}, reproOptions, expected.Zpos, Zpos));
+            end
+            assert(reproduced, '%s', reproMessage);
             assert(strcmp(status.lusolSeed, 'off') && strcmp(status.remainingDirections, 'search'), ...
                 'The reproduction settings must report the seed off and the search.');
+            if strcmp(config{1}, 'P')
+                [optionsP, ZposP] = deal(reproOptions, Zpos);
+            end
         end
     end
+    % negative controls: a copy of the reference changed beyond the tolerance, in a value or in
+    % the support, or in size, is not the same basis
+    assertSameBasisControls(reference.ecoli.P.Zpos);
+    % negative controls of the trace: it names the ray that differs and the LP that found it (US5)
+    assertTraceControls(sparseModel, optionsP, ZposP, reference.ecoli.P.Zpos);
 else
     fprintf('%s\n', 'Reproduction section skipped: the reference was recorded with gurobi.');
 end
@@ -1549,4 +1577,190 @@ for name = {'greedySteps', 'greedyNextStep', 'greedyLpFails'}
     end
 end
 rehash path
+end
+
+function same = sameBasisUpToRounding(A, B)
+% True when the basis A equals the reference B up to rounding: the same size, the same support
+% (the entries larger than tol in magnitude) and every entry within tol, with
+% tol = 1e-12 * max(1, max(abs(B(:)))). Entries below tol are rounding noise. The tolerance is
+% about 700 times the largest difference measured between releases and solver versions (1.4e-15),
+% and far below the entries of a ray (feature 20261211-155631-fix-three-ci-tests).
+same = isequal(size(A), size(B));
+if same
+    tol = 1e-12 * max(1, full(max(abs(B(:)))));
+    same = isequal(abs(A) > tol, abs(B) > tol) && full(max(abs(A(:) - B(:)))) <= tol;
+end
+end
+
+function assertSameBasisControls(B)
+% Negative controls of sameBasisUpToRounding on a non-empty reference basis B with a zero entry.
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+nonZero = find(B, 1);
+zeroEntry = find(B == 0, 1);
+changedValue = B;
+changedValue(nonZero) = changedValue(nonZero) + 10 * tol;
+removedEntry = B;
+removedEntry(nonZero) = 0;
+addedEntry = B;
+addedEntry(zeroEntry) = 10 * tol;
+assert(sameBasisUpToRounding(B, B), 'A basis must be the same basis as itself.');
+assert(~sameBasisUpToRounding(changedValue, B), 'An entry changed beyond the tolerance must be detected.');
+assert(~sameBasisUpToRounding(removedEntry, B), 'An entry removed from the support must be detected.');
+assert(~sameBasisUpToRounding(addedEntry, B), 'An entry added to the support must be detected.');
+assert(~sameBasisUpToRounding(B(:, 2:end), B), 'A basis of another size must be detected.');
+% the description of the difference names each change (US4)
+assert(contains(basisDifference(B, B), ', 0 entries in the support of only one, 0 rows'), ...
+    'The description of a basis equal to the reference must report no difference.');
+assert(contains(basisDifference(changedValue, B), ', 0 entries in the support of only one, 1 rows'), ...
+    'The description must report a row changed beyond the tolerance.');
+assert(contains(basisDifference(removedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
+    'The description must report an entry removed from the support.');
+assert(contains(basisDifference(addedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
+    'The description must report an entry added to the support.');
+assert(contains(basisDifference(B(:, 2:end), B), sprintf('reference %dx%d', size(B, 1), size(B, 2))), ...
+    'The description must report the sizes when they differ.');
+environment = runEnvironment();
+assert(startsWith(environment, ['MATLAB ' version('-release') ', gurobi ']) && ...
+    contains(environment, ', LP feasTol '), ...
+    'The environment must name the MATLAB release, the gurobi version and the LP tolerances.');
+end
+
+function text = basisDifference(A, B)
+% How the basis A differs from the reference B, for a failure message, with the tolerance of
+% sameBasisUpToRounding: the sizes when they differ; otherwise the number of entries in the support
+% of only one, the number of rows with an entry beyond tol, the largest difference and tol
+% (feature 20261211-155631-fix-three-ci-tests, US4).
+if ~isequal(size(A), size(B))
+    text = sprintf('size %dx%d, reference %dx%d', size(A, 1), size(A, 2), size(B, 1), size(B, 2));
+    return
+end
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+difference = abs(A - B);
+text = sprintf(['size %dx%d as the reference, %d entries in the support of only one, %d rows ' ...
+    'differ beyond tol, largest difference %.3g, tol %.3g'], size(A, 1), size(A, 2), ...
+    full(nnz(xor(abs(A) > tol, abs(B) > tol))), full(nnz(any(difference > tol, 2))), ...
+    full(max(difference(:))), tol);
+end
+
+function text = runEnvironment()
+% The MATLAB release, the gurobi version and the LP tolerances in effect, for a failure message.
+% The LP solves of greedyExtremeRayBasis take feasTol and optTol from the global LP parameters, so a
+% value left by an earlier test of the suite would show here. The gurobi version is read from the
+% gurobi path (getCobraSolverVersion); 'unknown' when it cannot be read.
+try
+    gurobiVersion = getCobraSolverVersion('gurobi', 0);
+catch
+    gurobiVersion = '';
+end
+if isempty(gurobiVersion)
+    gurobiVersion = 'unknown';
+end
+[feasTol, optTol] = getCobraSolverParams('LP', {'feasTol', 'optTol'});
+text = sprintf('MATLAB %s, gurobi %s, LP feasTol %g, optTol %g', version('-release'), gurobiVersion, ...
+    feasTol, optTol);
+end
+
+function text = reproductionTrace(model, options, expectedZpos, failedZpos)
+% For a failure message of the reproduction: reruns greedyExtremeRayBasis(model, options) with the
+% same seed and options.compareSolvers = {'gurobi'}. Its status.pairedComparison holds one record
+% per LP of the search (rays held, gurobi status, residual, entries at a bound, accuracy,
+% independence, and a digest of the objective: its first 8 entries and its sum) and the search is
+% unchanged, each LP being solved once. Reports the first ray of failedZpos that differs from
+% expectedZpos beyond the tolerance of sameBasisUpToRounding (the common height + 1 when the
+% common rays agree), the records of the LPs solved while it was searched for (at most three), the
+% digest of the first LP (the first draw of the random stream), that ray as index:value pairs,
+% whether the rerun returns failedZpos exactly, and the LP parameters not at their default
+% (feature 20261211-155631-fix-three-ci-tests, US5).
+rng(1, 'twister');
+options.compareSolvers = {'gurobi'};
+[tracedZpos, ~, tracedStatus] = greedyExtremeRayBasis(model, options);
+record = tracedStatus.pairedComparison;
+nCommon = min(size(failedZpos, 1), size(expectedZpos, 1));
+tol = 1e-12 * max(1, full(max(abs(expectedZpos(:)))));
+firstRay = find(any(abs(failedZpos(1:nCommon, :) - expectedZpos(1:nCommon, :)) > tol, 2), 1);
+if isempty(firstRay)
+    firstRay = nCommon + 1;
+end
+atRay = find([record.raysAccepted] == firstRay - 1);
+atRay = atRay(1:min(3, end));
+lpText = strjoin(arrayfun(@(i) sprintf(['LP record %d: %s, residual %.3g, %d at a bound, ' ...
+    'meets target %d, independent %d, objective %s'], i, record(i).origStat, ...
+    record(i).residualAbsolute, record(i).atBoundCount, record(i).meetsTarget, ...
+    record(i).independentOfBasis, record(i).objectiveHash), atRay, 'UniformOutput', false), '; ');
+firstObjective = strjoin({record(1:min(1, end)).objectiveHash}, '');
+[~, rayIndex, rayValue] = find(failedZpos(firstRay:min(firstRay, size(failedZpos, 1)), :));
+rayText = strjoin(arrayfun(@(j, v) sprintf('%d:%.6g', j, v), rayIndex(:)', full(rayValue(:))', ...
+    'UniformOutput', false), ' ');
+verdicts = {'does not reproduce', 'reproduces'};
+text = sprintf(['first ray that differs %d; LP records with %d rays held (%d): %s; first LP ' ...
+    'objective %s; ray %d of this run %s; the traced rerun %s this run''s basis; LP parameters ' ...
+    'not at their default: %s'], firstRay, firstRay - 1, numel(atRay), lpText, firstObjective, ...
+    firstRay, rayText, verdicts{1 + isequal(tracedZpos, failedZpos)}, nonDefaultLPParameters());
+end
+
+function text = nonDefaultLPParameters()
+% The LP parameters whose global value differs from their default, as 'name = value', or 'none':
+% a value left by an earlier test of the session shows here (US5).
+names = getCobraSolverParamsOptionsForType('LP');
+current = cell(size(names));
+defaults = cell(size(names));
+[current{:}] = getCobraSolverParams('LP', names);
+[defaults{:}] = getCobraSolverParams('LP', names, 'default');
+changed = find(~cellfun(@isequaln, current, defaults));
+text = strjoin(arrayfun(@(i) sprintf('%s = %s', names{i}, parameterValue(current{i})), changed, ...
+    'UniformOutput', false), ', ');
+if isempty(text)
+    text = 'none';
+end
+end
+
+function text = parameterValue(value)
+% A parameter value as text: characters as they are, a numeric or logical scalar with %g, anything
+% else as its class and size (US5).
+if ischar(value)
+    text = value;
+elseif (isnumeric(value) || islogical(value)) && isscalar(value)
+    text = sprintf('%g', value);
+else
+    text = sprintf('%s %s', class(value), mat2str(size(value)));
+end
+end
+
+function assertTraceControls(model, options, Zpos, B)
+% Negative controls of reproductionTrace, nonDefaultLPParameters and parameterValue, with the
+% options and the basis Zpos of a reproduction that passed, and its reference B (US5).
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+% the reference altered in ray 3: the trace names ray 3, found with 2 rays held, and the rerun
+% returns this run's basis
+alteredReference = B;
+column = find(B(3, :), 1);
+alteredReference(3, column) = B(3, column) + 10 * tol;
+trace = reproductionTrace(model, options, alteredReference, Zpos);
+assert(contains(trace, 'first ray that differs 3; LP records with 2 rays held (1): LP record 3: ') && ...
+    contains(trace, ', objective ') && contains(trace, 'the traced rerun reproduces this run'), ...
+    'The trace must name the altered ray and the LP that found it: %s', trace);
+% the run altered in ray 1: the trace names ray 1 and its entries, and the rerun differs from it
+alteredRun = Zpos;
+column = find(Zpos(1, :), 1);
+alteredRun(1, column) = Zpos(1, column) + 10 * tol;
+trace = reproductionTrace(model, options, B, alteredRun);
+assert(contains(trace, 'first ray that differs 1; LP records with 0 rays held (1): LP record 1: ') && ...
+    contains(trace, sprintf('ray 1 of this run %d:', column)) && ...
+    contains(trace, 'the traced rerun does not reproduce this run'), ...
+    'The trace must name the first ray and say that the rerun differs from the run: %s', trace);
+% a reference with one ray fewer: the common rays agree, so the first ray that differs is the next
+trace = reproductionTrace(model, options, B(1:end - 1, :), Zpos);
+assert(contains(trace, sprintf('first ray that differs %d; LP records with %d rays held (1)', ...
+    size(B, 1), size(B, 1) - 1)), 'The trace must name the ray after the common ones: %s', trace);
+% an LP parameter changed from its default is listed, and restored
+feasTolBefore = getCobraSolverParams('LP', 'feasTol');
+restoreFeasTol = onCleanup(@() changeCobraSolverParams('LP', 'feasTol', feasTolBefore));
+changeCobraSolverParams('LP', 'feasTol', 1e-7);
+listed = nonDefaultLPParameters();
+changeCobraSolverParams('LP', 'feasTol', feasTolBefore);
+assert(contains(listed, 'feasTol = 1e-07'), 'A changed LP parameter must be listed: %s', listed);
+assert(~contains(nonDefaultLPParameters(), 'feasTol = 1e-07'), 'The LP parameter must be restored.');
+clear restoreFeasTol
+assert(strcmp(parameterValue('abc'), 'abc') && strcmp(parameterValue(2), '2') && ...
+    strcmp(parameterValue({1}), 'cell [1 1]'), 'Parameter values must be written as text.');
 end
