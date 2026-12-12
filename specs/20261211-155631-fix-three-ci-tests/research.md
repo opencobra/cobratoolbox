@@ -77,3 +77,33 @@ Measured on the maintainer's machine: MATLAB R2025a Update 1, gurobi 11.0.3, bra
     (`greedyBiasOffBaseline.mat`) and passes on this machine.
 - **Decision**: keep them as they are (spec, Edge Cases). If CI reports one later, the same helper
   applies.
+
+## R4: the CI failures after the fix (US4, 2026-12-12)
+
+- **Finding**:
+  - CI on #2739 at `3f6e70549` (2026-12-11): 1234 passed, 2 failed, the two greedy comparisons,
+    with the same messages. The thermodynamic test passed. The CI image runs gurobi 12
+    (`.github/workflows/testAllCI_step1.yml` mounts the licence for `gurobi1200`), and its log holds
+    only the message.
+  - These checks have run on CI only since #2738. Before it, `develop` (`0980528a4`, #2737, 1264
+    tests, no greedy failure) had a 1101-line `testGreedyExtremeRayBasis` without the reproduction
+    section, and no `testGreedyExtremeRayBasisResume` or reference files. They came with the fork
+    commits of 2026-11-09 to 2026-11-16 (`1bfdba30c`, `d9f80f07d`). The fork's own CI runs were all
+    skipped (no runner), so the CI reports of #2738 (2026-12-09) and #2739 are their only CI runs,
+    and they failed in all three.
+  - Nothing merged since changes the code these tests run: `greedyExtremeRayBasis`, `getNullSpace`,
+    `getRankLUSOL`, `checkNullspaceBasis`, `nullspaceAccuracyTarget`, `src/base/solvers/`,
+    `initCobraToolbox.m` and `test/testAll.m` are identical between the fork side of #2738
+    (`e431755b2^2`) and `3f6e70549`.
+  - So the difference is between the CI run and the recording or local runs, in one of:
+    the gurobi version (12 on CI, 13.0.3 for the references, 11.0.3 here); the MATLAB release; or
+    the state an earlier test of the same suite session leaves. On the last: the LP solves of
+    `greedyExtremeRayBasis` take `feasTol` and `optTol` from the global LP parameters. The two tests
+    that sort earlier and change LP parameters were read: `testOptimizeCbModel` restores the solver
+    state and clears new globals; `testPhenotypePhasePlane` leaves `primalOnly` false, which does
+    not change the primal solution. No leak was found, but the suite was not run here.
+- **Decision**: the failure messages report what differs (size, support, rows, largest
+  difference, counts) and the run's MATLAB release, gurobi version and LP `feasTol`/`optTol`
+  (plan D4), so the next CI run tells these causes apart.
+- **Alternatives**: run the 1267-test suite here (hours, and gurobi 11 would still differ from CI);
+  install gurobi 12 here (needs a licence for that version).

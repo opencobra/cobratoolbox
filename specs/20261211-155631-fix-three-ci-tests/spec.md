@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft
+**Status**: Draft (US1-US3 implemented in `3f6e70549`; US4 added 2026-12-12)
 
 **Input**: User description (maintainer, 2026-12-11): "Could you fix these three failed tests?".
 These are the three failures of the CI report of #2738 that #2739 does not fix.
@@ -87,6 +87,34 @@ pull request.
 1. **Given** the description of #2739, **When** the maintainer replaces its "Not fixed here"
    section with the corrected text, **Then** it states the causes found here.
 
+---
+
+### User Story 4 - A greedy reproduction failure says what differs (Priority: P2)
+
+*Added on 2026-12-12, after CI ran #2739 at `3f6e70549`.* The thermodynamic test passed there, but
+both greedy comparisons still failed, with the same messages (1234 passed, 2 failed). The CI image
+runs gurobi 12; the references come from gurobi 13.0.3, and the maintainer's machine (gurobi
+11.0.3) matches them up to rounding. The messages do not say what differs, and the CI log holds
+only the message, so the cause on CI is unknown. The maintainer chose (2026-12-12, "go with option
+1") to make the failure messages say what differs, before deciding the fix.
+
+**Why this priority**: the two remaining CI failures cannot be fixed without knowing whether CI
+finds another vertex or only a larger numerical difference.
+
+**Independent Test**: both greedy tests still pass by name on the maintainer's machine; a basis
+altered in size, support or value gives a message that names that difference.
+
+**Acceptance Scenarios**:
+
+1. **Given** a run whose basis differs from the reference, **When** the reproduction check fails,
+   **Then** the message keeps its first sentence and adds: the sizes of the basis and the
+   reference; when the sizes are equal, the number of entries in the support of only one, the
+   number of rows with a difference beyond the tolerance, the largest difference and the
+   tolerance; the integer counts and their reference values; the MATLAB release, the gurobi
+   version and the LP feasibility and optimality tolerances in effect.
+2. **Given** a run that matches the reference up to rounding, **When** the check runs, **Then** it
+   passes, as before.
+
 ### Edge Cases
 
 - The scratch script moved to `deprecated/` keeps its name. `deprecated/` sits below `test/` on the
@@ -123,6 +151,14 @@ pull request.
   script.
 - **FR-008**: The corrected text for the "Not fixed here" section of #2739 MUST be given to the
   maintainer.
+- **FR-009** (US4): When a greedy reproduction check fails, the message MUST keep its first
+  sentence and then report what differs, as in US4 scenario 1. The gurobi version is reported as
+  `unknown` when the toolbox cannot determine it. This supersedes FR-006 for these two messages
+  only: the first sentence stays, the details are appended.
+- **FR-010** (US4): What the checks accept MUST NOT change: the same helper, the same tolerance,
+  the same exact counts.
+- **FR-011** (US4): The description of the difference MUST be checked by the negative controls:
+  each altered copy of the reference gives a description that names its difference.
 
 ### Key Entities
 
@@ -144,6 +180,10 @@ pull request.
   verification).
 - **SC-005**: The diff touches only the two greedy tests and the moved script, apart from this
   feature's directory.
+- **SC-006** (US4): On the maintainer's machine, both greedy tests pass by name after the change,
+  and the descriptions of the altered copies are recorded in the verification.
+- **SC-007** (US4): The next CI run of #2739 reports, for each failing comparison, what differs.
+  This is observed after the push; it is not a condition of the commit.
 
 ## Assumptions
 
@@ -161,3 +201,4 @@ pull request.
 - US1 → FR-001, FR-002, FR-007; SC-001, SC-002, SC-005.
 - US2 → FR-003 to FR-006; SC-001, SC-003, SC-004, SC-005.
 - US3 → FR-008.
+- US4 → FR-009 to FR-011; SC-006, SC-007.

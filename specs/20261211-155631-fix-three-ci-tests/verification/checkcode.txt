@@ -4,3 +4,7 @@ testGreedyExtremeRayBasis.m:       1 message: line 970 NASGU "Value assigned to 
                                    unused." Pre-existing: line 970 is outside the edited lines
                                    (1281-1311 and the local functions after line 1552).
 testGreedyExtremeRayBasisResume.m: 0 messages.
+
+US4 (2026-12-12):
+CHECK test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m: 1 messages: NASGU line 970
+CHECK test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m: 0 messages: 

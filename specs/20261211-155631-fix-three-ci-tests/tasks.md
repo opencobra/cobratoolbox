@@ -110,11 +110,42 @@ lists the real test first.
   (under about 8000 characters), with the title and body from `pr-note.md`, and report it with the
   #2739 replacement text.
 
+## Phase 7: User Story 4 - A greedy reproduction failure says what differs (P2, added 2026-12-12)
+
+**Goal**: the next CI run of #2739 says what differs (plan D4).
+**Independent test**: both greedy tests pass by name, and altered copies give descriptions that
+name their difference.
+
+- [X] T016 [P] [US4] In `test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m`, add
+  the local functions `basisDifference(A, B)` and `runEnvironment()` after `sameBasisUpToRounding`;
+  append to the reproduction message (about line 1303) the difference, `raysFound` and `nLPSolves`
+  with their reference values, and the environment, through `assert(cond, '%s', message)`; extend
+  `assertSameBasisControls` with the description checks of D4; update the section comment.
+- [X] T017 [P] [US4] The same in
+  `test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m` (about line 84):
+  differences for `Zpos` and `Z`, the three counts with their reference values, the environment.
+- [X] T018 [US4] Run `checkcode` on both tests: no new message. Append to `V/checkcode.txt`.
+- [X] T019 [US4] In one MATLAB session: `runByName({'testGreedyExtremeRayBasis',
+  'testGreedyExtremeRayBasisResume'})`, then print the descriptions of the altered copies of both
+  references and `runEnvironment()` (through a copy of the two functions in `V/describeAltered.m`,
+  checked identical to the test's). Expected: two passed, and each description names its change.
+  Write the summary to `V/test-us4.txt`.
+- [X] T020 [US4] Update `V/diff-scope.txt`, `review.md` (US4, the coverage exemption of
+  `runEnvironment`), `pr-note.md` (corrected #2739 text: 39 of 41 fixed so far, the diagnostics),
+  and a receipt `agent-runs/<UTC>-implement-us4/implementation-receipt.md`. Mark T016-T021 [X].
+- [X] T021 [US4] Stage only the two tests and this feature's directory (not `CLAUDE.md`,
+  `.specify/feature.json`, the submodule pointers or `specs/20261125-161147-blocker-fixes-two/pr-note.md`);
+  scan for machine details, paths, keys, licences and private names; commit as the maintainer
+  without a co-author line ("Report what differs when a greedy reproduction check fails"); run
+  `known_defects.py --check`; push `20261210-163718-restore-merge-drops` to `origin` (updates #2739).
+
 ## Dependencies
 
 - T001 comes before T002; T002 comes before T003, T005 and T006 (test-first).
 - US1 (T003-T004), US2 (T005-T007) and US3 (T008) are independent of each other.
 - T009-T015 come after all three stories, in order, except the [P] pairs.
+- US4 (T016-T021) comes after T015, on the branch of #2739: T016 and T017 in parallel, then T018 to
+  T021 in order.
 
 ## Parallel opportunities
 

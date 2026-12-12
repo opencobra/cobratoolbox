@@ -1290,6 +1290,9 @@ assert(~strcmp(warnId, 'greedyExtremeRayBasis:noLUSOL'), ...
 % on R2026a with gurobi 13.0.3; on R2025a with gurobi 11.0.3 the basis has the same rays, rows,
 % supports and LP count, and differs by at most 4.2e-17 (feature 20261211-155631-fix-three-ci-tests).
 % Another vertex changes entries at the scale of the rays (smallest non-zero entry 2.8e-3) and fails.
+% On failure the message adds what differs (basisDifference), the counts and their reference
+% values, and the MATLAB release and gurobi version: CI (gurobi 12) failed here, with only the message
+% in its log (US4).
 reference = load(fullfile(fileDir, 'greedyReproductionReference.mat'));
 reproCases = {sparseModel, 'ecoli'};
 if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 'gurobi'))
@@ -1300,10 +1303,14 @@ if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 
                 'solver', 'gurobi', 'lusolSeed', false, 'remainingDirections', 'search', ...
                 'sparseBasis', strcmp(config{1}, 'D')));
             expected = reference.(reproCases{iCase, 2}).(config{1});
+            % on failure, the message says what differs (US4)
+            reproMessage = sprintf(['%s, %s: the reproduction settings must give the release''s ' ...
+                'output bit for bit. Basis: %s; rays found %d (reference %d); LP solves %d ' ...
+                '(reference %d); %s.'], reproCases{iCase, 2}, config{1}, ...
+                basisDifference(Zpos, expected.Zpos), status.raysFound, expected.raysFound, ...
+                status.nLPSolves, expected.nLPSolves, runEnvironment());
             assert(sameBasisUpToRounding(Zpos, expected.Zpos) && status.raysFound == expected.raysFound && ...
-                status.nLPSolves == expected.nLPSolves, ...
-                sprintf('%s, %s: the reproduction settings must give the release''s output bit for bit.', ...
-                reproCases{iCase, 2}, config{1}));
+                status.nLPSolves == expected.nLPSolves, '%s', reproMessage);
             assert(strcmp(status.lusolSeed, 'off') && strcmp(status.remainingDirections, 'search'), ...
                 'The reproduction settings must report the seed off and the search.');
         end
@@ -1588,4 +1595,54 @@ assert(~sameBasisUpToRounding(changedValue, B), 'An entry changed beyond the tol
 assert(~sameBasisUpToRounding(removedEntry, B), 'An entry removed from the support must be detected.');
 assert(~sameBasisUpToRounding(addedEntry, B), 'An entry added to the support must be detected.');
 assert(~sameBasisUpToRounding(B(:, 2:end), B), 'A basis of another size must be detected.');
+% the description of the difference names each change (US4)
+assert(contains(basisDifference(B, B), ', 0 entries in the support of only one, 0 rows'), ...
+    'The description of a basis equal to the reference must report no difference.');
+assert(contains(basisDifference(changedValue, B), ', 0 entries in the support of only one, 1 rows'), ...
+    'The description must report a row changed beyond the tolerance.');
+assert(contains(basisDifference(removedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
+    'The description must report an entry removed from the support.');
+assert(contains(basisDifference(addedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
+    'The description must report an entry added to the support.');
+assert(contains(basisDifference(B(:, 2:end), B), sprintf('reference %dx%d', size(B, 1), size(B, 2))), ...
+    'The description must report the sizes when they differ.');
+environment = runEnvironment();
+assert(startsWith(environment, ['MATLAB ' version('-release') ', gurobi ']) && ...
+    contains(environment, ', LP feasTol '), ...
+    'The environment must name the MATLAB release, the gurobi version and the LP tolerances.');
+end
+
+function text = basisDifference(A, B)
+% How the basis A differs from the reference B, for a failure message, with the tolerance of
+% sameBasisUpToRounding: the sizes when they differ; otherwise the number of entries in the support
+% of only one, the number of rows with an entry beyond tol, the largest difference and tol
+% (feature 20261211-155631-fix-three-ci-tests, US4).
+if ~isequal(size(A), size(B))
+    text = sprintf('size %dx%d, reference %dx%d', size(A, 1), size(A, 2), size(B, 1), size(B, 2));
+    return
+end
+tol = 1e-12 * max(1, full(max(abs(B(:)))));
+difference = abs(A - B);
+text = sprintf(['size %dx%d as the reference, %d entries in the support of only one, %d rows ' ...
+    'differ beyond tol, largest difference %.3g, tol %.3g'], size(A, 1), size(A, 2), ...
+    full(nnz(xor(abs(A) > tol, abs(B) > tol))), full(nnz(any(difference > tol, 2))), ...
+    full(max(difference(:))), tol);
+end
+
+function text = runEnvironment()
+% The MATLAB release, the gurobi version and the LP tolerances in effect, for a failure message.
+% The LP solves of greedyExtremeRayBasis take feasTol and optTol from the global LP parameters, so a
+% value left by an earlier test of the suite would show here. The gurobi version is read from the
+% gurobi path (getCobraSolverVersion); 'unknown' when it cannot be read.
+try
+    gurobiVersion = getCobraSolverVersion('gurobi', 0);
+catch
+    gurobiVersion = '';
+end
+if isempty(gurobiVersion)
+    gurobiVersion = 'unknown';
+end
+[feasTol, optTol] = getCobraSolverParams('LP', {'feasTol', 'optTol'});
+text = sprintf('MATLAB %s, gurobi %s, LP feasTol %g, optTol %g', version('-release'), gurobiVersion, ...
+    feasTol, optTol);
 end

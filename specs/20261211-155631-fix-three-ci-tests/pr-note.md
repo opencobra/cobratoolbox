@@ -64,13 +64,22 @@ Details: `specs/20261211-155631-fix-three-ci-tests/` (`research.md` for the meas
 
 ---
 
-## Replacement for #2739, "Not fixed here"
+## Text for #2739 (updated 2026-12-12)
 
-To paste into the description of #2739, in place of its "Not fixed here (3 failures, not from the merge)" section:
+This change ships in #2739 itself (commits `3f6e70549` and the US4 commit), not in a separate pull
+request. Text for the description of #2739:
 
-> ## Not fixed here (3 failures, not from the hand resolution)
+- **Title**: Restore the code the merge of #2738 dropped, and fix the other CI failures
+- **Summary, first sentence**: This PR fixes 39 of the 41 tests that fail on `develop` since #2738,
+  and makes the other two report why they fail.
+- **In place of "Not fixed here (3 failures, not from the merge)"**:
+
+> ## The other three failures (second and third commits)
 >
-> These three are fixed in #NNNN, a separate PR:
+> These don't come from the hand resolution of the merge. No toolbox function changes.
 >
-> - **`testGreedyExtremeRayBasis` and `testGreedyExtremeRayBasisResume`**: the tests and their references came in with #2738, from the fork side; the hand resolution didn't touch them. They compare floating-point bases bit for bit with references recorded on R2026a with gurobi 13.0.3. Elsewhere the bases are the same up to rounding (at most 1.4e-15), so the tests fail on the CI runner and on other machines.
-> - **`testCheckThermodynamicConsistency`** ("Incorrect size(model.sense)") has failed since 2026-11-25. CI runs tests by file name, and a stale script of the same name in `src/analysis/thermo/thermoFBA/` comes first on the path, so CI ran that script instead of the test.
+> - **`testCheckThermodynamicConsistency`** ("Incorrect size(model.sense)", since 2026-11-25): CI runs tests by file name, and a stale 2025 script of the same name, `src/analysis/thermo/thermoFBA/testCheckThermodynamicConsistency.m`, comes first on the path, because `initCobraToolbox` re-adds `src/analysis/thermo/**` after `test/`. The script moves, unchanged, to `deprecated/_additionalTests/testThermo/`. **Fixed**: it passes on CI.
+> - **`testGreedyExtremeRayBasis` and `testGreedyExtremeRayBasisResume`**: their reproduction checks came with #2738 (fork commits of 2026-11-09 to 2026-11-16) and had never run on CI before, because the fork's CI runs are skipped. They compare the basis with references recorded on R2026a with gurobi 13.0.3. Nothing merged changes the code they run.
+>   - On R2025a with gurobi 11.0.3 they match the references up to rounding (at most 1.4e-15), so they now compare up to rounding: same size, same support, every entry within 1e-12 times the largest, and the integer counts exact. Negative controls check that a changed, removed or added entry, or a missing column, is rejected.
+>   - CI (gurobi 12) still fails them after that change, so CI's basis differs by more than rounding. CI logs only the message, so each message now also reports what differs (sizes, support, rows, largest difference, counts against the reference) and the run's MATLAB release, gurobi version and LP tolerances. The next CI report says whether it's another vertex (solver version), a larger numerical difference, or a parameter left by an earlier test.
+>   - Ronan, these are your tests: once the report is in, the fix may be references per gurobi version or a version guard, your call.

@@ -51,3 +51,31 @@ No toolbox function changes.
   initialisation contract.
 - `testBilinearDecomposition` has a same-name script in `src/analysis/topology/FR/`, and two tests
   have copies in `deprecated/`; all three resolve to the real test today.
+
+## US4: a greedy reproduction failure says what differs (2026-12-12)
+
+CI on #2739 at `3f6e70549` passed the thermodynamic test and still failed both greedy comparisons
+(research R4). Nothing merged changes the code they run, and they had never run on CI before #2738;
+the cause is in the CI environment or session, and the log does not say which.
+
+- **Change**: both failure messages keep their first sentence and add what differs
+  (`basisDifference`: sizes, or entries in the support of only one, rows beyond the tolerance, the
+  largest difference and the tolerance), the counts with their reference values, and
+  `runEnvironment()` (MATLAB release, gurobi version, LP `feasTol` and `optTol` in effect). What
+  the checks accept is unchanged (FR-010).
+- **Controls**: `assertSameBasisControls` also checks the description of each altered copy, and
+  that the environment names the release, the gurobi version and the LP tolerances.
+- **Verification** (`verification/test-us4.txt`): both tests pass by name; the descriptions of the
+  altered copies of both references are recorded. `verification/describeAltered.m` carries the two
+  new local functions byte for byte (checked by hash against both tests).
+- **Coverage** (III-Coverage): every line of `basisDifference` and the normal path of
+  `runEnvironment` run in the controls. Exemption: the `catch` and the `'unknown'` assignment of
+  `runEnvironment` run only where the gurobi version cannot be read from its path; they only
+  label the message.
+- **Analyze** (US4 against spec, plan, tasks): FR-009 → T016, T017; FR-010 → T016, T017 (the
+  comparisons are untouched); FR-011 → T016, T017 (controls); SC-006 → T019; SC-007 → after the
+  push. No constitution conflict.
+- **Next**: the next CI report of #2739 gives the difference and the environment. A different
+  vertex or count points to the solver version (references per version, or a version guard: the
+  test author's call); a larger numerical difference with the same support points to the
+  tolerance; LP tolerances other than the defaults point to an earlier test of the suite.

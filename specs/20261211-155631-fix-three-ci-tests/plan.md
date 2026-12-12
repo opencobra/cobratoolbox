@@ -89,6 +89,42 @@ function same = sameBasisUpToRounding(A, B)
 `pr-note.md` of this feature gives the replacement for the "Not fixed here" section of #2739. The
 maintainer pastes it, because the pull request is open and is edited on GitHub.
 
+### D4: say what differs on failure (US4, added 2026-12-12)
+
+CI at `3f6e70549` still fails both greedy comparisons; its image runs gurobi 12, and its log holds
+only the message. Two local functions are added to each greedy test, next to
+`sameBasisUpToRounding`:
+
+```matlab
+function text = basisDifference(A, B)
+% how the basis A differs from the reference B, with the tolerance of sameBasisUpToRounding:
+% 'size 11x72, reference 11x70' when the sizes differ; otherwise the number of entries in the
+% support of only one, the number of rows with a difference beyond tol, the largest difference
+% and tol
+function text = runEnvironment()
+% 'MATLAB <release>, gurobi <version>, LP feasTol <v>, optTol <v>'; the version from
+% getCobraSolverVersion('gurobi', 0), 'unknown' when empty or when it throws; the tolerances from
+% getCobraSolverParams('LP', ...), the global values the LP solves use (research R4)
+```
+
+- **`testGreedyExtremeRayBasis`**: the message keeps "ecoli, P: the reproduction settings must
+  give the release's output bit for bit." and appends `basisDifference(Zpos, expected.Zpos)`,
+  `raysFound` and `nLPSolves` with their reference values, and `runEnvironment()`. The assert
+  becomes `assert(cond, '%s', message)`, so the text is not read as a format.
+- **`testGreedyExtremeRayBasisResume`**: the message keeps "absent options do not reproduce the
+  basis of the code before them (iDopaNeuroC)" and appends the difference for `Zpos` and for `Z`,
+  `raysFound`, `nTargetedObjectives` and `raysRejectedForDependence` with their reference values,
+  and `runEnvironment()`.
+- **Negative controls** (`assertSameBasisControls`): for each altered copy, `basisDifference` must
+  name its difference: "reference" in the size case, one support entry for the removed and added
+  entries, and a largest difference above the tolerance for the changed value. The unchanged copy
+  gives zero support entries and zero rows.
+- The comparison itself is unchanged (FR-010). The message is built whether or not the check fails;
+  this costs one pass over a 105 x 1244 matrix.
+- **Coverage**: every line of `basisDifference` runs in the controls. The `unknown` branch of
+  `runEnvironment` runs only where the version cannot be read; it is a documented exemption
+  (III-Coverage), recorded in `review.md`.
+
 ### Verification
 
 1. **Test-first** (`verification/test-first.txt`): on the base, the three tests run by name fail,
@@ -96,7 +132,9 @@ maintainer pastes it, because the pull request is open and is edited on GitHub.
 2. **Fixed** (`verification/test-final.txt`): the three tests run by name pass.
 3. **Path** (`verification/which.txt`): `which -all` after `initCobraToolbox`.
 4. **Registry**: `python3 .github/scripts/known_defects.py --check` exits 0.
-5. **Scope** (`verification/diff-scope.txt`): `git diff --stat upstream/develop -- src test
+5. **US4** (`verification/test-us4.txt`): both greedy tests pass by name, and the descriptions of
+   the altered copies of both references, with `runEnvironment()`, are printed and recorded.
+6. **Scope** (`verification/diff-scope.txt`): `git diff --stat upstream/develop -- src test
    deprecated` lists the move and the two tests.
 
 ## Project Structure

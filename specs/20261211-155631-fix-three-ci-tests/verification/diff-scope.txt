@@ -2,3 +2,8 @@
  .../testTopology/testGreedyExtremeRayBasis.m       | 45 +++++++++++++++++++--
  .../testTopology/testGreedyExtremeRayBasisResume.m | 47 ++++++++++++++++++++--
  3 files changed, 86 insertions(+), 6 deletions(-)
+
+US4 (2026-12-12), git diff --stat -M 3f6e70549 -- src test deprecated:
+ .../testTopology/testGreedyExtremeRayBasis.m       | 63 ++++++++++++++++++++--
+ .../testTopology/testGreedyExtremeRayBasisResume.m | 60 ++++++++++++++++++++-
+ 2 files changed, 119 insertions(+), 4 deletions(-)
