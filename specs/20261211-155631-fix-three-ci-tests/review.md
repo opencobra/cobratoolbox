@@ -79,3 +79,37 @@ the cause is in the CI environment or session, and the log does not say which.
   vertex or count points to the solver version (references per version, or a version guard: the
   test author's call); a larger numerical difference with the same support points to the
   tolerance; LP tolerances other than the defaults point to an earlier test of the suite.
+
+## US5: a failed fixture reproduction traces the LP that diverged (2026-12-12)
+
+CI at `83a6d14cb` (R2024b, gurobi 12.0, LP feasTol and optTol 1e-6) reported, through the US4
+messages, other rays for the fixture (P: 149 support entries, 6 rows, largest difference 0.333,
+counts equal) and four other rays for iDopaNeuroC (`Z` identical, counts equal). Research R5: the
+iDopaNeuroC difference is reproduced in kind here by a 1e-15 change of the LP objectives, so that
+basis cannot be expected to match across environments (left to the maintainer, FR-015); the fixture
+does not move under any change available here, so gurobi 12, R2024b or the CI session remain.
+
+- **Change** (`testGreedyExtremeRayBasis` only): the reproduction check is computed first; only on
+  failure, the message appends `reproductionTrace`: a rerun with the same seed and
+  `compareSolvers = {'gurobi'}` (the function's own record of each LP, which leaves the search
+  unchanged), the first ray that differs, the records of the LPs that searched for it (status,
+  residual, entries at a bound, accuracy, independence, objective digest), the digest of the first
+  LP, that ray of the run as index:value pairs, whether the rerun returns the run's basis exactly,
+  and the LP parameters not at their default. What the check accepts is unchanged (FR-013).
+- **Controls** (`assertTraceControls`): reference altered in ray 3 → ray 3, record 3, reproduces;
+  run altered in ray 1 → ray 1, record 1, its entries, does not reproduce; reference without its
+  last ray → ray 11, record 11; `feasTol` set to 1e-7 → listed, then restored (and `onCleanup`);
+  `parameterValue` of text, a scalar and a cell.
+- **Verification** (`verification/test-us5.txt`): the test passes by name; the controls' traces
+  and the objective digests of the 11 LPs of the P search on this machine are recorded, so that a
+  CI trace can be compared with them: an equal digest at the diverging LP means the same LP gave
+  another vertex (solver); a different digest means another objective (MATLAB release or session
+  state); a listed parameter means an earlier test; "does not reproduce" means the run is not
+  deterministic there. `verification/traceControls.m` carries the three new local functions byte
+  for byte. `checkcode`: no new message.
+- **Coverage** (III-Coverage): every line of `reproductionTrace`, `nonDefaultLPParameters`,
+  `parameterValue` and `assertTraceControls` runs in the controls. Exemption: the line in the
+  reproduction loop that appends the trace runs only when the reproduction fails.
+- **Analyze** (US5 against spec, plan, tasks): FR-012 → T022; FR-013 → T022 (the check is
+  computed before and unchanged); FR-014 → T022 (controls), T024; FR-015 → no task (unchanged by
+  design); SC-008 → T024; SC-009 → after the push. No constitution conflict.

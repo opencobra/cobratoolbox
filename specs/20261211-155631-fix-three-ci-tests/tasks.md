@@ -139,6 +139,34 @@ name their difference.
   without a co-author line ("Report what differs when a greedy reproduction check fails"); run
   `known_defects.py --check`; push `20261210-163718-restore-merge-drops` to `origin` (updates #2739).
 
+## Phase 8: User Story 5 - A failed fixture reproduction traces the LP that diverged (P2, added 2026-12-12)
+
+**Goal**: the next CI run of #2739 names the LP whose ray first differs on the fixture (plan D5).
+**Independent test**: the greedy test passes by name, and the controls' traces name the altered ray
+and its LP.
+
+- [X] T022 [US5] In `test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m`: build
+  the options once per configuration in the reproduction loop (about line 1302), compute the check,
+  append `' Trace: '` and `reproductionTrace(...)` to the message only when it fails, then
+  `assert(reproduced, '%s', reproMessage)`; add `reproductionTrace`, `nonDefaultLPParameters`,
+  `parameterValue` and `assertTraceControls` after `runEnvironment`; call
+  `assertTraceControls(sparseModel, optionsP, ZposP, reference.ecoli.P.Zpos)` after
+  `assertSameBasisControls`; update the section comment (US5).
+- [X] T023 [US5] Run `checkcode` on the test: no new message. Append to `V/checkcode.txt`.
+- [X] T024 [US5] In one MATLAB session: `runByName({'testGreedyExtremeRayBasis'})`, then print the
+  controls' traces and the objective digests of the P search on this machine (through
+  `V/traceControls.m`, which calls the test's functions copied verbatim and checked identical).
+  Expected: passed; each trace names its ray; the digests recorded. Write `V/test-us5.txt`.
+- [X] T025 [US5] Update `V/diff-scope.txt`, `review.md` (US5, the coverage exemption of the trace
+  line), `pr-note.md` (the #2739 text: what the US4 messages showed and the trace), and a receipt
+  `agent-runs/<UTC>-implement-us5/implementation-receipt.md`. Mark T022-T026 [X].
+- [X] T026 [US5] Stage only the test and this feature's directory (not `CLAUDE.md`,
+  `.specify/feature.json`, the submodule pointers or `specs/20261125-161147-blocker-fixes-two/pr-note.md`);
+  scan for machine details, paths, keys, licences and private names; commit as the maintainer
+  without a co-author line ("Trace the LP that diverges when the greedy reproduction fails"); run
+  `known_defects.py --check`; push `20261210-163718-restore-merge-drops` to `origin` (updates
+  #2739); fast-forward `20261212-004140-defect-fixes` to it.
+
 ## Dependencies
 
 - T001 comes before T002; T002 comes before T003, T005 and T006 (test-first).
@@ -146,6 +174,7 @@ name their difference.
 - T009-T015 come after all three stories, in order, except the [P] pairs.
 - US4 (T016-T021) comes after T015, on the branch of #2739: T016 and T017 in parallel, then T018 to
   T021 in order.
+- US5 (T022-T026) comes after T021, on the branch of #2739, in order.
 
 ## Parallel opportunities
 

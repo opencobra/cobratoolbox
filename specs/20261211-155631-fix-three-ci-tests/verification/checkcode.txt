@@ -8,3 +8,6 @@ testGreedyExtremeRayBasisResume.m: 0 messages.
 US4 (2026-12-12):
 CHECK test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m: 1 messages: NASGU line 970
 CHECK test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m: 0 messages: 
+
+US5 (2026-12-12):
+CHECK test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m: 1 messages: NASGU line 970

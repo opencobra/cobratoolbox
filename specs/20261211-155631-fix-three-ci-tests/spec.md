@@ -115,6 +115,44 @@ altered in size, support or value gives a message that names that difference.
 2. **Given** a run that matches the reference up to rounding, **When** the check runs, **Then** it
    passes, as before.
 
+### User Story 5 - A failed fixture reproduction traces the LP that diverged (Priority: P2)
+
+*Added on 2026-12-12, after CI ran #2739 at `83a6d14cb`.* With US4's messages, CI (MATLAB R2024b,
+gurobi 12.0, LP feasTol and optTol 1e-6) reports:
+
+- the sparse fixture, configuration P: same size and counts as the reference (11 rays, 11 LP
+  solves), but 149 entries in the support of only one, 6 rows different, largest difference 0.333:
+  other rays, not rounding;
+- iDopaNeuroC: `Z` identical, `Zpos` with 4 rows different, every count equal.
+
+On the maintainer's machine (R2025a, gurobi 11.0.3), the iDopaNeuroC difference is reproduced in
+kind by a relative change of 1e-15 in the LP objectives (research R5). The fixture result does not
+move under any change available there: every gurobi method, one thread, objective changes up to
+1e-10, a rotation of the orthogonal-bias basis, five MKL code paths. No file of the path shadows a
+function the search calls. What is left is gurobi 12, MATLAB R2024b, or state left by an earlier
+test of the CI session, which this machine cannot separate. The maintainer chose (2026-12-12, "go
+with the diagnostic commit to #2739") to have the next CI run report which LP first returns a
+different ray.
+
+**Why this priority**: the fixture failure cannot be fixed, or the reference re-scoped, without
+knowing which of the three causes applies.
+
+**Independent Test**: the greedy test passes by name on the maintainer's machine, and the trace of a
+reference altered in one ray names that ray, its LP and the objective digest of that LP.
+
+**Acceptance Scenarios**:
+
+1. **Given** a fixture reproduction that fails, **When** the message is built, **Then** it adds a
+   trace from a rerun of the same call, with the same seed, through the function's paired-comparison
+   record (one row per LP solved): the first ray that differs from the reference; for each LP solved
+   while that ray was searched for, its gurobi status, residual, number of entries at a bound,
+   whether it met the accuracy target and was independent, and its objective digest; the objective
+   digest of the first LP; the differing ray of the failing run, as index:value pairs; whether the
+   rerun returns the failing basis exactly; and the LP parameters whose value differs from their
+   default.
+2. **Given** a fixture reproduction that passes, **When** the check runs, **Then** no rerun is made,
+   and the check passes as before.
+
 ### Edge Cases
 
 - The scratch script moved to `deprecated/` keeps its name. `deprecated/` sits below `test/` on the
@@ -160,6 +198,20 @@ altered in size, support or value gives a message that names that difference.
 - **FR-011** (US4): The description of the difference MUST be checked by the negative controls:
   each altered copy of the reference gives a description that names its difference.
 
+- **FR-012** (US5): When the fixture reproduction fails, the message MUST keep the text of FR-009 and
+  append the trace of US5 scenario 1. The rerun MUST use the same model, options and seed as the
+  failing call, plus `compareSolvers = {'gurobi'}`, which records each LP without changing the
+  search.
+- **FR-013** (US5): What the check accepts MUST NOT change (FR-010). The rerun is made only when the
+  check fails.
+- **FR-014** (US5): The trace MUST be checked by negative controls that run it: against a reference
+  altered in one ray, it names that ray and its LP and says the rerun reproduces the run; against a
+  reference with one ray fewer and a run altered in one entry, it names the ray after the last one
+  of the reference and says the rerun does not reproduce the run; with one LP parameter changed from
+  its default, the parameter is listed, and the parameter is restored afterwards.
+- **FR-015** (US5): The iDopaNeuroC comparison is not changed by US5. Its finding (research R5) is
+  recorded for the maintainer's decision.
+
 ### Key Entities
 
 - **Reference basis**: a stored matrix of rays from an earlier version of the function, with its
@@ -184,6 +236,12 @@ altered in size, support or value gives a message that names that difference.
   and the descriptions of the altered copies are recorded in the verification.
 - **SC-007** (US4): The next CI run of #2739 reports, for each failing comparison, what differs.
   This is observed after the push; it is not a condition of the commit.
+- **SC-008** (US5): On the maintainer's machine, the greedy test passes by name after the change; the
+  traced rerun returns the plain run's basis exactly for P and D; the traces of the controls are
+  recorded in the verification.
+- **SC-009** (US5): The next CI run of #2739 names the first LP whose ray differs, and whether its
+  objective digest equals the one recorded on the maintainer's machine. Observed after the push; not
+  a condition of the commit.
 
 ## Assumptions
 
@@ -202,3 +260,4 @@ altered in size, support or value gives a message that names that difference.
 - US2 → FR-003 to FR-006; SC-001, SC-003, SC-004, SC-005.
 - US3 → FR-008.
 - US4 → FR-009 to FR-011; SC-006, SC-007.
+- US5 → FR-012 to FR-015; SC-008, SC-009.

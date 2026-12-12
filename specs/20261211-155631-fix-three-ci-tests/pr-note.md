@@ -64,22 +64,24 @@ Details: `specs/20261211-155631-fix-three-ci-tests/` (`research.md` for the meas
 
 ---
 
-## Text for #2739 (updated 2026-12-12)
+## Text for #2739 (updated 2026-12-12, after US5)
 
-This change ships in #2739 itself (commits `3f6e70549` and the US4 commit), not in a separate pull
+This change ships in #2739 itself (commits `3f6e70549`, `83a6d14cb` and the US5 commit), not in a separate pull
 request. Text for the description of #2739:
 
 - **Title**: Restore the code the merge of #2738 dropped, and fix the other CI failures
 - **Summary, first sentence**: This PR fixes 39 of the 41 tests that fail on `develop` since #2738,
-  and makes the other two report why they fail.
+  and makes the other two report why they fail, down to the LP that diverges.
 - **In place of "Not fixed here (3 failures, not from the merge)"**:
 
-> ## The other three failures (second and third commits)
+> ## The other three failures (second to fourth commits)
 >
 > These don't come from the hand resolution of the merge. No toolbox function changes.
 >
 > - **`testCheckThermodynamicConsistency`** ("Incorrect size(model.sense)", since 2026-11-25): CI runs tests by file name, and a stale 2025 script of the same name, `src/analysis/thermo/thermoFBA/testCheckThermodynamicConsistency.m`, comes first on the path, because `initCobraToolbox` re-adds `src/analysis/thermo/**` after `test/`. The script moves, unchanged, to `deprecated/_additionalTests/testThermo/`. **Fixed**: it passes on CI.
 > - **`testGreedyExtremeRayBasis` and `testGreedyExtremeRayBasisResume`**: their reproduction checks came with #2738 (fork commits of 2026-11-09 to 2026-11-16) and had never run on CI before, because the fork's CI runs are skipped. They compare the basis with references recorded on R2026a with gurobi 13.0.3. Nothing merged changes the code they run.
 >   - On R2025a with gurobi 11.0.3 they match the references up to rounding (at most 1.4e-15), so they now compare up to rounding: same size, same support, every entry within 1e-12 times the largest, and the integer counts exact. Negative controls check that a changed, removed or added entry, or a missing column, is rejected.
->   - CI (gurobi 12) still fails them after that change, so CI's basis differs by more than rounding. CI logs only the message, so each message now also reports what differs (sizes, support, rows, largest difference, counts against the reference) and the run's MATLAB release, gurobi version and LP tolerances. The next CI report says whether it's another vertex (solver version), a larger numerical difference, or a parameter left by an earlier test.
->   - Ronan, these are your tests: once the report is in, the fix may be references per gurobi version or a version guard, your call.
+>   - CI (R2024b, gurobi 12) still fails them, so each message now reports what differs and the run's environment. It shows other rays, not rounding: for the small fixture, 6 of 11 rays differ (largest difference 0.333) and every count matches; for iDopaNeuroC, 4 of 105 rays differ, its `Z` is identical and every count matches.
+>   - **iDopaNeuroC**: locally, a relative change of 1e-15 in the LP objectives already gives another ray with the same counts. Some of its LPs are this close to a tie, so that basis can't be expected to match across MATLAB releases, BLAS libraries or gurobi versions, the same reason the test gives for leaving Recon3T out. The counts can, and they match on CI.
+>   - **The fixture**: locally its basis doesn't move under any gurobi method, one thread, objective changes up to 1e-10, or another MKL code path, so its CI difference comes from gurobi 12, from R2024b, or from state an earlier test leaves. A failure now also reruns the call with the function's own per-LP record (`compareSolvers`) and reports the LP whose ray first differs: its status, its objective digest (comparable with the digests recorded locally), the ray, whether the rerun reproduces the run, and any LP parameter not at its default.
+>   - Ronan, these are your tests: once the next report is in, the fix may be references per gurobi version, a version guard, or comparing only the counts for iDopaNeuroC. Your call.

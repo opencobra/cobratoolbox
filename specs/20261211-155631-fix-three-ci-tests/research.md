@@ -107,3 +107,46 @@ Measured on the maintainer's machine: MATLAB R2025a Update 1, gurobi 11.0.3, bra
   (plan D4), so the next CI run tells these causes apart.
 - **Alternatives**: run the 1267-test suite here (hours, and gurobi 11 would still differ from CI);
   install gurobi 12 here (needs a licence for that version).
+
+## R5: what the US4 messages show, and what they leave open (US5, 2026-12-12)
+
+- **CI at `83a6d14cb`** (R2024b, gurobi 12.0, LP feasTol and optTol 1e-6):
+  - fixture, P: size 11 x 72 as the reference, 149 entries in the support of only one, 6 rows
+    differ, largest difference 0.333; rays found 11 and LP solves 11, both as the reference. Other
+    rays, not rounding.
+  - iDopaNeuroC: `Zpos` 105 x 1244, 2419 entries in the support of only one, 4 rows differ, largest
+    difference 0.0169; `Z` identical; rays found 105, targeted objectives 7, rays rejected for
+    dependence 35, all as the reference.
+- **Experiments on the maintainer's machine** (R2025a, gurobi 11.0.3), on scratch copies of the
+  function; the repository was not changed:
+
+  | Change | Fixture P and D | iDopaNeuroC |
+  |---|---|---|
+  | gurobi `Method` -1, 0, 1, 2, 3, 4; `Threads` 1 | reference, max difference 1.1e-16 | not run |
+  | every LP objective times (1 + e*u), u uniform in [-1, 1], e = 1e-15 to 1e-10 | reference | e = 1e-15: 1 row, 118 support entries, largest difference 0.5; e = 1e-13: 1 row, 991 entries; counts as the reference |
+  | `Z` given to the orthogonal bias times (1 + e*u), e = 1e-16 to 1e-14 | reference | not run (bias off there) |
+  | `MKL_CBWR` = AUTO, COMPATIBLE, SSE4_2, AVX, AVX2 | reference | not run |
+
+  The bias basis is `orth(full(Z'))`, and `Z` has orthonormal columns: every singular value of `Z'`
+  is 1 within 4.4e-16, so a 1e-15 change of `Z` rotates the basis by up to 0.797. The fixture's
+  result does not depend on that rotation (row 3).
+- **Path**: no file under `test/`, `deprecated/`, `binary/` or the submodules has the name of a
+  function `greedyExtremeRayBasis` or `findExtremePool` calls. The second copy of
+  `greedyExtremeRayBasis.m`, under `specs/20261106-213424-greedy-basis-reconcile/verification/recorder/`,
+  is not on the path (`initCobraToolbox` adds tutorials, papers, binary, deprecated, src, test).
+- **Conclusion**:
+  - iDopaNeuroC: some of its LPs have optima that a last-bit change moves to another vertex, with
+    every count unchanged, as on CI. Its basis cannot be expected to match across MATLAB releases,
+    BLAS libraries or solver versions; the counts can (they matched on CI). This is the reason the
+    test already gives for leaving Recon3T out. Left to the maintainer (FR-015).
+  - Fixture: robust here to all of the above, so its CI difference comes from gurobi 12, from
+    R2024b, or from state an earlier test of the CI session leaves. Not separable here.
+- **Decision** (maintainer, 2026-12-12: "go with the diagnostic commit to #2739"): on failure, rerun
+  the call with `compareSolvers = {'gurobi'}`, the function's own record of every LP solved, and
+  report the LP that first returns a different ray (plan D5). Measured here: the traced rerun returns
+  the plain run's basis exactly (P: 11 LPs and 11 records; D: 61 LPs and 11 records of the search
+  path), in about one second. The record's objective digest of LP 1 starts with `0.417022004702574`,
+  the first value of `rand` after `rng(1, 'twister')`; no LP parameter differs from its default in a
+  fresh session.
+- **Alternatives**: run the single test in the CI image (needs access to the runner); install
+  R2024b or gurobi 12 here (licence).

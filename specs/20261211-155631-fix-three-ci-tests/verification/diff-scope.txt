@@ -7,3 +7,7 @@ US4 (2026-12-12), git diff --stat -M 3f6e70549 -- src test deprecated:
  .../testTopology/testGreedyExtremeRayBasis.m       | 63 ++++++++++++++++++++--
  .../testTopology/testGreedyExtremeRayBasisResume.m | 60 ++++++++++++++++++++-
  2 files changed, 119 insertions(+), 4 deletions(-)
+
+US5 (2026-12-12), git diff --stat -M 83a6d14cb -- src test deprecated:
+ .../testTopology/testGreedyExtremeRayBasis.m       | 132 +++++++++++++++++++--
+ 1 file changed, 125 insertions(+), 7 deletions(-)

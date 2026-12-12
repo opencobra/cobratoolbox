@@ -125,6 +125,49 @@ function text = runEnvironment()
   `runEnvironment` runs only where the version cannot be read; it is a documented exemption
   (III-Coverage), recorded in `review.md`.
 
+### D5: trace the LP that diverged (US5, added 2026-12-12)
+
+The US4 messages show other rays on CI for the fixture, which nothing on the maintainer's machine
+reproduces (research R5). Three local functions are added to `testGreedyExtremeRayBasis` only:
+
+```matlab
+function text = reproductionTrace(model, options, expectedZpos, failedZpos)
+% reruns greedyExtremeRayBasis(model, options) after rng(1, 'twister'), with
+% options.compareSolvers = {'gurobi'} (status.pairedComparison: one record per LP of the search,
+% with the rays held, gurobi status, residual, entries at a bound, accuracy, independence and an
+% objective digest); finds the first row k where failedZpos and expectedZpos differ beyond the
+% tolerance of sameBasisUpToRounding (k = the common height + 1 when the common rows agree); and
+% reports: k; the records with k - 1 rays held (at most three); the digest of the first record;
+% row k of failedZpos as index:value pairs; whether the rerun returns failedZpos exactly; and
+% nonDefaultLPParameters()
+function text = nonDefaultLPParameters()
+% the LP parameters (getCobraSolverParamsOptionsForType('LP')) whose global value differs from the
+% default, as 'name = value', or 'none'
+function text = parameterValue(value)
+% a parameter value as text: characters as they are, a numeric or logical scalar with %g,
+% anything else as its class and size
+```
+
+- **The reproduction loop**: the options struct is built once per configuration; the check is
+  computed first; only when it fails is `' Trace: '` plus `reproductionTrace(...)` appended to the
+  message; then `assert(reproduced, '%s', reproMessage)`. The first sentence and the US4 details
+  stay (FR-012). The acceptance is unchanged (FR-013).
+- **The record is inert**: `compareSolvers` re-solves nothing for the nominated solver; with only
+  gurobi listed, each LP is solved once, as without it (measured, research R5).
+- **Negative controls** (`assertTraceControls(model, options, Zpos, referenceZpos)`, called after
+  `assertSameBasisControls`, with the P options and the P basis of this run):
+  1. reference with ray 3 altered: the trace names ray 3, an LP with 2 rays held, "reproduces";
+  2. the run with one entry of ray 1 altered: the trace names ray 1 and an LP with 0 rays held,
+     and, since the rerun returns the unaltered basis, "does not reproduce";
+  3. reference without its last ray, the run unaltered: the trace names ray 11 (common height + 1);
+  4. `feasTol` changed to 1e-7 with `changeCobraSolverParams`: `nonDefaultLPParameters` lists
+     `feasTol`; restored at once (and by `onCleanup`); then 'none';
+  5. `parameterValue` of a character vector, a scalar and a cell.
+- **Coverage**: every line of the three functions runs in the controls. The one line that appends
+  the trace inside the reproduction loop runs only when the reproduction fails; it is a documented
+  exemption (III-Coverage), recorded in `review.md`.
+- **iDopaNeuroC**: unchanged (FR-015).
+
 ### Verification
 
 1. **Test-first** (`verification/test-first.txt`): on the base, the three tests run by name fail,
@@ -136,6 +179,9 @@ function text = runEnvironment()
    the altered copies of both references, with `runEnvironment()`, are printed and recorded.
 6. **Scope** (`verification/diff-scope.txt`): `git diff --stat upstream/develop -- src test
    deprecated` lists the move and the two tests.
+7. **US5** (`verification/test-us5.txt`): `testGreedyExtremeRayBasis` passes by name; the traces of
+   the controls are printed and recorded, with the objective digests of the P search on this
+   machine, so that CI's digest can be compared with them.
 
 ## Project Structure
 
