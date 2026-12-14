@@ -1,0 +1,12 @@
+T028 (SC-006), 2026-12-14: git diff --cached --stat develop, excluding specs/:
+ .specify/feature.json                              |   2 +-
+ CLAUDE.md                                          |   2 +-
+ .../testTopology/greedyBiasOffBaseline.mat         | Bin 655 -> 0 bytes
+ .../testTopology/greedyIDopaNeuroCLeftBaseline.mat | Bin 39304 -> 0 bytes
+ .../testTopology/greedyReproductionReference.mat   | Bin 2008 -> 0 bytes
+ .../testTopology/testGreedyExtremeRayBasis.m       | 396 ++++++++-------------
+ .../testTopology/testGreedyExtremeRayBasisResume.m | 232 ++++++------
+ 7 files changed, 250 insertions(+), 382 deletions(-)
+
+Within specs/: only specs/20261214-121151-greedy-basis-property-tests/:
+20261214-121151-greedy-basis-property-tests

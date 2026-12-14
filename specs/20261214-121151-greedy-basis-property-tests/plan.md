@@ -34,7 +34,7 @@ a comment stating why the cone leaves no other choice (FR-014). Test files only;
 
 **Project Type**: scientific MATLAB toolbox; test-suite change
 
-**Performance Goals**: SC-005: each test's wall time within +10% of its time on 25990cea6
+**Performance Goals**: SC-005: each test's wall time within +10% or +5 s (whichever is larger) of its time on 25990cea6 (amended at Gate 3)
 
 **Constraints**: no `src/` edit (FR-011); exact copied-ray checks untouched (FR-008); MATLAB standards
 VII-A..C in the new test code

@@ -43,6 +43,10 @@ stored value (FR-001); it is not a non-negative basis and is not judged by these
 | reproduction P and D, right mode on `S'` (probe only) | 11 | 11 | valid | 0 | 11/11 | 56, 54 | <0.01 s | 0.3-0.4 | yes |
 | iDopaNeuroC section 1b (105 x 1244) | 105 | 105 | valid | 0 | 105/105 | 1054 | 0.35 s | 2.8 / 2.6 | yes |
 
+The bias-off calls (T003, read from `greedyBiasOffBaseline.mat` before its deletion): `ecoliLeft`,
+seed 20261114, `leftRight = 'left'`, model `ecoli_core.S`; `ecoliRight`, seed 20261115,
+`leftRight = 'right'`, model `ecoli_core.S'`; both recorded with gurobi, 5 rays each.
+
 All seven run with `lusolSeed = 'off'` and `remainingDirections = 'search'`, so every ray is
 an LP-search ray: FR-005 (option B) applies to all three sections.
 
@@ -138,6 +142,13 @@ helpers (FR-010).
 
 ## R7. Baseline wall times (SC-005)
 
+**Baseline (T001, `verification/baseline.txt`)**, R2026a, gurobi, fresh function cache, run by name
+without `evalc`: `testGreedyExtremeRayBasisResume` 6.9 s, `testGreedyExtremeRayBasis` 124.6 s,
+`testCheckNullspaceBasis` 1.0 s, all passed. SC-005 limits (as amended at Gate 3, +10% or +5 s whichever is larger): 11.9 s and 137.1 s.
+
+The earlier failure was not reproduced. It is the wall-clock assertion `statusStrict.elapsedTime <
+10 * maxNewBasisTime` (l. 274), outside this feature's scope; it failed once under `evalc` after
+other MATLAB work in the session. Record of that run, for completeness:
 Indicative only (research run with `evalc`, which VII-A rules out for the record; T001 re-measures):
 R2026a, same session, after the probe: `testGreedyExtremeRayBasisResume` 6.1 s, passed;
 `testGreedyExtremeRayBasis` 600.5 s, FAILED: "the time budget must bound a run that rejects every

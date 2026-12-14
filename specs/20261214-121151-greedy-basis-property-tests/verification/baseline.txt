@@ -1,0 +1,4 @@
+MATLAB 2026a, LP solver gurobi, 2026-12-14 13:19:21 UTC
+testGreedyExtremeRayBasisResume: passed, 6.9 s
+testGreedyExtremeRayBasis: passed, 124.6 s
+testCheckNullspaceBasis: passed, 1.0 s

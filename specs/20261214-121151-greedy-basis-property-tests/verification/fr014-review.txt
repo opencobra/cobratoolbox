@@ -1,0 +1,30 @@
+T019 (FR-008, FR-014), 2026-12-14: hunks of git diff -U0 against develop, both tests (after T008-T018):
+testGreedyExtremeRayBasis.m
+  @@ -787,0 +788,5 @@ assert(verifyCobraFunctionError('greedyExtremeRayBasis', ...
+  @@ -826,0 +832,2 @@ end
+  @@ -1041,9 +1048,13 @@ end
+  @@ -1055 +1066 @@ for k = 1:numel(fixture.baseline)
+  @@ -1060,7 +1071,7 @@ for k = 1:numel(fixture.baseline)
+  @@ -1281,55 +1292,25 @@ assert(~strcmp(warnId, 'greedyExtremeRayBasis:noLUSOL'), ...
+  @@ -1337,7 +1318,27 @@ if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP,
+  @@ -1774,0 +1776,77 @@ end
+testGreedyExtremeRayBasisResume.m
+  @@ -47,18 +47,9 @@ assert(nRays >= 3, 'fixture needs at least three rays');
+  @@ -67 +57,0 @@ dopaFile = fullfile(cobraRoot, 'papers', '2023_iDopaNeuro', 'models', 'iDopaNeur
+  @@ -69,3 +59,2 @@ if ~isfile(dopaFile)
+  @@ -76,2 +64,0 @@ else
+  @@ -80,4 +67,3 @@ else
+  @@ -86,24 +72,14 @@ else
+  @@ -291,0 +268,77 @@ end
+Classification against research R6:
+  testGreedyExtremeRayBasis.m
+    @@ -787 / -826  comment lines only (F2, F4 class-(d) justification); assertions at 801-802, 837, 848, 882 unchanged
+    @@ -1041..-1060 bias-off section (class x, replaced)
+    @@ -1281..-1337 reproduction section (class x, replaced) and negative controls added
+    @@ -1774       appended local function assertValidBasis
+  testGreedyExtremeRayBasisResume.m
+    @@ -47..-86    section 1b (class x, replaced)
+    @@ -291       appended local function assertValidBasis
+No hunk touches a class (a), (b) or (c) comparison (754-776, 796, 817, 835, 861-880, 985, 1004, 1157,
+1184, 1252, 1353, 1360, 1456, 1533 of the main test; 117-206 of the Resume test). The old helper
+functions are still present at this point; they are removed in T021/T022.

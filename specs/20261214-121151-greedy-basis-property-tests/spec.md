@@ -219,8 +219,10 @@ the same session return `isequal` bases; the existing `isequal` checks on copied
   5 controls, each run in the test.
 - **SC-004**: Replacing the returned basis at each former comparison by a permuted and positively
   rescaled copy of itself leaves every check passing (shown once, in verification).
-- **SC-005**: The wall time of each of the two tests does not grow by more than 10% over its time
-  on `develop` at 25990cea6, measured on the same machine.
+- **SC-005**: The wall time of each of the two tests does not grow by more than 10% or 5 s, whichever
+  is larger, over its time on `develop` at 25990cea6, measured on the same machine. (Amended at
+  Gate 3, 2026-12-14: the same-session determinism check of FR-007 adds a second iDopaNeuroC call,
+  about 2.7 s, which no 10% limit on a 7 s test can hold.)
 - **SC-006**: `git diff --stat` against `develop` shows changes only to the two tests, the deleted
   reference files, this feature's `specs/` folder, and the Spec Kit bookkeeping files `CLAUDE.md`
   (plan pointer) and `.specify/feature.json`.
@@ -228,6 +230,8 @@ the same session return `isequal` bases; the existing `isequal` checks on copied
 ## Clarifications
 
 ### Session 2026-12-14
+
+- Gate 3: SC-005 limit was +10%; the Resume test grew 6.9 s -> 10.5 s for the FR-007 iDopaNeuroC rerun. → A: keep the rerun; SC-005 becomes +10% or +5 s, whichever is larger.
 
 - Q: Does extremality hold in every mode? → A: Check it only where the function documents it: rays from the LUSOL seed and from the randomised LP search; not the pooled completion, the MILP exchange, or supplied vectors (FR-005).
 - Input: "Even if the basis is composed of integers, it is not unique." → no exact comparison of a computed basis may rely on uniqueness without stating why the cone leaves that ray, and then only up to positive scaling (FR-014, Assumptions).

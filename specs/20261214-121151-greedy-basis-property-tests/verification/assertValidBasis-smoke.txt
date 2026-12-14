@@ -1,0 +1,12 @@
+T007, 2026-12-14, R2026a, gurobi; verification/smokeAssertValidBasis.m in the MCP MATLAB session after
+`clear functions; rehash` (the session diary records nothing, so this is the captured console output).
+
+assertValidBasis: identical in both tests (3368 bytes); copied to .../verification/assertValidBasis.m
+bias off, left       failed=''  bias off, left: valid, 5 rays.
+bias off, right      failed=''  bias off, right: valid, 5 rays.
+search settings P    failed=''  search settings P: valid, 11 rays.
+search settings D    failed=''  search settings D: valid, 11 rays.
+iDopaNeuroC          failed=''  iDopaNeuroC: valid, 105 rays.
+nullity 0            failed=''  nullity 0: valid, 0 rays.
+incomplete run       failed='incomplete'  incomplete run: the run is incomplete, not complete.
+T007: all smoke checks passed.

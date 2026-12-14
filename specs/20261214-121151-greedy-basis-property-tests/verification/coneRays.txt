@@ -1,0 +1,10 @@
+T004, 2026-12-14: extreme rays of the left cones {w >= 0 : w'N = 0}, by enumeration of supports (verification/coneRays.py, python3 -I; numpy 2.4.6).
+N2 (F2; species Xe Xp Xc Yc Ye Yp): rank 3, nullity 3, 4 extreme rays
+    [0, 0, 1, 1, 0, 0]
+    [1, 1, 1, 0, 0, 0]
+    [0, 0, 0, 1, 1, 1]
+    [1, 1, 0, 0, 1, 1]
+S4 (F4): rank 1, nullity 2, 2 extreme rays
+    [0, 0, 1]
+    [1, 1, 0]
+Conclusion: research R6's class-(d) comments hold. F2: given L0 = the two moieties, the one ray independent of L0 is the cytosolic total (0,0,1,1,0,0) or the outer total (1,1,0,0,1,1), up to positive scaling. F4: given (1,1,0), the added ray is (0,0,1) up to positive scaling.

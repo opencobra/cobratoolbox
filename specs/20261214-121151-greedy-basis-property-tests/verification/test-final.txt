@@ -1,0 +1,8 @@
+MATLAB 2026a, LP solver gurobi, 2026-12-14 13:33:04 UTC
+testGreedyExtremeRayBasisResume: passed, 10.5 s
+testGreedyExtremeRayBasis: passed, 121.5 s
+testCheckNullspaceBasis: passed, 1.0 s
+
+T026, against T001 (verification/baseline.txt): Resume 6.9 -> 10.5 s; main 124.6 -> 121.5 s; checkNullspaceBasis 1.0 -> 1.0 s.
+SC-005 as written (+10%) failed for the Resume test (limit 7.6 s); at Gate 3 (2026-12-14) the user chose to keep the
+iDopaNeuroC determinism rerun and amend SC-005 to "+10% or +5 s, whichever is larger": limits 11.9 s and 137.1 s; both met.

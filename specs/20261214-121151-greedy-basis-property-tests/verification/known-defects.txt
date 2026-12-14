@@ -1,0 +1,2 @@
+T027 (FR-013), 2026-12-14: python3 .github/scripts/known_defects.py --check, on the branch with the changes and with them stashed (develop state of the tests): exit 0 both, identical output:
+test/known-defects.md is up to date (1037 defects).

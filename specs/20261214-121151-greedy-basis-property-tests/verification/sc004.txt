@@ -1,0 +1,11 @@
+T013 (SC-004), 2026-12-14, R2026a, gurobi; verification/permutedRescaled.m after `clear functions; rehash`
+(captured console output; the MCP session diary records nothing). Permutation and factors in [0.5, 10]
+from RandStream('twister', 'Seed', 20261214).
+
+assertValidBasis: identical in both tests (3368 bytes); copied to .../verification/assertValidBasis.m
+bias off, left         5 rays permuted and rescaled: failed=''  bias off, left (permuted, rescaled): valid, 5 rays.
+bias off, right        5 rays permuted and rescaled: failed=''  bias off, right (permuted, rescaled): valid, 5 rays.
+search settings P     11 rays permuted and rescaled: failed=''  search settings P (permuted, rescaled): valid, 11 rays.
+search settings D     11 rays permuted and rescaled: failed=''  search settings D (permuted, rescaled): valid, 11 rays.
+iDopaNeuroC          105 rays permuted and rescaled: failed=''  iDopaNeuroC (permuted, rescaled): valid, 105 rays.
+T013 (SC-004): every permuted, positively rescaled basis passes.
