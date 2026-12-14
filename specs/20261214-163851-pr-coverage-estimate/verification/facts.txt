@@ -1,0 +1,9 @@
+Read from the repository at upstream/develop 25990cea6 (2026-12-14):
+- default branch of opencobra/cobratoolbox: master (git ls-remote --symref)
+- step 1 triggers: pull_request to develop and master (opened, synchronize, reopened), workflow_dispatch; no push
+- step 1 permissions: contents: read; checkout fetch-depth 0, submodules recursive
+- step 1 artifacts: coverage (coverage.xml, coverage.json, coverage_html), testReport, pr_number
+- step 2: workflow_run of step 1, hosted runner, contents: write, pull-requests: write, main repository only
+- selection outputs: mode=full|selective|none, run_tests, test_filter; .github/** and codecov.yml force the whole suite
+- test mode: COBRA_TEST_MODE=full for pull requests to master, fast otherwise
+- src: 1679 tracked .m files

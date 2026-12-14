@@ -8,6 +8,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  # read-only: lets the coverage summary read the baseline stored by an earlier full run
+  actions: read
 # Only one CI run per PR (or ref) at a time: a new push cancels the in-flight
 # run for the same ref instead of queuing another full MATLAB suite behind it.
 # The single self-hosted runner (Blacknight) serializes jobs, so without this a
@@ -307,3 +309,96 @@ jobs:
         with:
           name: pr_number
           path: pr_number.txt
+
+      # ---------------------------------------------------------------------------
+      # Coverage summary (.github/scripts/README.md, "Coverage summary"). BEST-EFFORT:
+      # every step below has continue-on-error and a time limit, and the script always
+      # ends with status 0, so nothing here can change the result of this run. The
+      # steps are last so that they cannot delay or disturb the uploads above.
+      #  1. snapshot: line hashes and coverage marks of src/, for this run;
+      #  2. upload it (and, for a full run of accepted code, as the branch's baseline);
+      #  3. write the summary to the job summary of this run.
+      # The pull request comment is written by testAllCI_step2.yml from the snapshot.
+      - name: Coverage snapshot (best-effort)
+        id: covsnap
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          SELECT_MODE: ${{ steps.select.outputs.mode }}
+        run: |
+          set +e
+          script=.github/scripts/coverage_summary.py
+          if [ ! -f "${script}" ] || ! command -v python3 >/dev/null; then
+            echo "Coverage summary: script or python3 not available, skipped."
+            exit 0
+          fi
+          work="${RUNNER_TEMP:-/tmp}/coverage_summary"
+          rm -rf "${work}"; mkdir -p "${work}"
+          if [ "${BASE_REF:-}" = "master" ]; then test_mode=full; else test_mode=fast; fi
+          base_arg=""
+          if [ -n "${BASE_REF:-}" ]; then base_arg="origin/${BASE_REF}"; fi
+          python3 "${script}" snapshot --root . \
+            --coverage-json coverage.json --coverage-xml coverage.xml \
+            --junit testReport.junit.xml --base-ref "${base_arg}" \
+            --branch "${BASE_REF:-${REF_NAME}}" --event "${EVENT_NAME}" --ref "${REF}" \
+            --repo "${REPO}" --head-repo "${HEAD_REPO:-}" --mode "${SELECT_MODE:-}" \
+            --test-mode "${test_mode}" --out "${work}/coverage_snapshot.json.gz" >> "${GITHUB_OUTPUT}"
+          exit 0
+
+      - name: Upload coverage snapshot (best-effort)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage_snapshot
+          path: ${{ runner.temp }}/coverage_summary/coverage_snapshot.json.gz
+          if-no-files-found: ignore
+
+      # Only a full run of accepted code is a baseline (the script decides: a manual run on
+      # develop or master, or a pull request to master from this repository).
+      - name: Store coverage baseline (best-effort)
+        if: ${{ !cancelled() && steps.covsnap.outputs.baseline_branch != '' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-baseline-${{ steps.covsnap.outputs.baseline_branch }}
+          path: ${{ runner.temp }}/coverage_summary/coverage_snapshot.json.gz
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Coverage summary in the job summary (best-effort)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set +e
+          script=.github/scripts/coverage_summary.py
+          work="${RUNNER_TEMP:-/tmp}/coverage_summary"
+          if [ ! -f "${script}" ] || [ ! -f "${work}/coverage_snapshot.json.gz" ]; then
+            echo "Coverage summary: no snapshot, skipped."
+            exit 0
+          fi
+          python3 "${script}" fetch-baseline --repo "${REPO}" \
+            --snapshot "${work}/coverage_snapshot.json.gz" --exclude-run "${RUN_ID}" \
+            --reason-out "${work}/baseline_reason.txt" --out "${work}/baseline.json.gz"
+          python3 "${script}" summarize --snapshot "${work}/coverage_snapshot.json.gz" \
+            --baseline "${work}/baseline.json.gz" \
+            --baseline-missing-file "${work}/baseline_reason.txt" \
+            --out-md "${work}/coverage_summary.md"
+          if [ -f "${work}/coverage_summary.md" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat "${work}/coverage_summary.md" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+          exit 0

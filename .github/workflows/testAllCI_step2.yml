@@ -50,3 +50,66 @@ jobs:
           issue: ${{ env.PR_NUMBER }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ---------------------------------------------------------------------------
+  # Coverage summary comment (.github/scripts/README.md, "Coverage summary").
+  # BEST-EFFORT and separate from the test report above: this job, and every step
+  # in it, has continue-on-error, so it cannot change the report or the workflow's
+  # result. It never runs code of the pull request: the script comes from the
+  # default branch, and what the run handed over (a snapshot and the pull request
+  # number) is read as data and checked.
+  coverage-summary:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    if: github.event.workflow_run.event == 'pull_request' && github.repository == 'opencobra/cobratoolbox'
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out the CI scripts of the default branch
+        continue-on-error: true
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Write the coverage comment (best-effort)
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set +e
+          script=.github/scripts/coverage_summary.py
+          if [ ! -f "${script}" ]; then
+            echo "Coverage summary: the script is not on the default branch yet, skipped."
+            exit 0
+          fi
+          work="${RUNNER_TEMP:-/tmp}/coverage_summary"
+          rm -rf "${work}"; mkdir -p "${work}"
+          python3 "${script}" fetch-artifact --repo "${REPO}" --run-id "${RUN_ID}" \
+            --name coverage_snapshot --member coverage_snapshot.json.gz \
+            --out "${work}/coverage_snapshot.json.gz"
+          python3 "${script}" fetch-artifact --repo "${REPO}" --run-id "${RUN_ID}" \
+            --name pr_number --member pr_number.txt --out "${work}/pr_number.txt"
+          if [ ! -f "${work}/coverage_snapshot.json.gz" ] || [ ! -f "${work}/pr_number.txt" ]; then
+            echo "Coverage summary: the run handed over no snapshot or no pull request number, skipped."
+            exit 0
+          fi
+          python3 "${script}" fetch-baseline --repo "${REPO}" \
+            --snapshot "${work}/coverage_snapshot.json.gz" --exclude-run "${RUN_ID}" \
+            --reason-out "${work}/baseline_reason.txt" --out "${work}/baseline.json.gz"
+          python3 "${script}" summarize --snapshot "${work}/coverage_snapshot.json.gz" \
+            --baseline "${work}/baseline.json.gz" \
+            --baseline-missing-file "${work}/baseline_reason.txt" \
+            --out-md "${work}/coverage_summary.md"
+          if [ -f "${work}/coverage_summary.md" ]; then
+            python3 "${script}" comment --repo "${REPO}" --pr-file "${work}/pr_number.txt" \
+              --head-sha "${HEAD_SHA}" --body "${work}/coverage_summary.md"
+          fi
+          exit 0

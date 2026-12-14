@@ -1,0 +1,46 @@
+codecov.yml sent to Codecov's validator (curl --data-binary @codecov.yml https://codecov.io/validate), 2026-12-14:
+Valid!
+
+{
+  "coverage": {
+    "status": {
+      "project": {
+        "default": {
+          "informational": true
+        }
+      },
+      "patch": {
+        "default": {
+          "target": "auto",
+          "threshold": 10.0,
+          "informational": false
+        }
+      }
+    }
+  },
+  "comment": {
+    "layout": "condensed_header, condensed_files, condensed_footer",
+    "behavior": "default",
+    "require_changes": [
+      0
+    ],
+    "require_base": false,
+    "require_head": true,
+    "hide_project_coverage": true
+  }
+}
+
+
+Workflow files, 2026-12-14:
+- both parse as YAML (python3 yaml.safe_load);
+- every step added by this feature has continue-on-error: true and a time limit (the two upload
+  steps and the run steps: timeout-minutes 5; the comment job: continue-on-error and
+  timeout-minutes 10 at job level);
+- the run: blocks pass bash -n and were executed with bash -e (verification/local-run.txt, item 4);
+- git diff upstream/develop -- .github/workflows removes no line: existing steps and artifact names
+  are unchanged:
+    95	0	.github/workflows/testAllCI_step1.yml
+    63	0	.github/workflows/testAllCI_step2.yml
+    5	2	codecov.yml
+- NOT run: actionlint. Downloading and running its binary was not permitted in this session.
+  To run it: actionlint .github/workflows/testAllCI_step1.yml .github/workflows/testAllCI_step2.yml
