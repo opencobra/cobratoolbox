@@ -113,6 +113,7 @@ model = creategrRulesField(model,rxnID);
 
 %make sure variables are column vectors
 model.rules = columnVector(model.rules);
+end
 
 
 function geneID = convertGeneID(geneID, systNameList, geneNameList)
@@ -120,4 +121,5 @@ function geneID = convertGeneID(geneID, systNameList, geneNameList)
 [isInList, listPos] = ismember(geneID, geneNameList);
 if isInList
     geneID = systNameList{listPos};
+end
 end

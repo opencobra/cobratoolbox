@@ -1,0 +1,4 @@
+test/verifiedTests/base/testIO/testListBiGGModels.m
+test/verifiedTests/base/testIO/testLoadBiGGModel.m
+test/verifiedTests/reconstruction/testRefinement/testChangeGeneAssociation.m
+test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelPropertiesSkip.m

@@ -1,0 +1,6 @@
+# checkcode on the four restored source files (R2025a, 2026-12-10): no parse or terminator error
+# EFIND is the Code Analyzer hint 'use contains instead of strfind', present on upstream/develop too (27 strfind calls)
+CHECK src/analysis/exploration/findRxnIDs.m: 1 messages, 0 flagged by the E-prefix filter: 
+CHECK src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m: 76 messages, 1 flagged by the E-prefix filter: EFIND
+CHECK src/base/io/BiGG/listBiGGModels.m: 0 messages, 0 flagged by the E-prefix filter: 
+CHECK src/reconstruction/refinement/changeGeneAssociation.m: 3 messages, 0 flagged by the E-prefix filter: 

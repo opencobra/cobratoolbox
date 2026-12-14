@@ -10,6 +10,9 @@
 % Function under test:
 %     src/base/io/BiGG/listBiGGModels.m
 %
+% Known defects documented (NOT tested, NOT fixed here):
+%     None found.
+%
 % Authors:
 %     - Jacek Wachowiak
 %     - Feature 20261201-132830-bigg-bio-api, 2026-12-01: BiGG moved to bigg.bio. Added the

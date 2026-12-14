@@ -1105,4 +1105,12 @@ if ~strcmp(Type,'direct')
     % if strcmp(sex,'male')
     %     RBC = 5.5*10^6*
 end
+
+%% reactions in ExclList keep the bounds of the input model
+% (feature 20261208-133922-blocker-batch-a)
+if ~isempty(ExclList)
+    excluded = ismember(modelConstraint.rxns, ExclList);
+    modelConstraint.lb(excluded) = model.lb(excluded);
+    modelConstraint.ub(excluded) = model.ub(excluded);
+end
 end

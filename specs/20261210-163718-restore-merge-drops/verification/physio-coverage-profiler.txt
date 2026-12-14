@@ -1,0 +1,7 @@
+# Statement coverage of physiologicalConstraintsHMDBbased with the profiler (profPhysio.m), fixed code, 2026-12-10
+# batch A (before the merge): 430 statements, 411 executed, missing [927-934 936 937 940 942-947 969 978]
+# the fork side added four 'catch' lines among these lines (try blocks without catch), so their numbers shift by 1 to 4; the missing set is the same 19 statements: dead 'if 0' code and two unreachable lines
+RESULT prof test status passed
+RESULT prof statements 430 executed 411
+RESULT prof missing [927 928 929 930 931 932 933 934 937 938 942 944 945 946 947 948 949 971 982]
+RESULT prof executed-not-statement [155 158 161 166 171 188 195 215 222 242 249 270 271 296 299 301 305 309 320 323 325 328 330 335 339 340 352 354 359 360 361 370 371 372 412 415 416 418 443 446 448 449 450 452 458 464 475 477 478 480 513 517 518 538 539 541 542 544 545 546 547 548 549 551 564 590 593 594 596 618 621 623 624 629 630 633 634 636 637 638 639 652 678 681 682 684 778 780 781 784 786 787 789 790 792 794 795 796 797 798 851 884 894 906 920 921 951 964 965 975 976 980 983 991 992 994 1007 1019 1020 1034 1035 1080 1089 1107 1115 1116]

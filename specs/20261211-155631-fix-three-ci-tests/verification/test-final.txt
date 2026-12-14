@@ -1,0 +1,11 @@
+# The three tests run by name, as CI runs them, on the fixed branch (T009)
+# feature 20261211-155631-fix-three-ci-tests; MATLAB R2025a Update 1, gurobi 11.0.3, 2026-12-11
+# driver: verification/runByName.m (cd CBTDIR/test; runScriptFile([name '.m']))
+
+testCheckThermodynamicConsistency  passed  ran test/verifiedTests/analysis/testThermo/testCheckThermodynamicConsistency.m
+testGreedyExtremeRayBasis          passed  the reproduction section ran (gurobi), with its negative controls
+testGreedyExtremeRayBasisResume    passed  "iDopaNeuroC basis equal to the code before the options, up to
+                                           rounding (105 rays)", with its negative controls
+
+# Registry (T010): see registry.txt. Same output as the base (only the three headers #2739 fixes);
+# with #2739 applied, --check passes (1037 defects).

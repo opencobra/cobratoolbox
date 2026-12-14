@@ -1,0 +1,18 @@
+# Registry (test/known-defects.md), 2026-12-10
+
+- upstream/develop (e431755b2), hand-merged in 8ff6ab99f: 906 known defects in 495 functions (327 wrong-result, 291 error, 76 unusable-option, 144 cosmetic, 68 limitation).
+- regenerated on this branch with python3 .github/scripts/known_defects.py: 1037 known defects in 564 functions (364 wrong-result, 326 error, 89 unusable-option, 183 cosmetic, 75 limitation).
+- python3 .github/scripts/known_defects.py --check: exit 0
+- before the three headers gained their section, the generator stopped with 'no Known defects documented ... section' for testListBiGGModels.m, testLoadBiGGModel.m and testCheckModelPropertiesSkip.m
+
+Entries removed by the regeneration (defects fixed by #2737, still listed after the hand merge):
+- `src/dataIntegration/chemoInformatics/RXN/findRXNFiles.m` | internalRxnBool is not assigned when every reaction has an RXN file 
+- `src/design/TrimGdel/readGeneRules.m` | A model without any gene rule stops with an error 
+- `src/design/TrimGdel/readGeneRules.m` | A rule enclosed in parentheses stops with an error 
+- `src/design/TrimGdel/readGeneRules.m` | reactionKO2term points into the term list before it is reordered 
+- `src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m` | The consistency check stops with an error instead of relaxing an inconsistent network 
+- `src/reconstruction/modelGeneration/stoichConsistency/minCardinalityConservationRelaxationVector.m` | The upper bounds of the relaxation problem are built with swapped lengths 
+- `src/reconstruction/refinement/convertToIrreversible.m` | Coupling constraints keep their sign for flipped (_r) reactions 
+- `src/reconstruction/refinement/convertToIrreversible.m` | orderReactions errors for a model with coupling constraints 
+
+Entries added: 16 rows of the summary table, which lists only part of the entries; the totals above (906 -> 1037) count every entry recorded in the test headers and missing from the hand-merged file.

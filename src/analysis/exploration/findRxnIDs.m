@@ -56,4 +56,41 @@ catch
     [~,rxnID] = ismember(rxnList,model.rxns);
     warning('Some model.rxns are double rather than char. Had to convert model.rxns to a cell array of character vectors.')
 end
+
+% a requested ID is duplicated when model.rxns holds more entries of the
+% requested IDs than there are distinct positions found
+if nnz(ismember(model.rxns, rxnList)) == numel(unique(rxnID(rxnID > 0)))
+    listIndex = reshape(1:numel(rxnList), size(rxnID));
+    return
+end
+
+% expand: every position of each requested ID, in the order of the list
+positions = cell(numel(rxnList), 1);
+for i = 1:numel(rxnList)
+    if rxnID(i) > 0
+        positions{i} = find(strcmp(model.rxns, rxnList{i}));
+    else
+        positions{i} = 0;
+    end
+end
+counts = cellfun(@numel, positions);
+listIndex = repelem((1:numel(rxnList))', counts);
+rxnID = vertcat(positions{:});
+if isrow(rxnList) && numel(rxnList) > 1
+    rxnID = rxnID';
+    listIndex = listIndex';
+end
+
+% name each duplicated ID once, in the order of the list
+[dupIDs, firstPos] = unique(rxnList(counts > 1), 'stable');
+dupCounts = counts(counts > 1);
+warnDuplicates(dupIDs, dupCounts(firstPos));
+end
+
+function warnDuplicates(dupIDs, dupCounts)
+% one warning naming every duplicated ID with its number of occurrences
+dupText = strjoin(cellfun(@(id, n) sprintf('%s (%d times)', id, n), dupIDs(:), ...
+    num2cell(dupCounts(:)), 'UniformOutput', false), ', ');
+warning('COBRA:findRxnIDs:duplicateRxnIDs', ['findRxnIDs: these reaction IDs occur more than ' ...
+    'once in model.rxns, and all their positions are returned: %s'], dupText);
 end

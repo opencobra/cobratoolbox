@@ -1,0 +1,10 @@
+# which('testCheckThermodynamicConsistency', '-all') after initCobraToolbox (T004)
+# feature 20261211-155631-fix-three-ci-tests; repository prefix removed
+
+Before (base e431755b2):
+src/analysis/thermo/thermoFBA/testCheckThermodynamicConsistency.m
+test/verifiedTests/analysis/testThermo/testCheckThermodynamicConsistency.m
+
+After:
+test/verifiedTests/analysis/testThermo/testCheckThermodynamicConsistency.m
+deprecated/_additionalTests/testThermo/testCheckThermodynamicConsistency.m

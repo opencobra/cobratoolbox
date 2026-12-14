@@ -1,0 +1,8 @@
+# python3 .github/scripts/known_defects.py --check (feature 20261211-155631-fix-three-ci-tests, T010)
+
+Exit 2, on this branch and on the base e431755b2 alike (the outputs are identical). The three
+entries it reports are test headers without a "Known defects documented" section:
+testListBiGGModels.m, testLoadBiGGModel.m, testCheckModelPropertiesSkip.m. #2739 adds those
+sections and regenerates the registry. This feature touches none of them, and the two greedy tests
+it edits give no error. Once #2739 is merged, --check passes with these changes as well: they add
+no known-defect entry and remove none.

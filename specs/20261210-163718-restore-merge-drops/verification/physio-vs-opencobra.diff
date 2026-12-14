@@ -1,0 +1,162 @@
+diff --git a/src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m b/src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m
+index e5b3cd43b..fb2be51ae 100755
+--- a/src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m
++++ b/src/analysis/wholeBody/PSCMToolbox/setConstraints/physiologicalConstraintsHMDBbased.m
+@@ -431,7 +431,7 @@ if strcmp( Biofluid, 'bc') || strcmp( Biofluid, 'all')
+-                                R = {'Kidney_EX_na1(e)_[bc]'
+-                                    'Kidney_EX_hco3(e)_[bc]'
+-                                    'Kidney_EX_urea(e)_[bc]'
+-                                    'Kidney_EX_k(e)_[bc]'
+-                                    'Kidney_EX_cl(e)_[bc]'
+-                                    'Kidney_EX_ca2(e)_[bc]'
+-                                    'Kidney_EX_HC02172(e)_[bc]'
++                                R = {'Kidney_EX_na1(e)_[bc]';
++                                    'Kidney_EX_hco3(e)_[bc]';
++                                    'Kidney_EX_urea(e)_[bc]';
++                                    'Kidney_EX_k(e)_[bc]';
++                                    'Kidney_EX_cl(e)_[bc]';
++                                    'Kidney_EX_ca2(e)_[bc]';
++                                    'Kidney_EX_HC02172(e)_[bc]';
+@@ -485,7 +485,7 @@ if strcmp( Biofluid, 'bc') || strcmp( Biofluid, 'all')
+-                                    'BBB_NH4[CSF]upt'
+-                                    'BBB_CHOL[CSF]upt'
+-                                    'BBB_PI[CSF]upt'
+-                                    'BBB_STRDNC[CSF]upt'
+-                                    'BBB_HC00250[CSF]upt'
+-                                    'BBB_PYDXN[CSF]upt'
+-                                    'BBB_5MTHF[CSF]upt'
++                                    'BBB_NH4[CSF]upt';
++                                    'BBB_CHOL[CSF]upt';
++                                    'BBB_PI[CSF]upt';
++                                    'BBB_STRDNC[CSF]upt';
++                                    'BBB_HC00250[CSF]upt';
++                                    'BBB_PYDXN[CSF]upt';
++                                    'BBB_5MTHF[CSF]upt';
+@@ -609,6 +609,6 @@ if strcmp( Biofluid, 'csf') || strcmp( Biofluid, 'all')
+-                            R = { 'na1[csf]'
+-                                'cl[csf]'
+-                                'k[csf]'
+-                                'h2o[csf]'
+-                                'sucsal[csf]'
+-                                'ca2[csf]'
++                            R = { 'na1[csf]';
++                                'cl[csf]';
++                                'k[csf]';
++                                'h2o[csf]';
++                                'sucsal[csf]';
++                                'ca2[csf]';
+@@ -691,4 +691,4 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
+-                        R = { 'EX_na1[u]'
+-                            'EX_cl[u]'
+-                            'EX_k[u]'
+-                            'EX_ca2[u]'
++                        R = { 'EX_na1[u]';
++                            'EX_cl[u]';
++                            'EX_k[u]';
++                            'EX_ca2[u]';
+@@ -717,35 +717,35 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
+-                            'EX_C05767[u]' %Uroporphyrin I
+-                            'EX_C05770[u]' %Coproporphyrin III
+-                            'EX_C05302[u]'% 2-Methoxyestradiol (2ME2) is a drug that prevents the formation of new blood vessels
+-                            'EX_trypta[u]'%Tryptamine is a monoamine compound that is common precursor molecule to many hormones and neurotransmitters
+-                            'EX_ppbng[u]'% porphobilinogen is produced in excess and excreted in the urine in acute intermittent porphyria and several other porphyrias.
+-                            'EX_13dampp[u]'%  It is a catabolic byproduct of spermidine. "The excretion of these  substances is usually very small compared to the respective amino acids. "http://www.sciencedirect.com/science/article/pii/0009898171904426
+-                            'EX_mhista[u]' %The primary application of urinary N-methylhistamine (NMH) testing is in the diagnosis and monitoring of mast-cell disorders, including mastocytosis, anaphylaxis, and other severe systemic allergic reactions.[1, 2, 3, 4, 5, 6, 7]. The reference range for urinary NMH varies according to subject age, as follows: Age 0-5 years - 120-510 �g/g creatinine; Age 6-16 years - 70-330 �g/g creatinine, Older than16 years - 30-200 �g/g creatinine
+-                            'EX_tym[u]' %Tyramine and its conjugates occur in normal and abnormal urines, although the biological role of tyramine, if any, is obscure. However, it has recently become of interest because severe Parkinsonians excrete raised amounts of tyraminel-R
+-                            'EX_2hyoxplac[u]'%2-Hydroxyphenylacetate
+-                            'EX_pmtcrn[u]'
+-                            'EX_dheas[u]'
+-                            'EX_34dhphe[u]' %L-dopa
+-                            'EX_srtn[u]'
+-                            'EX_gthrd[u]'
+-                            'EX_pcholhep_hs[u]'
+-                            'EX_pcholste_hs[u]'
+-                            'EX_pcholn204_hs[u]'
+-                            'EX_3moxtyr[u]'
+-                            'EX_aldstrn[u]'
+-                            'EX_tststerone[u]'
+-                            'EX_pydxn[u]'
+-                            'EX_sphgn[u]' % i dont think that this metabolite is routinely secreted
+-                            'EX_sphings[u]'
+-                            'EX_csn[u]'
+-                            'EX_arab_L[u]'
+-                            'EX_tststerone[u]'
+-                            'EX_tststerone[u]'
+-                            'EX_pydxn[u]'
+-                            'EX_mma[u]'%Methylamine occurs endogenously from amine catabolism and its tissue levels increase in some pathological conditions, including diabetes.
+-                            'EX_tsul[u]'%Thiosulfate occurs naturally in hot springs and geysers, and is produced by certain biochemical processes. In the body, thiosulfate converts small amounts of cyanide ion into harmless products and plays a role in the biosynthesis of cysteine, a sulfur-containing amino acid that locks proteins into their correct three-dimensional shapes. Thiosulfate is not found in large quantities in nature.
+-                            'EX_5htrp[u]'
+-                            'EX_7dhchsterol'
+-                            'EX_etoh[u]'
+-                            'EX_gsn[u]'
+-                            'EX_5aop[u]'
++                            'EX_C05767[u]'; %Uroporphyrin I
++                            'EX_C05770[u]'; %Coproporphyrin III
++                            'EX_C05302[u]';% 2-Methoxyestradiol (2ME2) is a drug that prevents the formation of new blood vessels
++                            'EX_trypta[u]';%Tryptamine is a monoamine compound that is common precursor molecule to many hormones and neurotransmitters
++                            'EX_ppbng[u]';% porphobilinogen is produced in excess and excreted in the urine in acute intermittent porphyria and several other porphyrias.
++                            'EX_13dampp[u]';%  It is a catabolic byproduct of spermidine. "The excretion of these  substances is usually very small compared to the respective amino acids. "http://www.sciencedirect.com/science/article/pii/0009898171904426
++                            'EX_mhista[u]'; %The primary application of urinary N-methylhistamine (NMH) testing is in the diagnosis and monitoring of mast-cell disorders, including mastocytosis, anaphylaxis, and other severe systemic allergic reactions.[1, 2, 3, 4, 5, 6, 7]. The reference range for urinary NMH varies according to subject age, as follows: Age 0-5 years - 120-510 �g/g creatinine; Age 6-16 years - 70-330 �g/g creatinine, Older than16 years - 30-200 �g/g creatinine
++                            'EX_tym[u]'; %Tyramine and its conjugates occur in normal and abnormal urines, although the biological role of tyramine, if any, is obscure. However, it has recently become of interest because severe Parkinsonians excrete raised amounts of tyraminel-R
++                            'EX_2hyoxplac[u]';%2-Hydroxyphenylacetate
++                            'EX_pmtcrn[u]';
++                            'EX_dheas[u]';
++                            'EX_34dhphe[u]'; %L-dopa
++                            'EX_srtn[u]';
++                            'EX_gthrd[u]';
++                            'EX_pcholhep_hs[u]';
++                            'EX_pcholste_hs[u]';
++                            'EX_pcholn204_hs[u]';
++                            'EX_3moxtyr[u]';
++                            'EX_aldstrn[u]';
++                            'EX_tststerone[u]';
++                            'EX_pydxn[u]';
++                            'EX_sphgn[u]'; % i dont think that this metabolite is routinely secreted
++                            'EX_sphings[u]';
++                            'EX_csn[u]';
++                            'EX_arab_L[u]';
++                            'EX_tststerone[u]';
++                            'EX_tststerone[u]';
++                            'EX_pydxn[u]';
++                            'EX_mma[u]';%Methylamine occurs endogenously from amine catabolism and its tissue levels increase in some pathological conditions, including diabetes.
++                            'EX_tsul[u]';%Thiosulfate occurs naturally in hot springs and geysers, and is produced by certain biochemical processes. In the body, thiosulfate converts small amounts of cyanide ion into harmless products and plays a role in the biosynthesis of cysteine, a sulfur-containing amino acid that locks proteins into their correct three-dimensional shapes. Thiosulfate is not found in large quantities in nature.
++                            'EX_5htrp[u]';
++                            'EX_7dhchsterol';
++                            'EX_etoh[u]';
++                            'EX_gsn[u]';
++                            'EX_5aop[u]';
+@@ -753,6 +753,6 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
+-                            'EX_dad_2[u]'
+-                            'EX_ocdca[u]'
+-                            'EX_gua[u]'
+-                            'EX_dcyt[u]'
+-                            'EX_glyleu[u]'
+-                            'EX_acald[u]'
++                            'EX_dad_2[u]';
++                            'EX_ocdca[u]';
++                            'EX_gua[u]';
++                            'EX_dcyt[u]';
++                            'EX_glyleu[u]';
++                            'EX_acald[u]';
+@@ -764,3 +764,3 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
+-                            'EX_urea[u]'
+-                            'EX_nh4[u]'
+-                            'EX_etha[u]'
++                            'EX_urea[u]';
++                            'EX_nh4[u]';
++                            'EX_etha[u]';
+@@ -768,2 +768,2 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
+-                            'EX_lcts[u]'
+-                            'EX_3hmp[u]'
++                            'EX_lcts[u]';
++                            'EX_3hmp[u]';
+@@ -934,0 +935 @@ if ~strcmp(Type,'direct')
++             catch
+@@ -937,0 +939 @@ if ~strcmp(Type,'direct')
++             catch
+@@ -972,0 +975 @@ if ~strcmp(Type,'direct')
++             catch
+@@ -975,0 +979 @@ if ~strcmp(Type,'direct')
++             catch
+@@ -1111,0 +1116 @@ end
++end

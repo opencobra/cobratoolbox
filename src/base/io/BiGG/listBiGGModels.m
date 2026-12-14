@@ -45,3 +45,4 @@ for field = fieldnames(results)'
 end
 % jsonencode writes a scalar struct as an object, not as a list of one model
 str = jsonencode(struct('results_count', numel(results), 'results', {num2cell(results(:))}));
+end

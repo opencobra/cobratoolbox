@@ -1,0 +1,27 @@
+US4 verification (2026-12-12): MATLAB R2025a, gurobi 11.0.3, branch 20261210-163718-restore-merge-drops
+Session: initCobraToolbox(false); changeCobraSolver('gurobi','all',0); runByName(...); describeAltered(<testTopology folder>)
+
+RESULT testGreedyExtremeRayBasis: passed (ran test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m)
+RESULT testGreedyExtremeRayBasisResume: passed (ran test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m)
+DESCRIBE ecoli P Zpos, unchanged: size 11x72 as the reference, 0 entries in the support of only one, 0 rows differ beyond tol, largest difference 0, tol 1e-12
+DESCRIBE ecoli P Zpos, one value + 10 tol: size 11x72 as the reference, 0 entries in the support of only one, 1 rows differ beyond tol, largest difference 1e-11, tol 1e-12
+DESCRIBE ecoli P Zpos, one entry removed: size 11x72 as the reference, 1 entries in the support of only one, 1 rows differ beyond tol, largest difference 0.0833, tol 1e-12
+DESCRIBE ecoli P Zpos, one entry added: size 11x72 as the reference, 1 entries in the support of only one, 1 rows differ beyond tol, largest difference 1e-11, tol 1e-12
+DESCRIBE ecoli P Zpos, one column removed: size 11x71, reference 11x72
+DESCRIBE example message: ecoli, P: the reproduction settings must give the release's output bit for bit. Basis: size 11x72 as the reference, 1 entries in the support of only one, 1 rows differ beyond tol, largest difference 0.0833, tol 1e-12; rays found 11 (reference 11); LP solves 11 (reference 11); MATLAB 2025a, gurobi 1103, LP feasTol 1e-06, optTol 1e-06.
+DESCRIBE iDopaNeuroC Zpos, unchanged: size 105x1244 as the reference, 0 entries in the support of only one, 0 rows differ beyond tol, largest difference 0, tol 1e-12
+DESCRIBE iDopaNeuroC Zpos, one value + 10 tol: size 105x1244 as the reference, 0 entries in the support of only one, 1 rows differ beyond tol, largest difference 1e-11, tol 1e-12
+DESCRIBE iDopaNeuroC Zpos, one entry removed: size 105x1244 as the reference, 1 entries in the support of only one, 1 rows differ beyond tol, largest difference 0.0357, tol 1e-12
+DESCRIBE iDopaNeuroC Zpos, one entry added: size 105x1244 as the reference, 1 entries in the support of only one, 1 rows differ beyond tol, largest difference 1e-11, tol 1e-12
+DESCRIBE iDopaNeuroC Zpos, one column removed: size 105x1243, reference 105x1244
+DESCRIBE iDopaNeuroC Z, unchanged: size 105x1244 as the reference, 0 entries in the support of only one, 0 rows differ beyond tol, largest difference 0, tol 1.02e-11
+DESCRIBE iDopaNeuroC Z, one value + 10 tol: size 105x1244 as the reference, 0 entries in the support of only one, 1 rows differ beyond tol, largest difference 1.02e-10, tol 1.02e-11
+DESCRIBE iDopaNeuroC Z, one entry removed: size 105x1244 as the reference, 1 entries in the support of only one, 1 rows differ beyond tol, largest difference 0.59, tol 1.02e-11
+DESCRIBE iDopaNeuroC Z, one entry added: size 105x1244 as the reference, 1 entries in the support of only one, 1 rows differ beyond tol, largest difference 1.02e-10, tol 1.02e-11
+DESCRIBE iDopaNeuroC Z, one column removed: size 105x1243, reference 105x1244
+DESCRIBE environment: MATLAB 2025a, gurobi 1103, LP feasTol 1e-06, optTol 1e-06
+
+Identity of the local functions (sha256 of the text from 'function text = basisDifference' to the end):
+  63ed8b9edb7661b2  test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m
+  63ed8b9edb7661b2  test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m
+  63ed8b9edb7661b2  specs/20261211-155631-fix-three-ci-tests/verification/describeAltered.m

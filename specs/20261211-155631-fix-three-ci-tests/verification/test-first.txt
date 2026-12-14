@@ -1,0 +1,34 @@
+# Test-first: the three tests on the base, before any edit
+# (feature 20261211-155631-fix-three-ci-tests, task T002)
+
+Machine: MATLAB R2025a Update 1, gurobi 11.0.3. Run on 2026-12-11.
+
+The runs used the branch of #2739, whose differences from the base e431755b2 are four source files
+(findRxnIDs, physiologicalConstraintsHMDBbased, listBiGGModels, changeGeneAssociation) and three
+test headers. None of them is used by these tests: the files under test, the tests, their fixtures
+and test/runScriptFile.m are identical to the base (git diff is empty for them).
+
+testGreedyExtremeRayBasis          failed  "ecoli, P: the reproduction settings must give the
+                                           release's output bit for bit." (line 1298), as in CI
+testGreedyExtremeRayBasisResume    failed  "absent options do not reproduce the basis of the code
+                                           before them (iDopaNeuroC)" (line 77), as in CI
+testCheckThermodynamicConsistency  by path: passed (the real test only calls prepareTest).
+                                   by name, as CI runs it: which -all lists
+                                     src/analysis/thermo/thermoFBA/testCheckThermodynamicConsistency.m
+                                     test/verifiedTests/analysis/testThermo/testCheckThermodynamicConsistency.m
+                                   and the first, run, stops with "Incorrect size(model.sense)", as in CI.
+
+Diagnosis of the greedy failures (same base, same machine):
+
+| Run                 | size       | rays      | LP solves | largest difference | support   |
+|---------------------|------------|-----------|-----------|--------------------|-----------|
+| ecoli P   Zpos      | 11 x 72    | 11 = 11   | 11 = 11   | 4.2e-17 (4 rows)   | identical |
+| ecoli D   Zpos      | 11 x 72    | 11 = 11   | 61 = 61   | 0                  | identical |
+| iDopaNeuroC Zpos    | 105 x 1244 | 105 = 105 | -         | 1.4e-15 (9 rows)   | identical |
+| iDopaNeuroC Z       | 105 x 1244 | -         | -         | 0                  | identical |
+
+iDopaNeuroC counts: nRestarts 0 = 0, nTargetedObjectives 7 = 7, raysRejectedForDependence 35 = 35.
+
+A queued run of the driver runByName.m on the base itself was cancelled before it started: the
+machine lacked the free memory the memory-capped launcher requires. Task T009 runs the driver on
+the fixed branch.
