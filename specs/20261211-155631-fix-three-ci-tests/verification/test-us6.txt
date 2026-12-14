@@ -1,0 +1,43 @@
+US6 (2026-12-14), R2025a, gurobi 11.0.3. One MATLAB session: the four tests by name with the fix and the
+stored references; verification/us6/regenerateReferences.m; the four tests again; checkcode (the last
+block is the function before the fix, for comparison). Licence notices of solvers not installed omitted.
+
+PHASE before regeneration
+RESULT testGreedyExtremeRayBasis: failed (ran test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m)
+RESULT   message: ecoli, P: the reproduction settings must give the release's output bit for bit. Basis: size 11x72 as the reference, 185 entries in the support of only one, 9 rows differ beyond tol, largest difference 0.5, tol 1e-12; rays found 11 (reference 11); LP solves 11 (reference 11); MATLAB 2025a, gurobi 1103, LP feasTol 1e-06, optTol 1e-06. Trace: first ray that differs 2; LP records with 1 rays held (1): LP record 2: OPTIMAL, residual 0, 69 at a bound, meets target 1, independent 1, objective 0.033037034625910594|0.15210810387114745|0.079773546728525657|0.039140853505989621|0.17380053896928435|0.073298610795475352|0.14445590437149022|0.14142340332190048| n=72 sum=7.3468508884941564; first LP objective 0.417022004702574|0.7203244934421581|0.00011437481734488664|0.30233257263183977|0.14675589081711304|0.092338594768797799|0.1862602113776709|0.34556072704304774| n=72 sum=33.040532911630471; ray 2 of this run 13:0.333333 16:0.333333 17:0.333333; the traced rerun reproduces this run's basis; LP parameters not at their default: none.
+RESULT testNullspaceAccuracyTarget: passed (ran test/verifiedTests/analysis/testTopology/testNullspaceAccuracyTarget.m)
+RESULT testCheckNullspaceBasis: passed (ran test/verifiedTests/analysis/testTopology/testCheckNullspaceBasis.m)
+RESULT testGreedyExtremeRayBasisResume: failed (ran test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m)
+RESULT   message: absent options do not reproduce the basis of the code before them (iDopaNeuroC). Zpos: size 105x1244 as the reference, 5100 entries in the support of only one, 6 rows differ beyond tol, largest difference 0.5, tol 1e-12; Z: size 105x1244 as the reference, 0 entries in the support of only one, 0 rows differ beyond tol, largest difference 0, tol 1.02e-11; rays found 105 (reference 105); targeted objectives 7 (reference 7); rays rejected for dependence 35 (reference 35); MATLAB 2025a, gurobi 1103, LP feasTol 1e-06, optTol 1e-06.
+PHASE regeneration
+REGEN fixture P: same as stored 0, repeatable 1; rays 11 (stored 11), LP solves 11 (stored 11), non-zeros 245 (stored 250), residual 2.43e-17, target 6.34e-14, outcome complete
+REGEN fixture D: same as stored 1, repeatable 1; rays 11 (stored 11), LP solves 61 (stored 61), non-zeros 242 (stored 242), residual 4.44e-16, target 6.34e-14, outcome complete
+REGEN wrote greedyReproductionReference.mat
+REGEN iDopaNeuroC: same as stored 0 (Zpos 0, Z 1, counts 1); rays 105, targeted 7, rejected 35, restarts 0, sign retries 0, outcome complete
+REGEN iDopaNeuroC: repeatable 1
+REGEN wrote greedyIDopaNeuroCLeftBaseline.mat
+PHASE after regeneration
+RESULT testGreedyExtremeRayBasis: passed (ran test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m)
+RESULT testNullspaceAccuracyTarget: passed (ran test/verifiedTests/analysis/testTopology/testNullspaceAccuracyTarget.m)
+RESULT testCheckNullspaceBasis: passed (ran test/verifiedTests/analysis/testTopology/testCheckNullspaceBasis.m)
+RESULT testGreedyExtremeRayBasisResume: passed (ran test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m)
+CHECK src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis.m: 5 messages
+CHECK   NASGU line 779: Value assigned to variable might be unused.
+CHECK   NASGU line 792: Value assigned to variable might be unused.
+CHECK   SPRIX line 966: This sparse indexing expression is likely to be slow.
+CHECK   SPRIX line 1197: This sparse indexing expression is likely to be slow.
+CHECK   NASGU line 2615: Value assigned to variable might be unused.
+CHECK test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasis.m: 1 messages
+CHECK   NASGU line 970: Value assigned to variable might be unused.
+CHECK test/verifiedTests/analysis/testTopology/testGreedyExtremeRayBasisResume.m: 0 messages
+CHECK specs/20261211-155631-fix-three-ci-tests/verification/us6/regenerateReferences.m: 1 messages
+CHECK   GVMIS line 8: Global variables are inefficient and make errors difficult to diagnose. Use a function with input variables instead.
+CHECK <before the fix>/greedyExtremeRayBasis.m: 5 messages
+CHECK   NASGU line 768: Value assigned to variable might be unused.
+CHECK   NASGU line 781: Value assigned to variable might be unused.
+CHECK   SPRIX line 955: This sparse indexing expression is likely to be slow.
+CHECK   SPRIX line 1186: This sparse indexing expression is likely to be slow.
+CHECK   NASGU line 2598: Value assigned to variable might be unused.
+PHASE done
+
+The comments of the two tests were updated after this run (comment lines only).

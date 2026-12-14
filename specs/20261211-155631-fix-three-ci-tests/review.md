@@ -113,3 +113,42 @@ does not move under any change available here, so gurobi 12, R2024b or the CI se
 - **Analyze** (US5 against spec, plan, tasks): FR-012 → T022; FR-013 → T022 (the check is
   computed before and unchanged); FR-014 → T022 (controls), T024; FR-015 → no task (unchanged by
   design); SC-008 → T024; SC-009 → after the push. No constitution conflict.
+
+## US6: no sign left to the library (2026-12-14)
+
+CI at `564c32156` gave the US5 trace: rays 1 to 4 as here, another objective at LP 5, the first LP
+objective, the rerun and the LP parameters as here. Research R6: the basis of the orthogonal bias
+came from `orth`, an SVD, and CI's MATLAB returned columns 8 and 11 with the opposite sign; with
+those two columns negated this machine gives the CI failure exactly.
+
+- **Change** (`greedyExtremeRayBasis`): the bias basis is the Q factor of a QR factorisation with a
+  positive diagonal of R (unique for a basis of full rank); the targeted direction is always
+  oriented so that its entry of largest magnitude is positive (before: only under the test hook),
+  and the `canonical` argument is removed. Header: a paragraph on the change of numerical behaviour
+  and on the limit without LUSOL. The two `orth` calls of the pooled completion are unchanged: they
+  only project and test rank.
+- **References** (`verification/us6/regenerateReferences.m`, `verification/test-us6.txt`): with the
+  fix and the stored references, the fixture P and iDopaNeuroC comparisons fail, as expected (P: 9
+  rows; iDopaNeuroC: 6 rows, `Z` and every count equal); D, which does not use the bias, still
+  equals its reference. Recorded again, each after two identically seeded runs returned identical
+  output: `ecoli.P` of `greedyReproductionReference.mat` (11 rays, 11 LP solves as before; 245
+  non-zeros, before 250) and `Zpos` and `status` of `greedyIDopaNeuroCLeftBaseline.mat` (105 rays,
+  7 targeted objectives, 35 rejections, no restart, as before). The comments of both tests say what
+  each reference now is.
+- **iDopaNeuroC**: orienting the targeted direction moved 6 of its rays with every count unchanged,
+  the kind of difference CI showed (4 rays). That its CI failure had this cause is likely, not
+  shown; R5's sensitivity (a 1e-15 change of the objectives moves a ray) remains, so the next CI
+  run decides.
+- **Verification**: after the regeneration `testGreedyExtremeRayBasis`,
+  `testGreedyExtremeRayBasisResume`, `testNullspaceAccuracyTarget` and `testCheckNullspaceBasis`
+  pass by name. `checkcode`: the function has the same five messages as before the fix; the tests
+  none new. `known_defects.py --check`: up to date. The test comments were edited after the run
+  (comment lines only); the tests were not run again.
+- **Compatibility (II)**: a seeded run with the bias on, or one that reaches a targeted objective,
+  can return another, equally valid, basis than the release before; `orthogonalBias = false`
+  without a targeted objective is unchanged. No option, output or `status` field changes.
+- **Coverage** (III-Coverage): not measured for this change (the maintainer's machine was busy).
+  The QR lines run in every call with the bias on; the orientation lines run in every targeted
+  objective (the fixture sections with `forceTargeted`, and iDopaNeuroC). Whether the line that
+  negates the targeted direction runs in the test was not checked.
+- **Not verified here**: SC-010's second half, the next CI run of #2739.

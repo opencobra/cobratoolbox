@@ -153,6 +153,40 @@ reference altered in one ray names that ray, its LP and the objective digest of 
 2. **Given** a fixture reproduction that passes, **When** the check runs, **Then** no rerun is made,
    and the check passes as before.
 
+### User Story 6 - The greedy search does not depend on the sign a factorisation returns (Priority: P1)
+
+*Added on 2026-12-13, after CI ran #2739 at `564c32156`.* The US5 trace reports: the first LP
+objective equal to the maintainer's machine, rays 1 to 4 equal, another objective at LP 5, gurobi
+OPTIMAL, the rerun identical, no LP parameter changed. The cause is in `greedyExtremeRayBasis`
+(research R6):
+
+- the orthogonal bias draws its direction as `Q*r`, with `Q = orth(full(Z'))`. `orth` takes `Q` from
+  an SVD, which fixes each column only up to its sign. With columns 8 and 11 of `Q` negated, the
+  maintainer's machine reproduces the CI failure exactly (149 support entries, 6 rows, largest
+  difference 0.333, first ray 5, the same ray 5), and the CI objective of LP 5 within 3e-17;
+- the targeted objective takes the leading singular vector "exactly as the SVD returns it", with the
+  same arbitrary sign. The iDopaNeuroC comparison runs with the bias off and uses 7 targeted
+  objectives; whether this sign explains its CI failure is not confirmed.
+
+The maintainer chose (2026-12-13, "ok, go on fix it and push it") to fix the function.
+
+**Why this priority**: the same call, seed and solver give other rays on another MATLAB release.
+
+**Independent Test**: the three greedy tests pass by name on the maintainer's machine, and CI
+(another MATLAB release) passes the fixture reproduction.
+
+**Acceptance Scenarios**:
+
+1. **Given** the bias basis, **When** it is built, **Then** it is the Q factor of a QR factorisation
+   of the nullspace basis with the diagonal of R made positive, which is unique for a basis of full
+   rank, so it does not depend on a sign choice of the library.
+2. **Given** a targeted objective, **When** its direction is taken from the SVD, **Then** it is
+   oriented so that its entry of largest magnitude (lowest index among entries within 1e-8 of the
+   largest) is positive, by default and not only under the test hook.
+3. **Given** the fix, **When** the stored references that depend on these signs are compared,
+   **Then** they are regenerated with the fixed function where the result changed, and the tests say
+   that these references are of the fixed function.
+
 ### Edge Cases
 
 - The scratch script moved to `deprecated/` keeps its name. `deprecated/` sits below `test/` on the
@@ -211,6 +245,18 @@ reference altered in one ray names that ray, its LP and the objective digest of 
   its default, the parameter is listed, and the parameter is restored afterwards.
 - **FR-015** (US5): The iDopaNeuroC comparison is not changed by US5. Its finding (research R5) is
   recorded for the maintainer's decision.
+- **FR-016** (US6): The orthogonal-bias basis MUST be unique given the nullspace basis: no sign or
+  rotation left to the numerical library.
+- **FR-017** (US6): The targeted direction MUST be oriented by a rule on its entries, by default.
+- **FR-018** (US6): `orthogonalBias = false` MUST still reproduce the objectives of earlier releases
+  wherever no targeted objective is used. Results with the bias on, or with targeted objectives, may
+  change once; references that change MUST be regenerated and the change stated in the PR.
+- **FR-019** (US6): The sign cannot be negated inside the library from a test, so the evidence that
+  the old code fails is the CI run at `564c32156` and its exact reproduction here with two columns
+  negated (research R6, recorded in `verification/`). The lasting check is the fixture reproduction
+  against the regenerated reference, which runs on two MATLAB releases (CI and the maintainer's).
+  Scope: the bias basis is unique given `Z`. `Z` comes from LUSOL where it is available (CI and the
+  maintainer's machine); without LUSOL it comes from `null`, an SVD, and stays library-dependent.
 
 ### Key Entities
 
@@ -242,6 +288,8 @@ reference altered in one ray names that ray, its LP and the objective digest of 
 - **SC-009** (US5): The next CI run of #2739 names the first LP whose ray differs, and whether its
   objective digest equals the one recorded on the maintainer's machine. Observed after the push; not
   a condition of the commit.
+- **SC-010** (US6): The three greedy tests pass by name on the maintainer's machine, and the next CI
+  run of #2739 passes the fixture reproduction.
 
 ## Assumptions
 
@@ -261,3 +309,4 @@ reference altered in one ray names that ray, its LP and the objective digest of 
 - US3 → FR-008.
 - US4 → FR-009 to FR-011; SC-006, SC-007.
 - US5 → FR-012 to FR-015; SC-008, SC-009.
+- US6 → FR-016 to FR-019; SC-010.

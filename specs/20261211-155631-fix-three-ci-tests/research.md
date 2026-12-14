@@ -130,6 +130,10 @@ Measured on the maintainer's machine: MATLAB R2025a Update 1, gurobi 11.0.3, bra
   The bias basis is `orth(full(Z'))`, and `Z` has orthonormal columns: every singular value of `Z'`
   is 1 within 4.4e-16, so a 1e-15 change of `Z` rotates the basis by up to 0.797. The fixture's
   result does not depend on that rotation (row 3).
+  *Corrected on 2026-12-13 (R6)*: that rotation was measured on `null(S')'`. Inside the function
+  `Z` is the LUSOL basis, which is not orthonormal; perturbed as in row 3 its bias basis moves by
+  1.1e-14 only, so row 3 did not test a rotation, and the fixture's result does depend on the bias
+  basis.
 - **Path**: no file under `test/`, `deprecated/`, `binary/` or the submodules has the name of a
   function `greedyExtremeRayBasis` or `findExtremePool` calls. The second copy of
   `greedyExtremeRayBasis.m`, under `specs/20261106-213424-greedy-basis-reconcile/verification/recorder/`,
@@ -150,3 +154,36 @@ Measured on the maintainer's machine: MATLAB R2025a Update 1, gurobi 11.0.3, bra
   fresh session.
 - **Alternatives**: run the single test in the CI image (needs access to the runner); install
   R2024b or gurobi 12 here (licence).
+
+## R6: the cause of the fixture failure on CI (US6, 2026-12-13)
+
+- **The US5 trace** (CI at `564c32156`, R2024b, gurobi 12): first ray that differs 5; its LP is
+  OPTIMAL, accurate and independent, with an objective other than the one of LP 5 here; the first LP
+  objective is the one here; the traced rerun reproduces the run; no LP parameter is changed. So the
+  random stream, the solver and the session state are as here, and rays 1 to 4 are equal: the
+  objective of LP 5 was built differently from the same inputs.
+- **Mechanism**: with the orthogonal bias on (the default), the objective mixes in `g = Q*r`, with
+  `r` from `randn` and `Q = orth(full(Z'))`, built once in `initOrthogonalBias`. `orth` returns the
+  left singular vectors of an SVD, each defined up to its sign. The search uses the coordinates in
+  `Q` directly, so a negated column changes `g`, the objective, and possibly the vertex.
+- **Evidence** (`verification/us6/`): the objective of LP 5, rebuilt offline for each of the 2048
+  sign patterns of the 11 columns, equals the CI objective within 2.78e-17 for one pattern only,
+  columns 8 and 11 negated; a full run with those two columns negated gives the CI failure exactly
+  (149 entries, 6 rows, 0.333, first ray 5, the same ray 5). Ruled out: entries of rounding size in
+  the rays (none), a missing LUSOL on CI (first ray 3), rounding of `Z` (the bias basis is stable
+  for the LUSOL basis).
+- **The other uses**: the two `orth` calls of the pooled completion only project out and test rank,
+  which no sign or rotation changes. `targetedObjective` uses the leading singular vector with the
+  sign the SVD gives, and retries the opposite sign only when the vertex is dependent: the same
+  defect. The iDopaNeuroC comparison runs with the bias off and reaches 7 targeted objectives; that
+  this sign explains its CI failure (4 rows, counts equal) is likely but not shown: the experiment
+  did not finish. R5 stands for it: a 1e-15 change of its objectives also moves it.
+- **Decision** (maintainer, 2026-12-13: "ok, go on fix it and push it"): plan D6. QR with a positive
+  diagonal for the bias basis: unique for a basis of full rank, so it depends on `Z` only, up to
+  rounding (2e-16 to 6e-15 for the perturbations of `qstab.m`), and the fixture tolerates changes of
+  that size (R5, rows 2 and 3 as corrected). The targeted direction oriented by its largest entry.
+- **Alternatives**: keep `orth` and fix each column's sign by its largest entry: also removes the
+  sign, but leaves a rotation where singular values coincide (the `null` basis has all of them equal
+  to 1); compare only counts in the test: hides a result that changes between MATLAB releases.
+- **Limit**: without LUSOL, `Z` itself comes from `null`, an SVD whose basis of the nullspace is
+  arbitrary, and the rays can still differ between releases. Stated in the function header.

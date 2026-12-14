@@ -168,6 +168,36 @@ function text = parameterValue(value)
   exemption (III-Coverage), recorded in `review.md`.
 - **iDopaNeuroC**: unchanged (FR-015).
 
+### D6: no sign left to the library (US6, added 2026-12-13)
+
+Research R6. In `src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis.m`:
+
+- **`initOrthogonalBias`**: `Q = orth(full(Z'))` becomes
+
+  ```matlab
+  [Q, R] = qr(full(Z'), 0);
+  flip = diag(R) < 0;
+  Q(:, flip) = -Q(:, flip);
+  ```
+
+  `Z` is a basis of the nullspace (full row rank), so the QR factorisation with a positive diagonal
+  is unique and `Q` spans the same subspace as before. The other two `orth` calls (pooled
+  completion) only project and test rank, which no sign changes: unchanged.
+- **`targetedObjective`**: the direction is always oriented (largest-magnitude entry positive; the
+  lowest index among entries within 1e-8 of the largest, so that rounding does not pick between
+  tied entries), then multiplied by `firstSign` (1 unless the test hook sets it). The `canonical`
+  argument and `canonicalDirection` are removed; the header and the hook's description say so.
+- **Compatibility (II)**: outputs stay valid bases, accepted by the same rule. With the bias on, or
+  when a targeted objective is used, the rays found may differ once from the previous release on
+  the same machine; before, they already differed between MATLAB releases. Stated in the function
+  header's history and in the PR.
+- **References**: after the fix, run the three greedy tests by name; regenerate only the stored
+  references whose comparison fails (`greedyReproductionReference.mat`,
+  `greedyIDopaNeuroCLeftBaseline.mat`), with a generator kept in `verification/`, and update the
+  test comments that say which code recorded them.
+- **Coverage**: the changed lines run in the fixture sections (bias on) and in the targeted
+  sections of the test (hook `forceTargeted`); recorded in `review.md`.
+
 ### Verification
 
 1. **Test-first** (`verification/test-first.txt`): on the base, the three tests run by name fail,
@@ -182,6 +212,9 @@ function text = parameterValue(value)
 7. **US5** (`verification/test-us5.txt`): `testGreedyExtremeRayBasis` passes by name; the traces of
    the controls are printed and recorded, with the objective digests of the P search on this
    machine, so that CI's digest can be compared with them.
+
+8. **US6** (`verification/test-us6.txt`): the three greedy tests and the two callers' tests pass by
+   name; the experiment that reproduces the CI failure is recorded (`verification/us6/`).
 
 ## Project Structure
 

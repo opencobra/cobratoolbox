@@ -1296,6 +1296,14 @@ assert(~strcmp(warnId, 'greedyExtremeRayBasis:noLUSOL'), ...
 % which no LP method, thread count, objective change up to 1e-10 or MKL code path reproduces on
 % R2025a with gurobi 11.0.3, so a failure also reruns the call with the function's record of every
 % LP and reports the LP whose ray first differs (reproductionTrace, US5).
+% That trace gave the cause: the basis of the orthogonal bias came from orth, an SVD, and CI's
+% MATLAB returned two of its eleven columns with the opposite sign, which changed the objective of
+% LP 5. The function now builds that basis by a QR factorisation with a positive diagonal, which
+% leaves no sign to the library (US6). P runs with the bias on, so its rays changed once with that
+% fix, and its reference was recorded again with the fixed function (R2025a, gurobi 11.0.3; the
+% generator is verification/us6/regenerateReferences.m of the feature): P now checks that the same
+% call gives the same rays on every MATLAB release, not the output of 1cf14bd32. D does not use
+% the bias; its reference is unchanged and still the output of that release.
 reference = load(fullfile(fileDir, 'greedyReproductionReference.mat'));
 reproCases = {sparseModel, 'ecoli'};
 if strcmp(CobraSolverState.getSolver('LP'), 'gurobi') || any(strcmp(solvers.LP, 'gurobi'))

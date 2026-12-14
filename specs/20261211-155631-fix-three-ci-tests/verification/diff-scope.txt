@@ -11,3 +11,11 @@ US4 (2026-12-12), git diff --stat -M 3f6e70549 -- src test deprecated:
 US5 (2026-12-12), git diff --stat -M 83a6d14cb -- src test deprecated:
  .../testTopology/testGreedyExtremeRayBasis.m       | 132 +++++++++++++++++++--
  1 file changed, 125 insertions(+), 7 deletions(-)
+
+US6 (2026-12-14), git diff --stat -M 564c32156 -- src test deprecated:
+ .../optimalRays/greedyExtremeRayBasis.m            |  51 ++++++++++++++-------
+ .../testTopology/greedyIDopaNeuroCLeftBaseline.mat | Bin 45214 -> 39304 bytes
+ .../testTopology/greedyReproductionReference.mat   | Bin 2080 -> 2008 bytes
+ .../testTopology/testGreedyExtremeRayBasis.m       |   8 ++++
+ .../testTopology/testGreedyExtremeRayBasisResume.m |  11 ++++-
+ 5 files changed, 51 insertions(+), 19 deletions(-)

@@ -128,6 +128,19 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %    release before feature 20261114-235801. Acceptance, the accuracy target and every earlier
 %    `status` field are unchanged.
 %
+%    CHANGE OF DEFAULT NUMERICAL BEHAVIOUR, December 2026, feature
+%    20261211-155631-fix-three-ci-tests. Two directions took their sign from a factorisation
+%    that leaves it arbitrary, so the same seeded call found other rays on another MATLAB
+%    release (R2024b against R2025a). The basis of the orthogonal bias is now the Q factor of
+%    a QR factorisation with a positive diagonal of R, which is unique, instead of `orth`
+%    (an SVD); and the targeted direction, a leading singular vector, is oriented so that its
+%    entry of largest magnitude is positive. With the bias on, or once a targeted objective is
+%    used, a seeded run can return a different, equally valid, basis than the release before;
+%    with `param.orthogonalBias = false` and no targeted objective nothing changes. Where
+%    LUSOL is not available the nullspace basis itself comes from `null`, an SVD, and the
+%    rays can still differ between MATLAB releases. Acceptance and every `status` field are
+%    unchanged.
+%
 %
 % INPUT:
 %    model:      COBRA model structure with fields:
@@ -154,7 +167,7 @@ function [Zpos, Z, status] = greedyExtremeRayBasis(model, param)
 %                  * .remainingDirections - how the directions the seed leaves are filled: `'pooled'` (default) pooled anchored LPs in the coordinates of the LUSOL basis and the matroid greedy rule over the pool; `'search'` the randomised search; `'milp'` (opt-in only, slower) `'pooled'`, then MILP exchanges with exact verification until no ray can be replaced by a strictly sparser one, which certifies a global minimum of `nnz(Zpos)` over bases containing the kept `initialBasis` vectors. Every strategy starts from the LUSOL seed; without LUSOL `'pooled'` falls back to `'search'` and `'milp'` exchanges on the basis the search returns
 %                  * .remainingPoolSize - anchors per round of the pooled completion (default = 20)
 %                  * .milpTimeLimit - seconds per MILP in `'milp'` (default = 300); the whole mode also stops at `param.maxTime`
-%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.lusolUnavailable` (logical) behaves as without LUSOL; `.noPoolGreedy` (logical) skips the final pool greedy of the pooled completion. `.targetedSignFirst` (+1 or -1) orients the targeted direction so that its largest-magnitude entry is positive and tries that sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall, and skips the anchored candidates; `.biasSchedule` (`'linear'`, `'quadratic'` or `'step'`) replaces the default schedule of the orthogonal bias weight, for comparing schedules; `.sparsePoolSize` and `.sparseExchangeThreshold` replace the default pool size and exchange threshold of the sparsest basis aim
+%                  * .testHook - TEST ONLY; absent by default, which leaves the search unchanged. `.lusolUnavailable` (logical) behaves as without LUSOL; `.noPoolGreedy` (logical) skips the final pool greedy of the pooled completion. `.targetedSignFirst` (+1 or -1) multiplies the targeted direction, which is always oriented so that its largest-magnitude entry is positive, so -1 tries the opposite sign first; `.forceTargeted` (logical) uses the targeted objective whenever some rays are held and some are missing, without waiting for a stall, and skips the anchored candidates; `.biasSchedule` (`'linear'`, `'quadratic'` or `'step'`) replaces the default schedule of the orthogonal bias weight, for comparing schedules; `.sparsePoolSize` and `.sparseExchangeThreshold` replace the default pool size and exchange threshold of the sparsest basis aim
 %                  * .checkpointFile - MAT-file to which the accepted rays are written while the search runs and on EVERY exit path: normal return, time budget, error and interrupt; a process stopped by signal has lost at most `checkpointInterval` seconds of rays. It holds the LARGEST basis accepted across restarts, always beginning with the kept supplied vectors, as `Zpos` in the caller's orientation (left mode: `k x m`; right mode: `n x k`), with `nBases`, `leftRight`, `raysExpected`, `acceptanceTarget`, `operativeFingerprint`, `elapsedTime`, `savedUtc` and `final` (true only for the verified basis written on return). Resume an interrupted run on the same model and mode with `C = load(file); param.initialBasis = C.Zpos;` (default = `''`, no checkpoint)
 %                  * .checkpointInterval - seconds between checkpoint writes during the search; a write happens at the top of the loop or on acceptance once this much time has passed and unsaved rays exist (default = 300)
 %
@@ -399,12 +412,10 @@ param.orthogonalBias = logical(param.orthogonalBias);
 % sign cannot otherwise be demonstrated deterministically. Absent, the search behaves
 % exactly as without it.
 targetedSignFirst = 1;
-canonicalDirection = false;
 forceTargeted = false;
 if isfield(param, 'testHook') && isstruct(param.testHook)
     if isfield(param.testHook, 'targetedSignFirst') && ~isempty(param.testHook.targetedSignFirst)
         targetedSignFirst = sign(param.testHook.targetedSignFirst);
-        canonicalDirection = true;
     end
     if isfield(param.testHook, 'forceTargeted') && ~isempty(param.testHook.forceTargeted)
         forceTargeted = logical(param.testHook.forceTargeted);
@@ -1086,7 +1097,7 @@ while nBases < (nVar-rankS)
         targetDirection = [];
         if (nfail >= nfailMax || forceTargeted) && nBases > 0 && nBases < (nVar - rankS)
             [targetedObj, targetDirection] = targetedObjective(Z, Zpos, nBases, nVar, ...
-                targetedSignFirst, canonicalDirection);
+                targetedSignFirst);
             if ~isempty(targetedObj)
                 obj = targetedObj;
                 nTargetedObjectives = nTargetedObjectives + 1;
@@ -1743,7 +1754,7 @@ end
 end
 
 
-function [obj, direction] = targetedObjective(Z, Zpos, nBases, nVar, firstSign, canonical)
+function [obj, direction] = targetedObjective(Z, Zpos, nBases, nVar, firstSign)
 % Builds a non-negative objective aimed at the part of the left nullspace that the
 % partial basis does not yet span, for use when random draws have stopped finding new
 % independent rays. Also returns the signed direction it favours, so that the caller can
@@ -1752,11 +1763,11 @@ function [obj, direction] = targetedObjective(Z, Zpos, nBases, nVar, firstSign, 
 % `Z` already holds a basis of the requested nullspace, computed once at the top of the
 % search, so no new nullspace computation is needed here.
 %
-% `firstSign` and `canonical` serve only the test hook. With `firstSign = 1` and
-% `canonical = false` the direction is the leading singular vector exactly as the SVD
-% returns it. With `canonical = true` it is first oriented so that its largest-magnitude
-% entry (lowest index on a tie) is positive, which makes the sign reproducible, and is
-% then multiplied by `firstSign`.
+% The direction is the leading singular vector, whose sign the SVD leaves arbitrary (it
+% differed between MATLAB releases), so it is oriented: its entry of largest magnitude is made
+% positive, taking the lowest index among the entries within 1e-8 of the largest so that
+% rounding does not choose between tied entries (feature 20261211-155631-fix-three-ci-tests,
+% US6). It is then multiplied by `firstSign`, which is 1 unless the test hook sets it.
 
 obj = [];
 direction = [];
@@ -1781,13 +1792,12 @@ if isempty(singularValues) || singularValues(1) <= 1e-8
 end
 
 direction = leftVectors(:, 1);
-if canonical
-    [~, iLargest] = max(abs(direction));
-    if direction(iLargest) < 0
-        direction = -direction;
-    end
-    direction = firstSign*direction;
+magnitude = abs(direction);
+iLargest = find(magnitude >= (1 - 1e-8)*max(magnitude), 1);
+if direction(iLargest) < 0
+    direction = -direction;
 end
+direction = firstSign*direction;
 obj = objectiveFromDirection(direction, nVar);
 if isempty(obj)
     direction = [];
@@ -1998,7 +2008,14 @@ if isempty(Z) || numel(Z) > maxElements
     verdict = 'notInitialised';
     return
 end
-Q = orth(full(Z'));
+% QR with a positive diagonal of R, not orth: orth takes Q from an SVD, which fixes each column
+% only up to its sign, and the sign differed between MATLAB releases (R2024b against R2025a,
+% two columns of eleven), so the same seeded call found other rays. Z is a basis, of full row
+% rank, so this factorisation is unique and Q spans the same subspace as before (feature
+% 20261211-155631-fix-three-ci-tests, US6).
+[Q, R] = qr(full(Z'), 0);
+flip = diag(R) < 0;
+Q(:, flip) = -Q(:, flip);
 verdict = 'on';
 end
 

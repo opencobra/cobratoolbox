@@ -167,6 +167,27 @@ and its LP.
   `known_defects.py --check`; push `20261210-163718-restore-merge-drops` to `origin` (updates
   #2739); fast-forward `20261212-004140-defect-fixes` to it.
 
+## Phase 9: User Story 6 - No sign left to the library (P1, added 2026-12-13)
+
+**Goal**: the same call gives the same rays on another MATLAB release (plan D6).
+**Independent test**: the greedy tests pass by name here; CI passes the fixture reproduction.
+
+- [X] T027 [US6] Copy the experiments that reproduce the CI failure (`signsearch.m`, `flip811.m`,
+  `qsign.m`, `qrot.m`, `qstab.m` and their outputs) to `verification/us6/`; write research R6 and
+  correct the sentence of R5 about the rotation of the bias basis.
+- [X] T028 [US6] In `src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis.m`: QR with
+  a positive diagonal in `initOrthogonalBias`; always-oriented direction in `targetedObjective`
+  (remove `canonical`/`canonicalDirection`); header history, hook description, comments.
+- [X] T029 [US6] Run by name `testGreedyExtremeRayBasis`, `testGreedyExtremeRayBasisResume`,
+  `testNullspaceAccuracyTarget`, `testCheckNullspaceBasis`. Regenerate each stored reference whose
+  comparison fails (generator in `verification/us6/`), update the test comments, rerun until all
+  pass. Write `verification/test-us6.txt`.
+- [X] T030 [US6] `checkcode` on the changed files (no new message), `known_defects.py --check`,
+  `verification/diff-scope.txt`, `review.md`, `pr-note.md`, receipt
+  `agent-runs/<UTC>-implement-us6/implementation-receipt.md`.
+- [X] T031 [US6] Stage only the changed source, tests, references and this feature's directory;
+  privacy scan; commit as the maintainer without a co-author line; push to `origin`.
+
 ## Dependencies
 
 - T001 comes before T002; T002 comes before T003, T005 and T006 (test-first).

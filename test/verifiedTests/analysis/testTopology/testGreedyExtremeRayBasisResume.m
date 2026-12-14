@@ -4,8 +4,9 @@
 %     - Tests the checkpoint (param.checkpointFile) of greedyExtremeRayBasis and resuming
 %       from it through param.initialBasis, which completes a supplied partial basis.
 %     - Both options are inert when absent: the result without them is unchanged, and on
-%       iDopaNeuroC it is identical to the result of the code before these options
-%       (recorded baseline; skipped, with the reason printed, without the papers submodule).
+%       iDopaNeuroC it equals a recorded baseline (of the code before these options; its rays
+%       recorded again after the targeted direction was oriented, see 1b; skipped, with the
+%       reason printed, without the papers submodule).
 %     - A complete seed is returned without solving any LP.
 %     - A supplied vector is judged by the acceptance rule, so a corrupted one is
 %       rejected for accuracy and reported, and the others are kept.
@@ -55,6 +56,12 @@ assert(nRays >= 3, 'fixture needs at least three rays');
 % recorded on R2026a; on R2025a with gurobi 11.0.3 the bases have the same rays, rows and supports,
 % and differ by at most 1.4e-15 (feature 20261211-155631-fix-three-ci-tests). Z holds entries of
 % rounding size (down to 9.3e-33), which is why the support counts only entries above the tolerance.
+% Since US6 of that feature, Zpos and status of the baseline are those of the fixed function, with
+% the same call (generator: verification/us6/regenerateReferences.m of the feature): the targeted
+% objective took its direction from an SVD with the sign the library returned, and it is now
+% oriented by its largest entry. This run uses 7 targeted objectives, and the orientation changed
+% 6 of its 105 rays, with every count unchanged. Z is the copy described above, unchanged. So the
+% comparison now checks that the same call gives the same rays on every MATLAB release.
 cobraRoot = fileparts(which('initCobraToolbox'));
 dopaFile = fullfile(cobraRoot, 'papers', '2023_iDopaNeuro', 'models', 'iDopaNeuroC.mat');
 baselineFile = fullfile(fileDir, 'greedyIDopaNeuroCLeftBaseline.mat');
