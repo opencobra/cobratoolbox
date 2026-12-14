@@ -138,7 +138,11 @@ helpers (FR-010).
 
 ## R7. Baseline wall times (SC-005)
 
-See the table appended below once measured (both tests by name, same session, R2026a).
+Indicative only (research run with `evalc`, which VII-A rules out for the record; T001 re-measures):
+R2026a, same session, after the probe: `testGreedyExtremeRayBasisResume` 6.1 s, passed;
+`testGreedyExtremeRayBasis` 600.5 s, FAILED: "the time budget must bound a run that rejects every
+candidate". That test passed on CI (R2024b) on 2026-12-14 at 8e8a66d63. T001 decides whether the
+failure is pre-existing on this machine before any edit.
 
 ## R8. Helpers and files that become unused (FR-010)
 

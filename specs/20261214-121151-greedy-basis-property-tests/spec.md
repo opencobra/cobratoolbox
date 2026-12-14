@@ -125,9 +125,10 @@ the same session return `isequal` bases; the existing `isequal` checks on copied
 
 ### Edge Cases
 
-- **Entries of rounding size**: the iDopaNeuroC `Z` held entries down to 9.3e-33. Non-negativity
-  is judged with a tolerance (the one `checkNullspaceBasis` applies to its own `nonNegative`
-  verdict, or a justified one stated in the test), not as `min(L(:)) >= 0` exactly.
+- **Entries of rounding size**: the iDopaNeuroC `Z` held entries down to 9.3e-33, but `Z` is the
+  floating-point basis and is not judged. `Zpos` is clipped at zero by the function, and its smallest
+  entry is exactly 0 in every configuration measured (research R2), so non-negativity of `Zpos` is
+  judged exactly, as `checkNullspaceBasis` does (`all(B(:) >= 0)`).
 - **Rank of a large basis**: on iDopaNeuroC (105 x 1244) and larger, rank is decided with the
   rank-revealing method the toolbox already uses for this purpose (LUSOL where available), not a
   dense SVD; the check must run within the test's existing time budget.
@@ -148,7 +149,7 @@ the same session return `isequal` bases; the existing `isequal` checks on copied
 - **FR-001**: The three sections listed in the Background MUST NOT compare the returned basis, or
   any path-dependent count, with a value stored from another run.
 - **FR-002**: In place of each comparison, the test MUST assert that the returned basis is
-  non-negative (within a stated tolerance), that every ray meets the function's own acceptance
+  non-negative (exactly: `Zpos` is clipped at zero; see Edge Cases), that every ray meets the function's own acceptance
   target on its nullspace residual, and that the basis has full rank equal to the nullity of the
   operative matrix, for the left mode and, where the section runs it, the right mode.
 - **FR-003**: The judgement in FR-002 MUST use the same acceptance target the function certifies
@@ -156,13 +157,14 @@ the same session return `isequal` bases; the existing `isequal` checks on copied
   and the function cannot drift apart.
 - **FR-004**: Integer checks in these sections MUST be limited to quantities every valid answer
   shares: `raysFound` equal to the nullity, the outcome, and the options the status reports.
-- **FR-005**: The tests MUST check that each ray of the returned basis is an extreme ray of the
-  cone (the restriction of the operative matrix to the ray's support has nullity 1) wherever the
-  function documents that its rays are extreme: rays from the LUSOL seed and rays found by the
+- **FR-005**: In the sections this feature rewrites (FR-001), the tests MUST check that each ray
+  of the returned basis is an extreme ray of the cone (the restriction of the operative matrix to the
+  ray's support has nullity 1) when the function documents that its rays are extreme: rays from the LUSOL seed and rays found by the
   randomised LP search (`remainingDirections = 'search'`). Rays from the pooled completion
   (`'pooled'`, the default) and the MILP exchange (`'milp'`), and vectors supplied by the caller
   (`initialBasis`), are not checked for extremality: the function makes no such promise for them.
-  Whether it should is out of scope (a separate feature if wanted).
+  Whether it should is out of scope (a separate feature if wanted), as is adding the check to other
+  sections of the tests.
 - **FR-006**: Each property check MUST have a negative control in the test showing it rejects a
   basis that violates that property alone (User Story 2), and its failure message MUST name the
   property that failed and the configuration.
@@ -220,7 +222,8 @@ the same session return `isequal` bases; the existing `isequal` checks on copied
 - **SC-005**: The wall time of each of the two tests does not grow by more than 10% over its time
   on `develop` at 25990cea6, measured on the same machine.
 - **SC-006**: `git diff --stat` against `develop` shows changes only to the two tests, the deleted
-  reference files, and this feature's `specs/` folder.
+  reference files, this feature's `specs/` folder, and the Spec Kit bookkeeping files `CLAUDE.md`
+  (plan pointer) and `.specify/feature.json`.
 
 ## Clarifications
 

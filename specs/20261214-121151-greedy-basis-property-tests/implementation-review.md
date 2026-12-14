@@ -65,10 +65,17 @@ None blocking. C1 would stall T007/T013 if not fixed first.
 - The bias-off and reproduction sections now run with any LP solver (FR-009); glpk fails them as it
   fails every search section (documented known defect).
 
+## Re-analysis after fixes (2026-12-14)
+
+C1, I1, A1, G1, I2 applied to spec.md and tasks.md (T001, T007, T013 changed); re-check: 0 critical,
+0 high, 0 medium. New acceptable risk: `testGreedyExtremeRayBasis` failed once locally on unmodified
+`develop` (600 s, time-budget assertion; research R7); T001 must show both tests pass in a fresh
+session before any edit, else stop and report.
+
 ## Human Approval
 
-- Approved: no
-- Approved option:
-- Approved tasks/scope:
+- Approved: yes (intent), pending the constitution's implementation invocation
+- Approved option: "Fix findings, then approve" (Gate 2)
+- Approved tasks/scope: all, T001-T029, as revised
 - Required implementation invocation per constitution: `/speckit-implement`, or the agent-assign pipeline (`/speckit-agent-assign-assign` -> `-validate` -> `-execute`), or the exact override phrase
 - Date (UTC):

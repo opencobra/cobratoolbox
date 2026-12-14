@@ -32,7 +32,7 @@ the oracle. Verification output goes to `specs/20261214-121151-greedy-basis-prop
 
 **Purpose**: baselines and facts the edits depend on. No test file changes.
 
-- [ ] T001 Record the baseline: run `testGreedyExtremeRayBasisResume.m`, `testGreedyExtremeRayBasis.m` and `testCheckNullspaceBasis.m` by name from `TT` in one MATLAB session on the unmodified branch, without `evalc`; write pass/fail and wall time of each to `FD/verification/baseline.txt`, and copy the times into research.md R7 (SC-005 reference)
+- [ ] T001 Record the baseline: run `testGreedyExtremeRayBasisResume.m`, `testGreedyExtremeRayBasis.m` and `testCheckNullspaceBasis.m` by name from `TT` in one MATLAB session on the unmodified branch, without `evalc`; write pass/fail and wall time of each to `FD/verification/baseline.txt`, and copy the times into research.md R7 (SC-005 reference). Both must pass before any edit: a research run on 2026-12-14 (R2026a, `evalc`, after other MATLAB work in the session) had `testGreedyExtremeRayBasis` fail after 600 s with "the time budget must bound a run that rejects every candidate" (it passed on CI the same day). If it fails again in a fresh session, stop and report it as a pre-existing defect (III-Defects) instead of proceeding
 - [ ] T002 [P] Record `mcp__matlab__check_matlab_code` messages of `TT/testGreedyExtremeRayBasis.m` and `TT/testGreedyExtremeRayBasisResume.m` before the change in `FD/verification/checkcode-before.txt`
 - [ ] T003 [P] Read `TT/greedyBiasOffBaseline.mat` once and write each entry's `name`, `seed`, `leftRight`, `solverUsed` into research.md R3 (the rewritten section hard-codes these calls, plan D4)
 - [ ] T004 [P] Verify by enumeration the extreme rays of the left cones of `N2` (fixture F2, `TT/testGreedyExtremeRayBasis.m` ~l. 789) and `S4 = [1;-1;0]` (F4, ~l. 827): for every support subset, test non-negativity and `nnz(s) - rank(N(s,:)) == 1`; write the rays found to `FD/verification/coneRays.txt` and correct research.md R6's class-(d) comments if they differ (FR-014)
@@ -47,7 +47,7 @@ the oracle. Verification output goes to `specs/20261214-121151-greedy-basis-prop
 
 - [ ] T005 [P] Add local function `assertValidBasis(model, Zpos, status, param, label, checkExtreme, mustPass)` at the end of `TT/testGreedyExtremeRayBasis.m`, exactly as `FD/contracts/assertValidBasis.md` specifies (calls `checkNullspaceBasis`; extremality by `nnz(s) - rank(full(Sop(s,:))) == 1`; no `evalc`, no `try/catch`, prints nothing; optional-argument defaults by `exist`, VII-D)
 - [ ] T006 [P] Add the same local function, identical text, at the end of `TT/testGreedyExtremeRayBasisResume.m`
-- [ ] T007 Run `research/probeProperties.m`-style check in MATLAB: call both copies (via a temporary wrapper in `FD/verification/`, not in `TT`) on the seven configurations of research R3 and confirm `verdict.failed == ''` for all; record in `FD/verification/assertValidBasis-smoke.txt`
+- [ ] T007 Smoke-test the assertion outside the tests: `assertValidBasis` is a local function, so extract its text from `TT/testGreedyExtremeRayBasis.m` into `FD/verification/assertValidBasis.m` (a script in `FD/verification/extractAssertValidBasis.m` does the extraction and asserts the copy is byte-identical to the function text in BOTH test files); with that copy on the path, confirm `verdict.failed == ''` on the seven configurations of research R3, `''` on an empty `0 x m` basis of a full-row-rank matrix (nullity 0), and `'incomplete'` for a status with `outcome = 'incomplete'` (spec edge cases); record in `FD/verification/assertValidBasis-smoke.txt`
 
 **Checkpoint**: the assertion exists and accepts every basis the current function returns.
 
@@ -64,7 +64,7 @@ the oracle. Verification output goes to `specs/20261214-121151-greedy-basis-prop
 - [ ] T010 [US1] In `TT/testGreedyExtremeRayBasisResume.m`, rewrite section 1b (~l. 47-108) per plan D4 and research R10: keep the iDopaNeuroC construction, the skip without `papers`, the options and `rng(20261025)`; replace the baseline `load`, `sameBasisUpToRounding` and count comparisons by `assertValidBasis(dopa, ZposD, sD, <options>, 'iDopaNeuroC', true, true)`; drop `ZD` from the outputs if unused; `fprintf` one line: rays found and "valid"
 - [ ] T011 [US1] Run `TT/testGreedyExtremeRayBasisResume.m` by name; must pass; save output to `FD/verification/test-us1-resume.txt`
 - [ ] T012 [US1] Run `TT/testGreedyExtremeRayBasis.m` by name; must pass; save output to `FD/verification/test-us1-main.txt`
-- [ ] T013 [US1] SC-004: with a wrapper in `FD/verification/permutedRescaled.m`, for each of the replaced configurations, permute the returned rays and multiply each by a random positive factor in [0.5, 10], and confirm `assertValidBasis` passes; save output to `FD/verification/sc004.txt`
+- [ ] T013 [US1] SC-004: re-run `FD/verification/extractAssertValidBasis.m` (the copy must still be byte-identical), then with a script `FD/verification/permutedRescaled.m` using that copy, for each of the replaced configurations, permute the returned rays and multiply each by a random positive factor in [0.5, 10], and confirm `assertValidBasis` passes; save output to `FD/verification/sc004.txt`
 
 **Checkpoint**: US1 complete; the tests no longer depend on which valid basis is returned.
 
