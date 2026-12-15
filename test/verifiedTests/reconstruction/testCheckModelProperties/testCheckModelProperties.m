@@ -8,6 +8,8 @@
 %       20261029-120000-checkmodelproperties-scalability, Constitution Principle III characterization
 %       mode); it must not change the function under test. It is the reference that the memory and
 %       runtime enhancement of the function is checked against.
+%     - A reaction that can only carry flux around a closed loop is flux consistent and not
+%       thermodynamically flux consistent (hand-built loop model, three random states).
 %
 % Function under test:
 %     src/reconstruction/modelGeneration/modelProperties/checkModelProperties.m
@@ -45,7 +47,7 @@
 %       TRIGGER: checkModelProperties(model) on ecoli_core_model with rng(2) or rng(5), which are 2
 %         of the 8 seeds 0 to 7 that were tried; the error comes from findThermoConsistentFluxSubset
 %       OBSERVED: 'Unable to perform assignment because the left and right sides have a different
-%         number of elements' at line 641 of findThermoConsistentFluxSubset
+%         number of elements' at line 646 of findThermoConsistentFluxSubset
 %       EXPECTED: a result for every random state; this test fixes the seed to avoid the failure
 %       LINES: 431
 %
@@ -53,6 +55,8 @@
 %     - Generated for feature 20261029-120000-checkmodelproperties-scalability, 2026-10-29.
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.
 %     - maxSij, minSij and the rank classification checks fixed, 2026-11-15 (direct override of Spec Kit).
+%     - Loop model added with the fix of the residual fluxes in findThermoConsistentFluxSubset
+%       (feature 20261215-200533-thermo-residual-flux), 2026-12-15.
 
 % save the current path
 currentDir = pwd;
@@ -210,6 +214,44 @@ assert(isequal(double(ex.SConsistentMetBool'), [1 1 0]));
 assert(~isempty(strfind(txt, '1 rows of S only involved in exchange reactions')));
 assert(~isempty(strfind(txt, 'h[c]: deemed a molecular species only involved in exchange reactions')));
 assert(strcmp(lastwarn, 'h[c] is one of the inconsistent molecules'));
+
+%% a reaction that can only run around a closed loop is not thermodynamically flux consistent
+%   EX_A   A <=>        exchange
+%   EX_D   D <=>        exchange
+%   R1     A -> D       the only path between the exchanges
+%   LOOP1  A -> B       B and C occur in no other reaction, so LOOP1 to LOOP3 can carry flux
+%   LOOP2  B -> C       only around the cycle A -> B -> C -> A: flux consistent, but no
+%   LOOP3  C -> A       thermodynamically feasible flux uses them
+% Before feature 20261215-200533-thermo-residual-flux, findThermoConsistentFluxSubset counted the
+% residue that the repair of the flux leaves in the loop (about 2e-6, below param.epsilon = 1e-5
+% here) as a nonzero flux, and reported the three loop reactions as thermodynamically flux
+% consistent. The booleans of this model do not depend on the random state: three seeds.
+loop.mets = {'A'; 'B'; 'C'; 'D'};
+loop.rxns = {'EX_A'; 'EX_D'; 'R1'; 'LOOP1'; 'LOOP2'; 'LOOP3'};
+loop.rxnNames = loop.rxns;
+loop.S = sparse([-1  0 -1 -1  0  1
+                  0  0  0  1 -1  0
+                  0  0  0  0  1 -1
+                  0 -1  1  0  0  0]);
+loop.metFormulas = {'C6H12O6'; 'C6H12O6'; 'C6H12O6'; 'C6H12O6'};
+loop.lb = [-1000; -1000; 0; 0; 0; 0];
+loop.ub = 1000 * ones(6, 1);
+loop.c = zeros(6, 1);
+loop.b = zeros(4, 1);
+for seed = 1:3
+    rng(seed);
+    evalc('lp = checkModelProperties(loop, 0);');
+    assert(isequal(double(lp.SIntRxnBool'), [0 0 1 1 1 1]));
+    assert(isequal(double(lp.SConsistentRxnBool'), [0 0 1 1 1 1]));
+    assert(isequal(double(lp.fluxConsistentRxnBool'), [1 1 1 1 1 1]));
+    assert(isequal(double(lp.thermoFluxConsistentRxnBool'), [1 1 1 0 0 0]), ...
+        'seed %d: a reaction that can only run around a closed loop is reported as thermodynamically flux consistent', seed);
+    % R1 runs forward only; the loop reactions in neither direction
+    assert(isequal(double(lp.thermoFwdFluxConsistentRxnBool(3:6)'), [1 0 0 0]));
+    assert(isequal(double(lp.thermoRevFluxConsistentRxnBool(3:6)'), [0 0 0 0]));
+    assert(isequal(double(lp.thermoFluxConsistentMetBool'), [1 0 0 1]));
+end
+rng('default');
 
 % return to the original directory
 cd(currentDir);

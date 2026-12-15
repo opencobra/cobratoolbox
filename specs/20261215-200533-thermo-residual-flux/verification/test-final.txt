@@ -1,0 +1,24 @@
+With the fix, 2026-12-15. R2025a, gurobi 11.0.3. Same script as test-first.txt, plus ecoli_core seeds 1 and 3, the tutorial
+test by name and checkcode (the last two lines: the files before the change).
+
+TOY seed 1: flux [1 1 1 1 1 1] thermo [1 1 1 0 0 0] fwd [0 0 1 0 0 0] rev [0 0 0 0 0 0] thermoMet [1 0 0 1] (1 s)
+TOY seed 2: flux [1 1 1 1 1 1] thermo [1 1 1 0 0 0] fwd [0 0 1 0 0 0] rev [0 0 0 0 0 0] thermoMet [1 0 0 1] (0 s)
+TOY seed 3: flux [1 1 1 1 1 1] thermo [1 1 1 0 0 0] fwd [0 0 1 0 0 0] rev [0 0 0 0 0 0] thermoMet [1 0 0 1] (0 s)
+TOY seed 4: flux [1 1 1 1 1 1] thermo [1 1 1 0 0 0] fwd [0 0 1 0 0 0] rev [0 0 0 0 0 0] thermoMet [1 0 0 1] (0 s)
+TOY seed 5: flux [1 1 1 1 1 1] thermo [1 1 1 0 0 0] fwd [0 0 1 0 0 0] rev [0 0 0 0 0 0] thermoMet [1 0 0 1] (0 s)
+ECOLI seed 0: flux 87 thermo 66 fwd 38 rev 12
+ECOLI seed 1: flux 87 thermo 66 fwd 38 rev 12
+ECOLI seed 2: ERROR Unable to perform assignment because the left and right sides have a different number of elements. (findThermoConsistentFluxSubset line 646)
+ECOLI seed 3: flux 87 thermo 67 fwd 40 rev 11
+ECOLI seed 5: ERROR Unable to perform assignment because the left and right sides have a different number of elements. (findThermoConsistentFluxSubset line 646)
+RESULT testCheckModelProperties: passed (ran test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m)
+RESULT tutorial_findThermoConsistentFluxSubset: failed (ran test/tutorialDerived/analysis/vonBertalanffy/findThermoConsistentFluxSubset/tutorial_findThermoConsistentFluxSubset.m)
+RESULT   message: Unrecognized function or variable 'driver_thermoModelLoad'.
+CHECK src/analysis/thermo/findThermoConsistentFluxSubset/findThermoConsistentFluxSubset.m: 12 messages
+CHECK test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m: 5 messages
+CHECK <before the fix>/findThermoConsistentFluxSubset.m: 12 messages
+CHECK <before the fix>/testCheckModelProperties.m: 5 messages
+
+The tutorial test stops at its line 62, 'driver_thermoModelLoad', a script that is not in the repository: it
+does not reach findThermoConsistentFluxSubset, before or after the fix.
+The test header (comment lines) was edited after this run; python3 .github/scripts/known_defects.py --check: up to date.

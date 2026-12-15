@@ -466,14 +466,19 @@ while go
     
     solution = optCardThermo(model,optCardThermoParam);
 
-    %boolean of fluxes that are non-zero (optCardThermo already sets small fluxes to zero) 
-    nonZeroFwdFluxBool = solution.v > 0;
-    nonZeroRevFluxBool = solution.v < 0;
+    %boolean of fluxes that are non-zero: a flux smaller than param.epsilon in magnitude is zero.
+    %optCardThermo does not set small fluxes to zero when it accepts the flux repaired by
+    %cycleFreeFlux (param.acceptRepairedFlux = 1): that flux keeps a residue of about 1e-6 in
+    %reactions that can only run around a closed loop, and with > 0 and < 0 the residue made
+    %such reactions thermodynamically flux consistent. optCardThermo counts its own nonzero
+    %fluxes with the same param.epsilon.
+    nonZeroFwdFluxBool = solution.v >= param.epsilon;
+    nonZeroRevFluxBool = solution.v <= -param.epsilon;
     nonZeroFluxBool = nonZeroFwdFluxBool | nonZeroRevFluxBool;
     
     if isfield(solution,'vUnrepaired')
-        nonZeroFwdFluxBoolUnrepaired = solution.vUnrepaired > 0;
-        nonZeroRevFluxBoolUnrepaired = solution.vUnrepaired < 0;
+        nonZeroFwdFluxBoolUnrepaired = solution.vUnrepaired >= param.epsilon;
+        nonZeroRevFluxBoolUnrepaired = solution.vUnrepaired <= -param.epsilon;
     end
     
     %boolean of internal reactions that admitted a thermo consistent flux (zero or nonzero)

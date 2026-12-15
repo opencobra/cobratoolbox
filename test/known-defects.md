@@ -9352,7 +9352,7 @@
 
 - **Severity**: error
 - **Trigger**: checkModelProperties(model) on ecoli_core_model with rng(2) or rng(5), which are 2 of the 8 seeds 0 to 7 that were tried; the error comes from findThermoConsistentFluxSubset
-- **Observed**: 'Unable to perform assignment because the left and right sides have a different number of elements' at line 641 of findThermoConsistentFluxSubset
+- **Observed**: 'Unable to perform assignment because the left and right sides have a different number of elements' at line 646 of findThermoConsistentFluxSubset
 - **Expected**: a result for every random state; this test fixes the seed to avoid the failure
 - **Source lines**: 431
 - **Documented in**: `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m`

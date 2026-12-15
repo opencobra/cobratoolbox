@@ -1,0 +1,13 @@
+Test first, 2026-12-15: upstream/develop 25990cea6 with the new section of testCheckModelProperties.m, before the fix.
+R2025a, gurobi 11.0.3. TOY: the loop model, booleans in the order EX_A EX_D R1 LOOP1 LOOP2 LOOP3 (metabolites A B C D).
+
+TOY seed 1: flux [1 1 1 1 1 1] thermo [1 1 1 1 1 1] fwd [0 0 1 1 1 1] rev [0 0 0 0 0 0] thermoMet [1 1 1 1] (1 s)
+TOY seed 2: flux [1 1 1 1 1 1] thermo [1 1 1 1 1 1] fwd [0 0 1 1 1 1] rev [0 0 0 0 0 0] thermoMet [1 1 1 1] (0 s)
+TOY seed 3: flux [1 1 1 1 1 1] thermo [1 1 1 1 1 1] fwd [0 0 1 1 1 1] rev [0 0 0 0 0 0] thermoMet [1 1 1 1] (0 s)
+TOY seed 4: flux [1 1 1 1 1 1] thermo [1 1 1 1 1 1] fwd [0 0 1 1 1 1] rev [0 0 0 0 0 0] thermoMet [1 1 1 1] (0 s)
+TOY seed 5: flux [1 1 1 1 1 1] thermo [1 1 1 1 1 1] fwd [0 0 1 1 1 1] rev [0 0 0 0 0 0] thermoMet [1 1 1 1] (0 s)
+ECOLI seed 0: flux 87 thermo 66 fwd 38 rev 12
+ECOLI seed 2: ERROR Unable to perform assignment because the left and right sides have a different number of elements. (findThermoConsistentFluxSubset line 641)
+ECOLI seed 5: ERROR Unable to perform assignment because the left and right sides have a different number of elements. (findThermoConsistentFluxSubset line 641)
+RESULT testCheckModelProperties: failed (ran test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m)
+RESULT   message: seed 1: a reaction that can only run around a closed loop is reported as thermodynamically flux consistent
