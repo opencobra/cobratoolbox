@@ -1,0 +1,28 @@
+Local run on real data, 2026-12-14 (FR-025).
+
+Data: per-line coverage of three develop commits, read from Codecov's public API
+(api.codecov.io/api/v2/github/opencobra/repos/cobratoolbox/report/?sha=...) and written in MOcov's
+coverage.json format by verification/tojson.py; the trees of the same commits from a scratch clone.
+  baseline : 7725dea19 (2026-12-01), Codecov 54843 of 141718 lines (38.69 %)
+  selected : ffdc57f96 (2026-12-06), Codecov 46709 of 141711 lines (32.96 %), base 7725dea19
+  full     : 68fc184e8 (2026-12-08), Codecov 56698 of 141801 lines (39.98 %), base ffdc57f96
+
+1. snapshot command, as step 1 calls it: 1678 files, 2.7 s, 1.3 MB compressed. The snapshots' own
+   totals equal Codecov's exactly: 54843/141718, 46709/141711, 56698/141801 (SC-004).
+2. summarize: verification/comment-estimated.md (selected against the baseline),
+   comment-measured.md (full against the baseline), comment-no-baseline.md.
+   Where Codecov showed a drop from 38.69 % to 32.96 % for the selected run, the estimate is
+   38.66 % -> 38.75 %.
+3. Independent check of the estimate (verification/crosscheck.py: line mapping from git diff -U0,
+   not from the script's matcher):
+     script: after covered/total 54909 141711
+     git   : after covered/total 54909 141711 (files with coverage data in the run)
+     invariant before_total == after_total - added + removed: True
+     invariant after_covered - before_covered == newly + added_covered - removed_covered: True
+     sum of per-file gains: 147 | after - before + removed covered of deleted files
+4. The shell blocks of the new workflow steps, extracted from the YAML and run with bash -e in a
+   scratch clone: snapshot step exit 0 (baseline_branch empty for a fork's pull request);
+   summary step exit 0, with a live read of GitHub's public API (no baseline stored yet: reason
+   passed into the text); step-2 block exit 0 for a run without artifacts (HTTP 404), and exit 0
+   when the script is absent (default branch without the feature); step-1 block exit 0 without
+   the script.
