@@ -3,19 +3,21 @@
 % Purpose:
 %     - Tests the checkpoint (param.checkpointFile) of greedyExtremeRayBasis and resuming
 %       from it through param.initialBasis, which completes a supplied partial basis.
-%     - Both options are inert when absent: the result without them is unchanged, and on
-%       iDopaNeuroC it equals a recorded baseline (of the code before these options; its rays
-%       recorded again after the targeted direction was oriented, see 1b; skipped, with the
-%       reason printed, without the papers submodule).
+%     - Both options are inert when absent: the result without them is unchanged within a
+%       session, and on iDopaNeuroC it is a valid basis of extreme rays, reproducible within a
+%       session (1b; skipped, with the reason printed, without the papers submodule).
 %     - A complete seed is returned without solving any LP.
 %     - A supplied vector is judged by the acceptance rule, so a corrupted one is
 %       rejected for accuracy and reported, and the others are kept.
 %     - The partial basis is written on every exit path, including the time budget, in
 %       the caller's orientation, so it resumes without a transpose in either mode.
 %     - Rays are compared with isequal deliberately: kept vectors are COPIED, not
-%       computed, and must come back bit-for-bit unchanged (FR-001, SC-002). The exception
-%       is the stored iDopaNeuroC baseline (1b), recorded on another machine: it is compared
-%       up to rounding.
+%       computed, and must come back bit-for-bit unchanged (FR-001, SC-002); so are two runs
+%       in the same session. A COMPUTED basis is never compared with one stored from another
+%       run: a non-negative nullspace basis is not unique (each ray can be rescaled by any
+%       positive factor, an integer basis by any positive integer, and other extreme rays can
+%       replace it), so it is judged by its properties instead (assertValidBasis; feature
+%       20261214-121151-greedy-basis-property-tests).
 %
 % Authors:
 %     - Variational kinetics feature 089 large-model-solver-speed, November 2026
@@ -44,69 +46,45 @@ assert(s0.initialBasisKept == 0 && isempty(s0.checkpointFile));
 nRays = size(L0, 1);
 assert(nRays >= 3, 'fixture needs at least three rays');
 
-% 1b. Absent options reproduce the code before the resume and checkpoint options, on
-% iDopaNeuroC. Reference: greedyIDopaNeuroCLeftBaseline.mat beside this test, a byte-identical
-% copy of baseline/iDopaNeuroCLeft.mat of the fork feature
-% 20261025-235131-greedy-initial-basis, recorded by its baselineRecord('record') from
-% greedyExtremeRayBasis at 980e532b2, whose source is identical to 467094a5d, the parent of
-% the commit that added these options (variational kinetics feature 089). Same model
-% construction, seed and budgets as baselineRecord.
-% Both bases are compared up to rounding (sameBasisUpToRounding: same size, same support, every
-% entry within 1e-12 times the largest reference entry), and the counts exactly. The baseline was
-% recorded on R2026a; on R2025a with gurobi 11.0.3 the bases have the same rays, rows and supports,
-% and differ by at most 1.4e-15 (feature 20261211-155631-fix-three-ci-tests). Z holds entries of
-% rounding size (down to 9.3e-33), which is why the support counts only entries above the tolerance.
-% Since US6 of that feature, Zpos and status of the baseline are those of the fixed function, with
-% the same call (generator: verification/us6/regenerateReferences.m of the feature): the targeted
-% objective took its direction from an SVD with the sign the library returned, and it is now
-% oriented by its largest entry. This run uses 7 targeted objectives, and the orientation changed
-% 6 of its 105 rays, with every count unchanged. Z is the copy described above, unchanged. So the
-% comparison now checks that the same call gives the same rays on every MATLAB release.
+% 1b. Absent options give a valid basis at genome scale, on iDopaNeuroC (105 x 1244 after the
+% stoichiometrically consistent restriction), with the call the feature that added these options used
+% for its baseline (fork feature 20261025-235131-greedy-initial-basis, baselineRecord): same model
+% construction, seed and budgets. The basis is judged by the properties every valid answer has
+% (assertValidBasis), not against that baseline: a non-negative nullspace basis is not unique, and on
+% this model a relative change of 1e-15 in one LP objective already gives another, equally valid, ray
+% (feature 20261211-155631-fix-three-ci-tests), so a stored basis tests the machine, not the function
+% (feature 20261214-121151-greedy-basis-property-tests). Every ray comes from the LP search, so
+% extremality is checked too. Skipped, with the reason printed, without the papers submodule.
 cobraRoot = fileparts(which('initCobraToolbox'));
 dopaFile = fullfile(cobraRoot, 'papers', '2023_iDopaNeuro', 'models', 'iDopaNeuroC.mat');
-baselineFile = fullfile(fileDir, 'greedyIDopaNeuroCLeftBaseline.mat');
 if ~isfile(dopaFile)
-    fprintf(['testGreedyExtremeRayBasisResume: SKIPPED the comparison with the code before ' ...
-        'the options: %s is absent (papers is a git submodule; run "git submodule update ' ...
-        '--init papers").\n'], dopaFile);
+    fprintf(['testGreedyExtremeRayBasisResume: SKIPPED the iDopaNeuroC section: %s is absent ' ...
+        '(papers is a git submodule; run "git submodule update --init papers").\n'], dopaFile);
 else
     loaded = load(dopaFile);
     S = loaded.iDopaNeuroC.S(:, loaded.iDopaNeuroC.SConsistentRxnBool);
     dopa = struct('S', S, 'SConsistentRxnBool', true(size(S, 2), 1));
-    reference = load(baselineFile);
-    rng(20261025, 'twister');
     % orthogonalBias = false: since feature 20261114-195926-greedy-orthogonal-directions the
     % random objectives are biased by default, which draws more from the random stream. The
-    % bias is switched off here so that the comparison isolates the resume and checkpoint
-    % options, as it did before; off, the function reproduces the earlier objectives exactly.
-    % sparseBasis = false likewise (feature 20261114-235801-sparse-left-nullspace-basis), whose
-    % anchored objectives replace the random draws when on. lusolSeed = false and
+    % bias is switched off here so that the section runs the search as it was before these
+    % options. sparseBasis = false likewise (feature 20261114-235801-sparse-left-nullspace-basis),
+    % whose anchored objectives replace the random draws when on. lusolSeed = false and
     % remainingDirections = 'search' likewise (feature 20261115-192306-greedy-lusol-sparse-basis),
     % whose LUSOL seed and pooled completion supply rays before the search when on.
-    [ZposD, ZD, sD] = greedyExtremeRayBasis(dopa, struct('printLevel', 0, 'leftRight', 'left', ...
-        'maxNewBasisTime', 30, 'maxTime', 180, 'orthogonalBias', false, 'sparseBasis', false, ...
-        'lusolSeed', false, 'remainingDirections', 'search'));
-    assert(sD.nRestarts == 0 && reference.status.nRestarts == 0, ...
-        'a restart makes the path depend on wall-clock time');
-    % on failure, the message says what differs: CI (gurobi 12) failed here, with only the message
-    % in its log (US4)
-    dopaMessage = sprintf(['absent options do not reproduce the basis of the code before them ' ...
-        '(iDopaNeuroC). Zpos: %s; Z: %s; rays found %d (reference %d); targeted objectives %d ' ...
-        '(reference %d); rays rejected for dependence %d (reference %d); %s.'], ...
-        basisDifference(ZposD, reference.Zpos), basisDifference(ZD, reference.Z), sD.raysFound, ...
-        reference.status.raysFound, sD.nTargetedObjectives, reference.status.nTargetedObjectives, ...
-        sD.raysRejectedForDependence, reference.status.raysRejectedForDependence, runEnvironment());
-    assert(sameBasisUpToRounding(ZposD, reference.Zpos) && sameBasisUpToRounding(ZD, reference.Z), ...
-        '%s', dopaMessage);
-    assert(isequal(sD.raysFound, reference.status.raysFound) && ...
-        isequal(sD.nTargetedObjectives, reference.status.nTargetedObjectives) && ...
-        isequal(sD.raysRejectedForDependence, reference.status.raysRejectedForDependence), ...
-        'absent options change the search path on iDopaNeuroC');
-    % negative controls: a copy of the baseline changed beyond the tolerance, in a value or in
-    % the support, or in size, is not the same basis
-    assertSameBasisControls(reference.Zpos);
-    fprintf('testGreedyExtremeRayBasisResume: iDopaNeuroC basis equal to the code before the options, up to rounding (%d rays).\n', ...
-        size(ZposD, 1));
+    dopaOptions = struct('printLevel', 0, 'leftRight', 'left', 'maxNewBasisTime', 30, 'maxTime', 180, ...
+        'orthogonalBias', false, 'sparseBasis', false, 'lusolSeed', false, 'remainingDirections', 'search');
+    rng(20261025, 'twister');
+    [ZposD, ~, sD] = greedyExtremeRayBasis(dopa, dopaOptions);
+    assertValidBasis(dopa, ZposD, sD, dopaOptions, 'iDopaNeuroC', true, true);
+    % within one session the same seeded call gives the same basis, bit for bit (feature 20261214-121151,
+    % FR-007); a restart would make the path depend on wall-clock time, so none may occur for this check
+    assert(sD.nRestarts == 0, 'iDopaNeuroC: a restart makes the path depend on wall-clock time.');
+    rng(20261025, 'twister');
+    [ZposD2, ~, sD2] = greedyExtremeRayBasis(dopa, dopaOptions);
+    assert(isequal(ZposD2, ZposD) && isequal(sD2.raysFound, sD.raysFound) && ...
+        isequal(sD2.nLPSolves, sD.nLPSolves), ...
+        'iDopaNeuroC: the same seeded call must give the same basis within a session.');
+    fprintf('testGreedyExtremeRayBasisResume: iDopaNeuroC basis valid, %d extreme rays.\n', size(ZposD, 1));
 end
 
 % 2. Checkpoint on success holds the returned basis, marked final.
@@ -209,83 +187,79 @@ assert(max(abs(N'*R8), [], 'all') <= s8.acceptanceTarget);
 fprintf('testGreedyExtremeRayBasisResume: all checks passed (%d rays).\n', nRays);
 cd(currentDir);
 
-function same = sameBasisUpToRounding(A, B)
-% True when the basis A equals the reference B up to rounding: the same size, the same support
-% (the entries larger than tol in magnitude) and every entry within tol, with
-% tol = 1e-12 * max(1, max(abs(B(:)))). Entries below tol are rounding noise. The tolerance is
-% about 700 times the largest difference measured between releases and solver versions (1.4e-15),
-% and far below the entries of a ray (feature 20261211-155631-fix-three-ci-tests).
-same = isequal(size(A), size(B));
-if same
-    tol = 1e-12 * max(1, full(max(abs(B(:)))));
-    same = isequal(abs(A) > tol, abs(B) > tol) && full(max(abs(A(:) - B(:)))) <= tol;
+function verdict = assertValidBasis(model, Zpos, status, param, label, checkExtreme, mustPass)
+% Judges a returned basis by the properties every valid answer has, never against a stored basis:
+% a non-negative nullspace basis is not unique (each ray can be rescaled by any positive factor, an
+% integer basis by any positive integer, and other extreme rays can replace it), so which one is
+% returned depends on the seed, the LP solver and the numerical libraries.
+% Properties, in this order: the run is complete; checkNullspaceBasis finds the basis valid (non-negative,
+% every ray within the acceptance target greedyExtremeRayBasis certifies against, full rank); rank, rays,
+% nullity and status.raysFound agree; and, if checkExtreme, every ray is extreme (the restriction of
+% the operative matrix to its support has nullity 1). checkExtreme only where every ray comes from
+% the LUSOL seed or the LP search, the rays the function documents as extreme.
+% mustPass = true asserts; false returns the verdict for negative controls. Identical text in
+% testGreedyExtremeRayBasis.m and testGreedyExtremeRayBasisResume.m (feature 20261214-121151).
+if ~exist('checkExtreme', 'var') || isempty(checkExtreme)
+    checkExtreme = false;
 end
+if ~exist('mustPass', 'var') || isempty(mustPass)
+    mustPass = true;
+end
+leftRight = 'left';
+if isfield(param, 'leftRight')
+    leftRight = param.leftRight;
+end
+checkParam = struct('printLevel', 0, 'leftRight', leftRight);
+for name = {'internalStoichiometriMatrixLeftNullspace', 'feasTol'}
+    if isfield(param, name{1})
+        checkParam.(name{1}) = param.(name{1});
+    end
+end
+report = checkNullspaceBasis(model, Zpos, checkParam);
+
+% rays as rows, on the operative matrix built as checkNullspaceBasis builds it
+Sop = model.S;
+if isfield(checkParam, 'internalStoichiometriMatrixLeftNullspace') && checkParam.internalStoichiometriMatrixLeftNullspace
+    Sop = model.S(:, model.SConsistentRxnBool);
+end
+rays = Zpos;
+if strcmp(leftRight, 'right')
+    Sop = Sop';
+    rays = Zpos';
+end
+nRays = size(rays, 1);
+
+verdict.complete = strcmp(status.outcome, 'complete');
+verdict.outcome = report.outcome;
+verdict.countsMatch = report.rankB == nRays && nRays == report.nullity && status.raysFound == report.nullity;
+verdict.nonExtreme = [];
+if checkExtreme
+    for i = 1:nRays
+        support = full(rays(i, :) > 0);
+        if nnz(support) - rank(full(Sop(support, :))) ~= 1
+            verdict.nonExtreme(end + 1) = i;
+        end
+    end
 end
 
-function assertSameBasisControls(B)
-% Negative controls of sameBasisUpToRounding on a non-empty reference basis B with a zero entry.
-tol = 1e-12 * max(1, full(max(abs(B(:)))));
-nonZero = find(B, 1);
-zeroEntry = find(B == 0, 1);
-changedValue = B;
-changedValue(nonZero) = changedValue(nonZero) + 10 * tol;
-removedEntry = B;
-removedEntry(nonZero) = 0;
-addedEntry = B;
-addedEntry(zeroEntry) = 10 * tol;
-assert(sameBasisUpToRounding(B, B), 'A basis must be the same basis as itself.');
-assert(~sameBasisUpToRounding(changedValue, B), 'An entry changed beyond the tolerance must be detected.');
-assert(~sameBasisUpToRounding(removedEntry, B), 'An entry removed from the support must be detected.');
-assert(~sameBasisUpToRounding(addedEntry, B), 'An entry added to the support must be detected.');
-assert(~sameBasisUpToRounding(B(:, 2:end), B), 'A basis of another size must be detected.');
-% the description of the difference names each change (US4)
-assert(contains(basisDifference(B, B), ', 0 entries in the support of only one, 0 rows'), ...
-    'The description of a basis equal to the reference must report no difference.');
-assert(contains(basisDifference(changedValue, B), ', 0 entries in the support of only one, 1 rows'), ...
-    'The description must report a row changed beyond the tolerance.');
-assert(contains(basisDifference(removedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
-    'The description must report an entry removed from the support.');
-assert(contains(basisDifference(addedEntry, B), ', 1 entries in the support of only one, 1 rows'), ...
-    'The description must report an entry added to the support.');
-assert(contains(basisDifference(B(:, 2:end), B), sprintf('reference %dx%d', size(B, 1), size(B, 2))), ...
-    'The description must report the sizes when they differ.');
-environment = runEnvironment();
-assert(startsWith(environment, ['MATLAB ' version('-release') ', gurobi ']) && ...
-    contains(environment, ', LP feasTol '), ...
-    'The environment must name the MATLAB release, the gurobi version and the LP tolerances.');
+if ~verdict.complete
+    verdict.failed = 'incomplete';
+    verdict.message = sprintf('%s: the run is %s, not complete.', label, status.outcome);
+elseif ~strcmp(report.outcome, 'valid')
+    verdict.failed = report.outcome;
+    verdict.message = sprintf('%s: %s', label, report.message);
+elseif ~verdict.countsMatch
+    verdict.failed = 'count';
+    verdict.message = sprintf('%s: %d rays of rank %d, nullity %d, raysFound %d; all four must agree.', ...
+        label, nRays, report.rankB, report.nullity, status.raysFound);
+elseif ~isempty(verdict.nonExtreme)
+    verdict.failed = 'nonExtreme';
+    verdict.message = sprintf('%s: not an extreme ray of the cone: ray(s) %s.', label, mat2str(verdict.nonExtreme));
+else
+    verdict.failed = '';
+    verdict.message = sprintf('%s: valid, %d rays.', label, nRays);
 end
-
-function text = basisDifference(A, B)
-% How the basis A differs from the reference B, for a failure message, with the tolerance of
-% sameBasisUpToRounding: the sizes when they differ; otherwise the number of entries in the support
-% of only one, the number of rows with an entry beyond tol, the largest difference and tol
-% (feature 20261211-155631-fix-three-ci-tests, US4).
-if ~isequal(size(A), size(B))
-    text = sprintf('size %dx%d, reference %dx%d', size(A, 1), size(A, 2), size(B, 1), size(B, 2));
-    return
+if mustPass
+    assert(isempty(verdict.failed), '%s', verdict.message);
 end
-tol = 1e-12 * max(1, full(max(abs(B(:)))));
-difference = abs(A - B);
-text = sprintf(['size %dx%d as the reference, %d entries in the support of only one, %d rows ' ...
-    'differ beyond tol, largest difference %.3g, tol %.3g'], size(A, 1), size(A, 2), ...
-    full(nnz(xor(abs(A) > tol, abs(B) > tol))), full(nnz(any(difference > tol, 2))), ...
-    full(max(difference(:))), tol);
-end
-
-function text = runEnvironment()
-% The MATLAB release, the gurobi version and the LP tolerances in effect, for a failure message.
-% The LP solves of greedyExtremeRayBasis take feasTol and optTol from the global LP parameters, so a
-% value left by an earlier test of the suite would show here. The gurobi version is read from the
-% gurobi path (getCobraSolverVersion); 'unknown' when it cannot be read.
-try
-    gurobiVersion = getCobraSolverVersion('gurobi', 0);
-catch
-    gurobiVersion = '';
-end
-if isempty(gurobiVersion)
-    gurobiVersion = 'unknown';
-end
-[feasTol, optTol] = getCobraSolverParams('LP', {'feasTol', 'optTol'});
-text = sprintf('MATLAB %s, gurobi %s, LP feasTol %g, optTol %g', version('-release'), gurobiVersion, ...
-    feasTol, optTol);
 end

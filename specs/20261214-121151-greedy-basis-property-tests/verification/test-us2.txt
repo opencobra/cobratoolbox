@@ -1,0 +1,10 @@
+MATLAB 2026a, LP solver gurobi, 2026-12-14 13:26:51 UTC
+testGreedyExtremeRayBasis: passed, 122.5 s
+
+Negative controls, run once interactively on the P basis (same construction as the test), messages:
+a negative entry                     failed=negative       Negative control, a negative entry: Not a non-negative basis: smallest entry -0.000333333.
+a ray outside the acceptance target  failed=inaccurate     Negative control, a ray outside the acceptance target: Spans the nullspace, but 1 of 11 rows exceed the accuracy target 6.33946e-14 (worst residual 0.000333333).
+a duplicated ray                     failed=rankDeficient  Negative control, a duplicated ray: Not a basis: 11 rows of rank 10 against a nullity of 11.
+a missing ray                        failed=rankDeficient  Negative control, a missing ray: Not a basis: 10 rows of rank 10 against a nullity of 11.
+a ray that is not extreme            failed=nonExtreme     Negative control, a ray that is not extreme: rays 1 are not extreme rays of the cone.
+(The last message was reworded afterwards, in both tests, to "not an extreme ray of the cone: ray(s) 1."; the test run above used the new wording.)
