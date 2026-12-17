@@ -1,0 +1,3 @@
+T027 (US3 certificate) R2026a Update 3; LP/QP/MILP gurobi (mosek, glpk where a test loops over solvers); run by name from the repository tree with matlab -batch, 2026-12-16.
+RESULT testCertifyFluxSigns PASSED 0.3 s
+Deviation: written with certifyFluxSigns rather than before it (test-first not kept for T026/T027).

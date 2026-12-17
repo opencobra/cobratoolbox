@@ -1,0 +1,3 @@
+T020 (US3 solver) R2026a Update 3; LP/QP/MILP gurobi (mosek, glpk where a test loops over solvers); run by name from the repository tree with matlab -batch, 2026-12-16.
+RESULT testBasicSolution PASSED 1.7 s
+gurobi labels: see ecoli-after.txt (Method -1..5 -> automatic, primal simplex, dual simplex, barrier, concurrent, deterministic concurrent, deterministic concurrent simplex; develop: '' for all).

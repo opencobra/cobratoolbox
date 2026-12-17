@@ -1,0 +1,8 @@
+R2026a Update 3; fast mode (CBT_TEST_MODE=fast, COBRA_CI unset); develop 513df9744 without this feature; 2026-12-16.
+Run in two parts: the first run stopped after 933 tests when the machine's session crashed (unrelated) during testGDLS; the remaining 334 tests were run with runTestAllFastResume.m (part 2: 682 s).
+Per-test lines: testall-before-lines.tsv (test, status, seconds, reason).
+failed 1
+passed 1237
+skipped 29
+failed:
+verifiedTests/base/testPyPath/testGet_py_path	MATLAB:undefinedVarOrClass: Unable to resolve the name 'py.sys.path'.

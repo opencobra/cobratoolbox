@@ -98,6 +98,12 @@ end
 valDef.feasTol = 1e-6; % (primal) feasibility tolerance
 valDef.optTol = 1e-6;  % (dual) optimality tolerance
 
+% solver noise in an optimal primal solution is returned as exact zeros (zeroSolutionNoise);
+% LP, QP, CLP, MILP, MIQP. Behaviour change (2026): on by default, 0 restores the solver's vector.
+valDef.zeroNoise = 1;
+% 1 = an LP solution must be basic (vertex); see solveCobraLP. LP only.
+valDef.basicSolution = 0;
+
 valDef.objTol = 1e-6; % this should be used only when comparing the values of two objective functions
 
 valDef.minNorm = [];
