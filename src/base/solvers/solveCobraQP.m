@@ -1069,6 +1069,20 @@ if (stat==1 || stat == 3) && ~any(strcmp(solver,{'gurobi'}))
     end
 end
 
+% solver noise as exact zeros (zeroSolutionNoise): only for an optimal primal vector; the
+% objective below is computed from the returned vector
+zeroNoiseReport = struct('applied', false, 'nZeroed', 0, 'nRestored', 0, 'maxEqualityChange', 0, ...
+    'maxInequalityIncrease', 0, 'objectiveChange', 0);
+if stat == 1 && isfield(problemTypeParams, 'zeroNoise') && ~isempty(problemTypeParams.zeroNoise) ...
+        && problemTypeParams.zeroNoise && numel(x) == size(A, 2)
+    [x, zeroNoiseReport] = zeroSolutionNoise(struct('A', A, 'b', b, 'csense', csense, 'lb', lb, 'ub', ub, ...
+        'c', c, 'F', F), x, problemTypeParams.feasTol, problemTypeParams.optTol);
+    if zeroNoiseReport.nZeroed > 0 && exist('s', 'var') && numel(s) == size(A, 1)
+        s = b - A * x;
+        s(csense == 'E') = 0;
+    end
+end
+
 t = etime(clock, t_start);
 solution.solver = solver;
 solution.stat = stat;
@@ -1078,6 +1092,8 @@ solution.full = x;
 solution.slack = s;
 solution.dual = y;
 solution.rcost = w;
+solution.zeroNoise = zeroNoiseReport;
+solution.solutionType = 'unknown';
 if exist('qpmethod','var')
     solution.qpmethod = qpmethod;
 else

@@ -1,0 +1,3 @@
+T031 (US4) R2026a Update 3; LP/QP/MILP gurobi (mosek, glpk where a test loops over solvers); run by name from the repository tree with matlab -batch, 2026-12-16.
+RESULT testCheckModelProperties PASSED 15.6 s
+Loop model, seeds 1-5: LOOP1-3 not thermodynamically consistent, EX_A, EX_D, R1 consistent, 0 undecided; sub-epsilon R2 excluded without error; certifySigns = false gives the same sets on exact zeros. e_coli_core: ecoli-after.txt and ecoli-diff.md.

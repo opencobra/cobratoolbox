@@ -1,0 +1,15 @@
+26.1.0.3276743 (R2026a) Update 3; LP solver gurobi
+e_coli_core: 95 rxns, thermo consistent 66, fwd 38, rev 12
+e_coli_core FBA objective (gurobi) 0.873921507
+loop model seed 1: thermo consistent = EX_A, EX_D, R1, LOOP1, LOOP2, LOOP3
+loop model seed 2: thermo consistent = EX_A, EX_D, R1, LOOP1, LOOP2, LOOP3
+loop model seed 3: thermo consistent = EX_A, EX_D, R1, LOOP1, LOOP2, LOOP3
+loop model seed 4: thermo consistent = EX_A, EX_D, R1, LOOP1, LOOP2, LOOP3
+loop model seed 5: thermo consistent = EX_A, EX_D, R1, LOOP1, LOOP2, LOOP3
+Method -1 -> lpmethod ''
+Method 0 -> lpmethod ''
+Method 1 -> lpmethod ''
+Method 2 -> lpmethod ''
+Method 3 -> lpmethod ''
+Method 4 -> lpmethod ''
+Method 5 -> lpmethod ''

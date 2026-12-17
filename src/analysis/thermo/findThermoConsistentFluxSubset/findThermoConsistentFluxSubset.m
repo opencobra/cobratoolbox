@@ -26,7 +26,12 @@ function [thermoFluxConsistentMetBool, thermoFluxConsistentRxnBool, model, therm
 % OPTIONAL INPUTS:
 %    param:         structure of parameters:
 %
-%                     * .epsilon - smallest flux considered nonzero (default solver feasTol)
+%                     * .epsilon - minimum flux imposed on active reactions and on the production of present metabolites; reactions whose bounds cannot reach it are not tested. A modelling threshold: it no longer decides what is nonzero (see certifySigns) (default solver feasTol)
+%                     * .certifySigns - {0, (1)} where 1 = a flux counts as forward or reverse only when
+%                       certifyFluxSigns certifies its sign (an exactly feasible flux with that sign
+%                       exists); 0 = the sign of the computed flux, as before. Behaviour change
+%                       (2026): on by default.
+%                     * .exactZero - passed to cycleFreeFlux (see there); default: cycleFreeFlux's default (1)
 %                     * .printLevel - print level
 %                     * .formulation - mathematical formulation of the inner iteration (default 'pqzw')
 %                     * .iterationMethod - method to iteratively enlarge the thermodynamically consistent subset (default 'random')
@@ -50,6 +55,9 @@ function [thermoFluxConsistentMetBool, thermoFluxConsistentRxnBool, model, therm
 %                                      * .thermoFwdFluxConsistentRxnBool - `n x 1` boolean, forward thermodynamically flux consistent reactions
 %                                      * .thermoRevFluxConsistentRxnBool - `n x 1` boolean, reverse thermodynamically flux consistent reactions
 %                                      * .forcedIntRxnBool - `n x 1` boolean, internal reactions forced to be unidirectional
+%                                      * .thermoUndecidedRxnBool - `n x 1` boolean, internal reactions whose flux sign
+%                                        could not be certified in some iteration and that are not reported
+%                                        thermodynamically flux consistent (all false when certifySigns = 0)
 %                                      * .delta0 - weight on the zero-norm term in the cardinality optimisation
 %                                      * .delta1 - weight on the one-norm term in the cardinality optimisation
 %                                      * .alpha1 - weight parameter in the cardinality optimisation
@@ -142,6 +150,9 @@ if isfield(model,'E')
 end
 
 feasTol = getCobraSolverParams('LP', 'feasTol');
+if ~isfield(param, 'certifySigns')
+    param.certifySigns = true;
+end
 if any(model.ub-model.lb<feasTol & model.ub~=model.lb)
     warning('findThermoConsistentFluxSubset: Lower and upper bounds closer than feasibility tolerance on non-fixed variables. May cause numerical issues.')
 end
@@ -316,6 +327,11 @@ optCardThermoParam.warmStartMethod = 'random';
 optCardThermoParam.thetaMultiplier=1.5;
 optCardThermoParam.theta=0.5;
 optCardThermoParam.regularizeOuter = 0;
+% the switches of this feature reach optCardThermo and, through it, cycleFreeFlux
+optCardThermoParam.certifySigns = param.certifySigns;
+if isfield(param, 'exactZero')
+    optCardThermoParam.exactZero = param.exactZero;
+end
 
 if 1
     %use to debug optCardThermo
@@ -391,6 +407,7 @@ thermoExFluxConsistentBool0 = false(nRxn,1);
 thermoFluxConsistentBool0 = false(nRxn,1);
 thermoFluxConsistentBool00 = false(nRxn,1);
 thermoExFluxConsistentBool00 = false(nRxn,1);
+undecidedRxnBool = false(nRxn,1);
 
 fractNonZeroFwdRxnThermoConsistent = 0.5;
 n=1;
@@ -453,7 +470,9 @@ while go
                 model.g0(thermoFluxConsistentBool0)=0;
                 
         end
-        if any(model.g0(~model.SConsistentRxnBool))
+        % a closed network keeps no exchange reaction after the flux inconsistent ones are removed:
+        % then no selection can include one, so accept the incentives as they are
+        if nExRxn == 0 || any(model.g0(~model.SConsistentRxnBool))
             setIncentives = 0;
         else
             if param.printLevel>1
@@ -466,15 +485,28 @@ while go
     
     solution = optCardThermo(model,optCardThermoParam);
 
-    %boolean of fluxes that are non-zero (optCardThermo already sets small fluxes to zero) 
-    nonZeroFwdFluxBool = solution.v > 0;
-    nonZeroRevFluxBool = solution.v < 0;
-    nonZeroFluxBool = nonZeroFwdFluxBool | nonZeroRevFluxBool;
-    
-    if isfield(solution,'vUnrepaired')
-        nonZeroFwdFluxBoolUnrepaired = solution.vUnrepaired > 0;
-        nonZeroRevFluxBoolUnrepaired = solution.vUnrepaired < 0;
+    if param.certifySigns
+        % a flux is forward or reverse only if its sign is certified by an exactly feasible flux
+        certifyModel = struct('S', model.S, 'b', model.b, 'csense', model.csense, 'lb', model.lb, 'ub', model.ub);
+        signClass = certifyFluxSigns(certifyModel, solution.v, struct('feasTol', feasTol));
+        nonZeroFwdFluxBool = signClass == 1;
+        nonZeroRevFluxBool = signClass == -1;
+        undecidedRxnBool = undecidedRxnBool | (signClass == 2 & model.SConsistentRxnBool);
+        if isfield(solution,'vUnrepaired')
+            signClassUnrepaired = certifyFluxSigns(certifyModel, solution.vUnrepaired, struct('feasTol', feasTol));
+            nonZeroFwdFluxBoolUnrepaired = signClassUnrepaired == 1;
+            nonZeroRevFluxBoolUnrepaired = signClassUnrepaired == -1;
+        end
+    else
+        %boolean of fluxes that are non-zero (optCardThermo already sets small fluxes to zero)
+        nonZeroFwdFluxBool = solution.v > 0;
+        nonZeroRevFluxBool = solution.v < 0;
+        if isfield(solution,'vUnrepaired')
+            nonZeroFwdFluxBoolUnrepaired = solution.vUnrepaired > 0;
+            nonZeroRevFluxBoolUnrepaired = solution.vUnrepaired < 0;
+        end
     end
+    nonZeroFluxBool = nonZeroFwdFluxBool | nonZeroRevFluxBool;
     
     %boolean of internal reactions that admitted a thermo consistent flux (zero or nonzero)
     internalThermoFluxBool = model.SConsistentRxnBool & solution.thermoConsistentFluxBool;
@@ -598,16 +630,36 @@ if param.debug && length(solution.v)<10
     end
 end
     
-model.thermoFluxConsistentRxnBool=thermoFluxConsistentBool00; 
+model.thermoFluxConsistentRxnBool=thermoFluxConsistentBool00;
 model.thermoFwdFluxConsistentRxnBool = thermo2FluxConsistentBool0(:,1);
 model.thermoRevFluxConsistentRxnBool = thermo2FluxConsistentBool0(:,2);
+% internal reactions left undecided by the sign certificate, and not certified in another iteration
+model.thermoUndecidedRxnBool = undecidedRxnBool & ~model.thermoFluxConsistentRxnBool;
+workingUndecidedRxnBool = model.thermoUndecidedRxnBool;
+workingRxns = model.rxns;
+if param.printLevel>0 && param.certifySigns
+    fprintf('%u%s\n', nnz(model.thermoUndecidedRxnBool), ' internal reactions with an undecided flux sign (thermoUndecidedRxnBool).')
+end
 
 %metabolites inclusively involved in thermodynamically consistent reactions are deemed thermodynamically consistent also
 model.thermoFluxConsistentMetBool = getCorrespondingRows(model.S,true(size(model.S,1),1),model.thermoFluxConsistentRxnBool,'inclusive');
+% kept for mapping back to the original model: removeRxns may not subset a metabolite field
+% when the reduced model has as many reactions as metabolites
+workingThermoMetBool = model.thermoFluxConsistentMetBool;
+workingMets = model.mets;
     
 if any(model.thermoFluxConsistentRxnBool)
     rxnRemoveList = model.rxns(~model.thermoFluxConsistentRxnBool);
     [thermoConsistModel, metRemoveList] = removeRxns(model, rxnRemoveList,'metRemoveMethod','exclusive','ctrsRemoveMethod','exclusive');
+    % set the thermo fields of the reduced model by name: removeRxns may not subset a metabolite
+    % field when the reduced model has as many reactions as metabolites
+    [~, keptMet] = ismember(thermoConsistModel.mets, model.mets);
+    [~, keptRxn] = ismember(thermoConsistModel.rxns, model.rxns);
+    thermoConsistModel.thermoFluxConsistentMetBool = model.thermoFluxConsistentMetBool(keptMet);
+    thermoConsistModel.thermoFluxConsistentRxnBool = model.thermoFluxConsistentRxnBool(keptRxn);
+    thermoConsistModel.thermoFwdFluxConsistentRxnBool = model.thermoFwdFluxConsistentRxnBool(keptRxn);
+    thermoConsistModel.thermoRevFluxConsistentRxnBool = model.thermoRevFluxConsistentRxnBool(keptRxn);
+    thermoConsistModel.thermoUndecidedRxnBool = model.thermoUndecidedRxnBool(keptRxn);
     thermoFluxConsistentMetBool2=~ismember(model.mets,metRemoveList);
     if ~all(model.thermoFluxConsistentMetBool == thermoFluxConsistentMetBool2)
         error('inconsistent metabolite removal')
@@ -637,8 +689,8 @@ if nMet~=nMetO || nRxn~=nRxnO
     
     %metabolites
     thermoFluxConsistentMetBool=false(nMetO,1);
-    metBool = ismember(model.mets,thermoConsistModel.mets);
-    thermoFluxConsistentMetBool(metBool)=thermoConsistModel.thermoFluxConsistentMetBool;
+    [metBool, metLoc] = ismember(model.mets, workingMets);
+    thermoFluxConsistentMetBool(metBool) = workingThermoMetBool(metLoc(metBool));
     
     %reactions
     thermoFluxConsistentRxnBool=false(nRxnO,1);
@@ -654,13 +706,20 @@ if nMet~=nMetO || nRxn~=nRxnO
     thermoRevFluxConsistentRxnBool=false(nRxnO,1);
     rxnBool = ismember(model.rxns,thermoConsistModel.rxns);
     thermoRevFluxConsistentRxnBool(rxnBool)=thermoConsistModel.thermoRevFluxConsistentRxnBool;
+
+    %undecided flux sign, in the original reaction order
+    thermoUndecidedRxnBool=false(nRxnO,1);
+    [isWorking, workingIndex] = ismember(model.rxns, workingRxns);
+    thermoUndecidedRxnBool(isWorking) = workingUndecidedRxnBool(workingIndex(isWorking));
 else
     %input and output models are the same size
     thermoFluxConsistentMetBool = model.thermoFluxConsistentMetBool;
     thermoFluxConsistentRxnBool = model.thermoFluxConsistentRxnBool;
     thermoFwdFluxConsistentRxnBool=model.thermoFwdFluxConsistentRxnBool;
     thermoRevFluxConsistentRxnBool=model.thermoRevFluxConsistentRxnBool;
+    thermoUndecidedRxnBool = model.thermoUndecidedRxnBool;
 end
+model.thermoUndecidedRxnBool = thermoUndecidedRxnBool;
 
 model.thermoFluxConsistentMetBool=thermoFluxConsistentMetBool;
 model.thermoFluxConsistentRxnBool=thermoFluxConsistentRxnBool;

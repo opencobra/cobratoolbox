@@ -1,4 +1,4 @@
-function [Vthermo, thermoConsistentFluxBool] = cycleFreeFlux(V0, C, model, SConsistentRxnBool, param)
+function [Vthermo, thermoConsistentFluxBool, exactZeroInfo] = cycleFreeFlux(V0, C, model, SConsistentRxnBool, param)
 % Removes stoichiometrically balanced cycles from FBA solutions when
 % possible.
 %
@@ -8,7 +8,7 @@ function [Vthermo, thermoConsistentFluxBool] = cycleFreeFlux(V0, C, model, SCons
 %
 % USAGE:
 %
-%    Vthermo = cycleFreeFlux(V0, C, model, SConsistentRxnBool, relaxBounds);
+%    [Vthermo, thermoConsistentFluxBool, exactZeroInfo] = cycleFreeFlux(V0, C, model, SConsistentRxnBool, param);
 %
 % INPUTS:
 %    V0:       `n x k` matrix of `k` FBA solutions
@@ -50,10 +50,32 @@ function [Vthermo, thermoConsistentFluxBool] = cycleFreeFlux(V0, C, model, SCons
 %                * .steadyStateRelax - relax the steady-state constraint
 %                * .internalRelax - relax bounds on internal reactions
 %                * .exchangeRelax - relax bounds on exchange reactions
+%                * .exactZero - {0, (1)} where 1 = after the regularised approach, solve one
+%                  LP that fixes to exactly zero every internal flux the regularised
+%                  solution leaves within feasTol of zero (unless its bounds exclude zero)
+%                  and minimises the one-norm of the rest, so loop flux left by the
+%                  quadratic regularisation is removed exactly. Requests a basic
+%                  solution where the solver can give one. If that LP is not solved (the
+%                  regularised solution may trade steady state for sparsity, so its zeros
+%                  need not be attainable), it is solved again without the fixed zeros; if
+%                  that is not solved either, the regularised result is returned with the
+%                  warning 'COBRA:cycleFreeFlux:exactZeroFallback'. Not used with approach 'lp'.
+%                  Behaviour change (2026): on by default; 0 restores the regularised result.
 %
 % OUTPUTS:
 %    Vthermo:                     `n x k` matrix of cycle free flux vectors
 %    thermoConsistentFluxBool:    `n x 1` logical array, true for thermodynamically consistent flux
+%
+% OPTIONAL OUTPUT:
+%    exactZeroInfo:               `1 x k` structure array, one per flux vector, with fields:
+%
+%                                   * .applied - true if the exact-zero LP result was returned
+%                                   * .stat - status of the exact-zero LP (NaN if not run)
+%                                   * .origStat - solver status text of the exact-zero LP
+%                                   * .nFixedZero - number of internal fluxes fixed at zero
+%                                   * .basic - true if the exact-zero LP returned a basic solution
+%                                   * .residualSteadyState - `||S*v - b||_inf` of the returned vector
+%                                   * .maxBoundViolation - largest bound violation of the returned vector
 %
 % EXAMPLE:
 %    % Remove cycles from a single flux vector
@@ -123,6 +145,10 @@ end
 
 if ~isfield(param,'debug')
     param.debug = 0;
+end
+
+if ~isfield(param,'exactZero')
+    param.exactZero = true;
 end
 
 if isfield(param,'printLevel')
@@ -226,6 +252,8 @@ end
 %preallocate output
 Vthermo = zeros(n,k);
 thermoConsistentFluxBool = false(n,k);
+exactZeroInfo = repmat(struct('applied', false, 'stat', NaN, 'origStat', '', 'nFixedZero', 0, 'basic', false, ...
+    'residualSteadyState', NaN, 'maxBoundViolation', NaN), 1, k);
 
 param.printLevel=printLevel-1;
 
@@ -259,7 +287,8 @@ else
         c0 = C(:, i);
         
         try
-            v1 = computeCycleFreeFluxVector(v0, c0, osense, model_S, model_b, model_csense, model_lb, model_ub, model_C, model_d, model_dsense, SConsistentRxnBool, param); % see subfunction below
+            param.vectorIndex = i;
+            [v1, exactZeroInfo(i)] = computeCycleFreeFluxVector(v0, c0, osense, model_S, model_b, model_csense, model_lb, model_ub, model_C, model_d, model_dsense, SConsistentRxnBool, param); % see subfunction below
             Vthermo(:, i) = v1;
             thermoConsistentFluxBool(:,i) = abs(v0 - v1) < eta;
             forcedFwdRxnBool = SConsistentRxnBool & model_lb > 0 & model_ub > 0 ;
@@ -289,7 +318,8 @@ else
             fprintf('%s\n','computeCycleFreeFlux: lp error, switching to regularised approach.')
             param.approach = 'regularised';
             %param.relaxBounds=1;
-            v2 = computeCycleFreeFluxVector(v0, c0, osense, model_S, model_b, model_csense, model_lb, model_ub, model_C, model_d, model_dsense, SConsistentRxnBool, param); % see subfunction below
+            param.vectorIndex = i;
+            [v2, exactZeroInfo(i)] = computeCycleFreeFluxVector(v0, c0, osense, model_S, model_b, model_csense, model_lb, model_ub, model_C, model_d, model_dsense, SConsistentRxnBool, param); % see subfunction below
             if ~isempty(v2)
                 Vthermo(:, i) = v2;
                 thermoConsistentFluxBool(:,i) = abs(v0 - v2) < eta;
@@ -315,7 +345,16 @@ end
 
 end
 
-function v1 = computeCycleFreeFluxVector(v0, c0, osense, model_S, model_b, model_csense, model_lb, model_ub, model_C, model_d, model_dsense, SConsistentRxnBool, param)
+function [v1, exactZeroInfo] = computeCycleFreeFluxVector(v0, c0, osense, model_S, model_b, model_csense, model_lb, model_ub, model_C, model_d, model_dsense, SConsistentRxnBool, param)
+
+exactZeroInfo = struct('applied', false, 'stat', NaN, 'origStat', '', 'nFixedZero', 0, 'basic', false, ...
+    'residualSteadyState', NaN, 'maxBoundViolation', NaN);
+if ~isfield(param, 'exactZero')
+    param.exactZero = false;
+end
+if ~isfield(param, 'vectorIndex')
+    param.vectorIndex = 1;
+end
 
 if ~isfield(param,'removeFixedBool')
     %by default, do not remove fixed variables, let the solver deal with them
@@ -500,6 +539,67 @@ switch param.approach
                 subplot(3,3,9)
                 histogram(t)
                 title('t')
+            end
+
+            if param.exactZero
+                % exact zeros: fix to zero every internal flux the regularised solution leaves
+                % within feasTol of zero (unless the bounds exclude zero), minimise the one-norm of
+                % the rest, and request a basic solution
+                vQP = solution.full(1:n);
+                lbV = lb(1:n);
+                ubV = ub(1:n);
+                fixZero = SConsistentRxnBool & abs(vQP) <= feasTol & lbV <= 0 & ubV >= 0;
+                lbV(fixZero) = 0;
+                ubV(fixZero) = 0;
+                Aez = [model_S, sparse(m, p);
+                       model_C, sparse(clt, p);
+                       D, -speye(p);
+                       -D, -speye(p)];
+                bez = [model_b; model_d; zeros(2*p, 1)];
+                csenseEz = [model_csense(:); repmat('L', clt + 2*p, 1)];
+                if ~isempty(model_dsense)
+                    csenseEz(m+1:m+clt) = model_dsense(:);
+                end
+                if any(c0)
+                    % the objective condition, relaxed by feasTol*|c0'*v0| in the direction of the objective
+                    objectiveRelax = feasTol * abs(c0' * v0);
+                    Aez = [Aez; c0', sparse(1, p)];
+                    if osense == 1
+                        bez = [bez; c0' * v0 + objectiveRelax];
+                        csenseEz = [csenseEz; 'L'];
+                    else
+                        bez = [bez; c0' * v0 - objectiveRelax];
+                        csenseEz = [csenseEz; 'G'];
+                    end
+                end
+                ezLP = struct('osense', 1, 'c', [zeros(n, 1); ones(p, 1)], 'A', Aez, 'b', bez, ...
+                    'csense', csenseEz, 'lb', [lbV; zeros(p, 1)], 'ub', [ubV; inf(p, 1)]);
+                exactZeroInfo.nFixedZero = nnz(fixZero);
+                [solutionEz, exactZeroInfo.basic] = solveBasicIfAvailable(ezLP);
+                if ~(solutionEz.stat == 1 || solutionEz.stat == 3) && any(fixZero)
+                    % the zeros read from the regularised solution are not attainable at exact
+                    % steady state (the regularised problem may trade balance for sparsity): solve
+                    % the same problem without them, which still returns a vertex
+                    ezLP.lb(1:n) = lb(1:n);
+                    ezLP.ub(1:n) = ub(1:n);
+                    exactZeroInfo.nFixedZero = 0;
+                    [solutionEz, exactZeroInfo.basic] = solveBasicIfAvailable(ezLP);
+                end
+                exactZeroInfo.stat = solutionEz.stat;
+                exactZeroInfo.origStat = solutionEz.origStat;
+                if solutionEz.stat == 1 || solutionEz.stat == 3
+                    solution.full(1:n) = solutionEz.full(1:n);
+                    exactZeroInfo.applied = true;
+                else
+                    if isfield(solutionEz, 'origStatText') && ~isempty(solutionEz.origStatText)
+                        statusText = solutionEz.origStatText;
+                    else
+                        statusText = num2str(solutionEz.origStat);
+                    end
+                    warning('COBRA:cycleFreeFlux:exactZeroFallback', ...
+                        'cycleFreeFlux: exact-zero LP not solved for vector %d (%s); the regularised result is returned.', ...
+                        param.vectorIndex, statusText);
+                end
             end
         else
             fprintf('%s','cycleFreeFlux: No quadratically regularised solution found. Relaxing LP version...');
@@ -994,9 +1094,17 @@ if solution.stat ==1 || solution.stat ==3
     end
     
     v1 = solution.full(1:n);
-    
-    %zero out small values 
+
+    %zero out small values
     v1(abs(v1)<feasTol/100)=0;
+
+    eqRows = model_csense(:) == 'E';
+    if any(eqRows)
+        exactZeroInfo.residualSteadyState = norm(model_S(eqRows, :) * v1 - model_b(eqRows), inf);
+    else
+        exactZeroInfo.residualSteadyState = 0;
+    end
+    exactZeroInfo.maxBoundViolation = max([0; model_lb - v1; v1 - model_ub]);
 else
 
     if param.debug
@@ -1077,4 +1185,19 @@ else
     warning('cycleFreeFlux: No solution found.');
 end
 
+end
+
+function [solution, basic] = solveBasicIfAvailable(lp)
+% solve the exact-zero LP with a basic solution; a solver that returns none solves without the request
+try
+    solution = solveCobraLP(lp, 'basicSolution', 1);
+    basic = strcmp(solution.solutionType, 'basic');
+catch ME
+    if strcmp(ME.identifier, 'COBRA:solveCobraLP:basicSolutionUnavailable')
+        solution = solveCobraLP(lp);
+        basic = false;
+    else
+        rethrow(ME)
+    end
+end
 end

@@ -36,16 +36,16 @@ prepareTest();
 
 % the parameter names of each problem type, in the order the function documents them
 expected.LP = {'multiscale', 'problemType', 'verify', 'minNorm', 'printLevel', 'primalOnly', ...
-    'saveInput', 'feasTol', 'optTol', 'solver', 'debug', 'logFile'};
+    'saveInput', 'feasTol', 'optTol', 'solver', 'debug', 'logFile', 'zeroNoise', 'basicSolution'};
 expected.QP = {'multiscale', 'problemType', 'verify', 'printLevel', 'saveInput', 'debug', ...
-    'feasTol', 'optTol', 'logFile', 'solver'};
+    'feasTol', 'optTol', 'logFile', 'zeroNoise', 'solver'};
 expected.EP = {'multiscale', 'problemType', 'verify', 'printLevel', 'debug', 'feasTol', 'optTol', ...
     'solver'};
-expected.CLP = expected.EP;
+expected.CLP = [expected.EP, {'zeroNoise'}];
 expected.MILP = {'problemType', 'intTol', 'relMipGapTol', 'absMipGapTol', 'timeLimit', 'logFile', ...
-    'printLevel', 'saveInput', 'feasTol', 'optTol', 'solver', 'debug'};
+    'printLevel', 'saveInput', 'feasTol', 'optTol', 'solver', 'zeroNoise', 'debug'};
 expected.MIQP = {'problemType', 'timeLimit', 'method', 'feasTol', 'optTol', 'intTol', ...
-    'relMipGapTol', 'absMipGapTol', 'printLevel', 'saveInput', 'logFile', 'solver'};
+    'relMipGapTol', 'absMipGapTol', 'printLevel', 'saveInput', 'logFile', 'zeroNoise', 'solver'};
 expected.NLP = {'problemType', 'warning', 'checkNaN', 'PbName', 'iterationLimit', 'timeLimit', ...
     'logFile', 'printLevel', 'saveInput', 'solver'};
 problemTypes = fieldnames(expected);

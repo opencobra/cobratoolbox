@@ -24,7 +24,17 @@
 %     None. Every executable line is reached below.
 %
 % Known defects documented (NOT tested, NOT fixed here):
-%     None found.
+%     - DEFECT: Adaptive scaling can put the core threshold at noise level
+%       SEVERITY: wrong-result
+%       TRIGGER: adaptiveScalingFlag = 1 when min(v(K)) from LP7 is near solver noise, e.g. the
+%         ill-scaled ME_matrix_GlcAer_WT
+%       OBSERVED: (reported by the rFASTCORMICS developers) the threshold 10*min(v(K)) is taken
+%         without scaling, so the support test of findSparseMode admits noise; each sparse mode is
+%         optimal but their union is an inconsistent model (consistent outputs for 9 of 20 models
+%         with adaptive scaling, 20 of 20 with the fixed factor)
+%       EXPECTED: the support is decided on the unscaled solution with exact zeros or certified
+%         signs; see specs/20261216-143300-certified-zero-flux/follow-up-fastcc.md
+%       LINES: 50-55
 %
 % Authors:
 %     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-23.

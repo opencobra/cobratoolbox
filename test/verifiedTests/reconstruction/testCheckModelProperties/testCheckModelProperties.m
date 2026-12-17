@@ -53,6 +53,8 @@
 %     - Generated for feature 20261029-120000-checkmodelproperties-scalability, 2026-10-29.
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.
 %     - maxSij, minSij and the rank classification checks fixed, 2026-11-15 (direct override of Spec Kit).
+%     - Loop model, closed network, sub-epsilon and certifySigns sections added by feature
+%       20261216-143300-certified-zero-flux, 2026-12-17.
 
 % save the current path
 currentDir = pwd;
@@ -210,6 +212,84 @@ assert(isequal(double(ex.SConsistentMetBool'), [1 1 0]));
 assert(~isempty(strfind(txt, '1 rows of S only involved in exchange reactions')));
 assert(~isempty(strfind(txt, 'h[c]: deemed a molecular species only involved in exchange reactions')));
 assert(strcmp(lastwarn, 'h[c] is one of the inconsistent molecules'));
+
+%% a closed loop is not thermodynamically consistent, for every random state (certified signs)
+%   EX_A  A <=>     exchange
+%   EX_D  D <=>     exchange
+%   R1    A -> D
+%   LOOP1 A -> B, LOOP2 B -> C, LOOP3 C -> A: a closed loop, which no thermodynamically
+%   feasible flux can use
+loopModel = createModel();
+loopModel = addMultipleMetabolites(loopModel, {'A[c]', 'B[c]', 'C[c]', 'D[c]'});
+loopModel = addReaction(loopModel, 'EX_A', 'reactionFormula', 'A[c] <=> ', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'EX_D', 'reactionFormula', 'D[c] <=> ', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'R1', 'reactionFormula', 'A[c] -> D[c]', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'LOOP1', 'reactionFormula', 'A[c] -> B[c]', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'LOOP2', 'reactionFormula', 'B[c] -> C[c]', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'LOOP3', 'reactionFormula', 'C[c] -> A[c]', 'printLevel', 0);
+loopModel.lb(:) = -1000;
+loopModel.ub(:) = 1000;
+loopModel.lb(3:6) = 0;
+loopModel.metFormulas = repmat({'C6H12O6'}, 4, 1); % isomers: every internal reaction is mass balanced
+loopModel.SIntRxnBool = logical([0; 0; 1; 1; 1; 1]);
+isLoop = ismember(loopModel.rxns, {'LOOP1', 'LOOP2', 'LOOP3'});
+isPath = ismember(loopModel.rxns, {'EX_A', 'EX_D', 'R1'});
+% the parameters checkModelProperties uses
+thermoParam = struct('formulation', 'pqzw', 'epsilon', getCobraSolverParams('LP', 'feasTol') * 10, ...
+    'printLevel', 0, 'nMax', 40, 'relaxBounds', 0, 'debug', 0, 'secondaryRemoval', 0);
+for seed = 1:5
+    rng(seed);
+    loopProperties = checkModelProperties(loopModel, 0);
+    assert(~any(loopProperties.thermoFluxConsistentRxnBool(isLoop)), ...
+        sprintf('Seed %d: the loop reactions must not be thermodynamically consistent.', seed));
+    assert(all(loopProperties.thermoFluxConsistentRxnBool(isPath)), ...
+        sprintf('Seed %d: the path reactions must be thermodynamically consistent.', seed));
+    assert(all(loopProperties.fluxConsistentRxnBool(loopProperties.thermoFluxConsistentRxnBool)), ...
+        'A thermodynamically consistent reaction must be flux consistent.');
+    rng(seed);
+    [~, ~, loopThermo] = findThermoConsistentFluxSubset(loopProperties, thermoParam);
+    assert(nnz(loopThermo.thermoUndecidedRxnBool) == 0, ...
+        sprintf('Seed %d: no flux sign may be left undecided.', seed));
+end
+
+%% a closed network: no thermodynamically consistent reaction, and the search ends
+%   the loop model with both exchanges fixed to 0; only the loop carries a steady-state flux, which by
+%   the loop law no thermodynamically feasible flux can use. Before the guard in the incentive
+%   selection the search never ended, because no exchange reaction was left to select.
+closedModel = loopModel;
+closedModel.lb(~closedModel.SIntRxnBool) = 0;
+closedModel.ub(~closedModel.SIntRxnBool) = 0;
+rng(1);
+closedProperties = checkModelProperties(closedModel, 0);
+assert(all(closedProperties.fluxConsistentRxnBool(isLoop)) && ~any(closedProperties.fluxConsistentRxnBool(isPath)), ...
+    'In the closed loop model only the loop reactions are flux consistent.');
+assert(~any(closedProperties.thermoFluxConsistentRxnBool), ...
+    'In a closed network no reaction is thermodynamically consistent.');
+
+%% a reaction whose bounds cannot reach epsilon is not tested (known limitation)
+%   R2    A -> D with an upper bound 5e-6, below epsilon = 1e-5
+subEpsilonModel = addReaction(loopModel, 'R2', 'reactionFormula', 'A[c] -> D[c]', ...
+    'lowerBound', 0, 'upperBound', 5e-6, 'printLevel', 0);
+subEpsilonModel.metFormulas = repmat({'C6H12O6'}, 4, 1);
+subEpsilonModel.SIntRxnBool = ismember(subEpsilonModel.rxns, {'R1', 'R2', 'LOOP1', 'LOOP2', 'LOOP3'});
+rng(1);
+subEpsilonProperties = checkModelProperties(subEpsilonModel, 0);
+rng(1);
+[~, subEpsilonRxnBool] = findThermoConsistentFluxSubset(subEpsilonProperties, thermoParam);
+assert(~subEpsilonRxnBool(strcmp(subEpsilonModel.rxns, 'R2')), ...
+    'A reaction whose bounds cannot reach epsilon is not reported thermodynamically consistent.');
+assert(subEpsilonRxnBool(strcmp(subEpsilonModel.rxns, 'R1')), 'R1 must stay thermodynamically consistent.');
+
+%% certifySigns = false takes the signs of the computed flux, as before
+rng(1);
+[~, uncertifiedRxnBool, uncertifiedThermo] = findThermoConsistentFluxSubset(loopProperties, ...
+    setfield(thermoParam, 'certifySigns', false)); %#ok<SFLD>
+rng(1);
+[~, certifiedRxnBool] = findThermoConsistentFluxSubset(loopProperties, thermoParam);
+assert(~any(uncertifiedThermo.thermoUndecidedRxnBool), 'Without the certificate nothing is undecided.');
+% the cycle-free fluxes have exact zeros, so the certified signs are the signs of the flux
+assert(isequal(uncertifiedRxnBool, certifiedRxnBool), ...
+    'On exact zeros the certified signs must equal the signs of the flux.');
 
 % return to the original directory
 cd(currentDir);
