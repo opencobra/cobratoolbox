@@ -26,7 +26,7 @@ function [thermoFluxConsistentMetBool, thermoFluxConsistentRxnBool, model, therm
 % OPTIONAL INPUTS:
 %    param:         structure of parameters:
 %
-%                     * .epsilon - smallest flux considered nonzero (default solver feasTol)
+%                     * .epsilon - smallest flux considered nonzero (default solver feasTol*10)
 %                     * .printLevel - print level
 %                     * .formulation - mathematical formulation of the inner iteration (default 'pqzw')
 %                     * .iterationMethod - method to iteratively enlarge the thermodynamically consistent subset (default 'random')
@@ -70,9 +70,9 @@ if ~exist('param','var')
     param=struct();
 end
 if ~isfield(param,'epsilon')
-    %set parameters according to feastol
+    %above the residue of a repaired flux, which reaches several times feasTol
     feasTol = getCobraSolverParams('LP', 'feasTol');
-    param.epsilon = feasTol;
+    param.epsilon = feasTol*10;
 end
 
 if ~isfield(param,'formulation')
@@ -468,7 +468,7 @@ while go
 
     %boolean of fluxes that are non-zero: a flux smaller than param.epsilon in magnitude is zero.
     %optCardThermo does not set small fluxes to zero when it accepts the flux repaired by
-    %cycleFreeFlux (param.acceptRepairedFlux = 1): that flux keeps a residue of about 1e-6 in
+    %cycleFreeFlux (param.acceptRepairedFlux = 1): that flux keeps a residue of several feasTol in
     %reactions that can only run around a closed loop, and with > 0 and < 0 the residue made
     %such reactions thermodynamically flux consistent. optCardThermo counts its own nonzero
     %fluxes with the same param.epsilon.

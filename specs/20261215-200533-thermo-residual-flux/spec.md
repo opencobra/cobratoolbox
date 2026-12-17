@@ -17,7 +17,8 @@ flux with `solution.v > 0` and `solution.v < 0`. Its comment says `optCardThermo
 small fluxes to zero. That does not hold when the repaired flux is accepted
 (`param.acceptRepairedFlux = 1`, the default without forced internal reactions, and what
 `checkModelProperties` uses): `solution.v` is then the flux repaired by `cycleFreeFlux`, which
-keeps values of about 1e-6, below `param.epsilon`. In that case `optCardThermo` also marks every
+keeps values of several times the solver's feasTol, below the
+`param.epsilon` of `checkModelProperties` (feasTol*10). In that case `optCardThermo` also marks every
 stoichiometrically consistent, unforced reaction as thermodynamically consistent. Together, a
 reaction that can only run around a closed loop is reported as thermodynamically flux consistent.
 
@@ -64,6 +65,10 @@ consistent; R1 and the two exchanges are both.
 - **FR-001**: `findThermoConsistentFluxSubset` MUST treat a flux as nonzero only when its magnitude
   is at least `param.epsilon`, the same value it passes to `optCardThermo`.
 - **FR-002**: The same threshold MUST apply to the unrepaired flux used for the printed fractions.
+- **FR-006**: Without `param.epsilon`, the default MUST be above the residue: `feasTol*10`, the value
+  that `checkModelProperties`, `XomicsToModel` and `thermoKernel` use for the same quantity. With the
+  former default, `feasTol`, the loop model is still reported wrongly. A test MUST cover a call
+  without `param.epsilon`.
 - **FR-003**: No interface, option or output field changes.
 - **FR-004**: A test MUST assert the invariant of User Story 1 on the loop model, fail before the
   fix and pass after it, for more than one seed.

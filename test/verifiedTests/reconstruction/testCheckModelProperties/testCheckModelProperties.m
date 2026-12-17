@@ -223,7 +223,7 @@ assert(strcmp(lastwarn, 'h[c] is one of the inconsistent molecules'));
 %   LOOP2  B -> C       only around the cycle A -> B -> C -> A: flux consistent, but no
 %   LOOP3  C -> A       thermodynamically feasible flux uses them
 % Before feature 20261215-200533-thermo-residual-flux, findThermoConsistentFluxSubset counted the
-% residue that the repair of the flux leaves in the loop (about 2e-6, below param.epsilon = 1e-5
+% residue that the repair of the flux leaves in the loop (up to 7e-6, below param.epsilon = 1e-5
 % here) as a nonzero flux, and reported the three loop reactions as thermodynamically flux
 % consistent. The booleans of this model do not depend on the random state: three seeds.
 loop.mets = {'A'; 'B'; 'C'; 'D'};
@@ -250,6 +250,19 @@ for seed = 1:3
     assert(isequal(double(lp.thermoFwdFluxConsistentRxnBool(3:6)'), [1 0 0 0]));
     assert(isequal(double(lp.thermoRevFluxConsistentRxnBool(3:6)'), [0 0 0 0]));
     assert(isequal(double(lp.thermoFluxConsistentMetBool'), [1 0 0 1]));
+end
+% the same without param.epsilon: the default of findThermoConsistentFluxSubset, feasTol*10, is above
+% the residue (up to 6.7 times feasTol here; with feasTol as the default the loop was accepted)
+loop.SConsistentRxnBool = lp.SConsistentRxnBool;
+loop.SConsistentMetBool = lp.SConsistentMetBool;
+loop.fluxConsistentRxnBool = lp.fluxConsistentRxnBool;
+loop.fluxConsistentMetBool = lp.fluxConsistentMetBool;
+for seed = 1:3
+    rng(seed);
+    evalc('[metBoolDef, rxnBoolDef] = findThermoConsistentFluxSubset(loop, struct(''printLevel'', 0));');
+    assert(isequal(double(rxnBoolDef(:)'), [1 1 1 0 0 0]), ...
+        'seed %d: with the default epsilon a closed loop is reported as thermodynamically flux consistent', seed);
+    assert(isequal(double(metBoolDef(:)'), [1 0 0 1]));
 end
 rng('default');
 

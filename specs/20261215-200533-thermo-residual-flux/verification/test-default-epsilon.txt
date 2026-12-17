@@ -1,0 +1,10 @@
+testCheckModelProperties by name, 2026-12-17, R2025a, gurobi 11.0.3.
+
+With the threshold fix and the former default (feasTol):
+RESULT testCheckModelProperties: failed (ran test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m)
+RESULT   message: seed 1: with the default epsilon a closed loop is reported as thermodynamically flux consistent
+
+With the default feasTol*10:
+RESULT testCheckModelProperties: passed (ran test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m)
+CHECK src/analysis/thermo/findThermoConsistentFluxSubset/findThermoConsistentFluxSubset.m: 12 messages
+CHECK test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m: 5 messages

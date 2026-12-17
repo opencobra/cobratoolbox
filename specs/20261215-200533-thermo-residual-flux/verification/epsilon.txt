@@ -1,0 +1,23 @@
+Size of the residue, and the result, for several values of param.epsilon. 2026-12-17, R2025a, gurobi 11.0.3,
+feasTol 1e-6. Fluxes are abs(solution.v) as findThermoConsistentFluxSubset reads them, in all its iterations.
+
+1. Loop model, findThermoConsistentFluxSubset called directly, seeds 0 to 4. Correct: LOOP1 to LOOP3 not
+   thermodynamically flux consistent. Largest residue in the loop: 6.67 feasTol.
+     param.epsilon      seeds with the correct result
+     absent (feasTol)   0 of 5      (former default)
+     feasTol*2          0 of 5
+     feasTol*5          1 of 5
+     feasTol*10         5 of 5
+     feasTol*20         5 of 5
+     feasTol*100        5 of 5
+
+2. ecoli_core, same call, seeds 0 to 4: no nonzero flux below 100 feasTol; the number of thermodynamically
+   flux consistent reactions is the same for every value above (67, 71, 66, 72, 63 for seeds 0 to 4).
+
+3. Recon3D_301, checkModelProperties(model, 0), param.epsilon = feasTol*10, seed 20261214, 31 iterations, 635 s.
+   Nonzero internal fluxes by abs(v)/feasTol:
+     0-0.1    0.1-1     1-2   2-3  3-5  5-7  7-10  10-15  15-20  20-50  50-100  100-1000  1000-10000  >10000
+     45804    172132    451   78   56   22   18    8      11     37     32      518       15121       1613
+   The sizes are sparsest between 10 and 20 feasTol: residue below, fluxes above.
+   Internal reactions whose largest flux over the iterations reaches a threshold (of 8588):
+     any nonzero 8588; 1x 8523; 5x 8482; 10x 8478; 20x 8471; 50x 8463; 100x 8446

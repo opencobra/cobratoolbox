@@ -13,6 +13,10 @@
 - `test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m`: a new
   section with the hand-built loop model, three seeds, and the header updated.
 
+- The default of `param.epsilon` becomes `feasTol*10` (was `feasTol`), in the code and the help. The
+  same test section calls the function directly without `param.epsilon`. Measurements:
+  `verification/epsilon.txt`.
+
 ## Constitution Check
 
 - **I**: corrects a wrong result; the threshold is the function's own documented "smallest flux
