@@ -258,7 +258,7 @@ description: "Task list for feature 20261216-143300-certified-zero-flux (re-scop
   - the Recon3D counts and time;
   - pointers to the follow-up note and to REQ-004.
 - [ ] T040 Run quickstart.md end to end, and confirm every SC-001 to SC-010 has its evidence file. (Not run end to end, 2026-12-17: the PR was requested first; evidence files exist for SC-001 to SC-010, several measured before the last fixes, see the receipt.)
-- [ ] T041 Report the files edited, the checks run, pass/fail, and any unverified behaviour (e.g. T021/T022(d)). Create the receipt in `FD/agent-runs/<UTC-timestamp>-certified-zero-flux/implementation-receipt.md` with the constitution's sections, with the actual final user-facing completion response copied verbatim into `Final response`. Point `FD/human-loop.md` at it.
+- [X] T041 Report the files edited, the checks run, pass/fail, and any unverified behaviour (e.g. T021/T022(d)). Create the receipt in `FD/agent-runs/<UTC-timestamp>-certified-zero-flux/implementation-receipt.md` with the constitution's sections, with the actual final user-facing completion response copied verbatim into `Final response`. Point `FD/human-loop.md` at it.
 
 ---
 
