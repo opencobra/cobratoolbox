@@ -2,10 +2,10 @@
 
 ## Current State
 
-- Status — T001–T043 executed. Awaiting the Gate 3 closeout decision.
+- Status — Accepted and closed at Gate 3 on 17 December 2026. T001–T043 executed in `60fe55415`.
 - Active feature directory — `specs/20261217-145626-thermodynamic-prediction-options`
 - Branch — `20261217-145626-thermodynamic-prediction-options` at base `513df9744` in the linked thermodynamics worktree
-- Last completed bundle — 4, local verification and request for closeout
+- Last completed bundle — 4, verified and accepted
 - Source code modified by this workflow — yes
 
 ## Bundle tasks
@@ -39,6 +39,7 @@
 | 2026-12-17 | Gate 1 | “Yes, proceed with implementation planning. Use Recon3D as the initial target network but focus on reactions with molecularity 7 or less.” | Proceed with Bundle 2. Recon3D is the first design population. |
 | 2026-12-17 | Gate 1 · participant count | “At most 7 distinct participating metabolites across both sides” | Count nonzero net species rows once across both sides. Retain the full training evidence. |
 | 2026-12-17 | Gate 2 | `$speckit-implement all` followed by `Speckit-implement` after the evidence checks were explained | Proceed through T001–T043 using the core implementer. Keep both evidence checks open until verified. |
+| 2026-12-17 | Gate 3 | “Accept and close this feature.” | Close with the documented evidence limits. Start a separate specification for expanded CTF and openTECR coverage in Recon3D. |
 
 ## Approved Implementation Scope
 
@@ -58,6 +59,6 @@
 - Tests — seven of seven selected MATLAB scripts passed, zero skips. The existing reacting-moiety test passed separately. The saved design replay matched both rankings exactly. Export digests, population totals, reordered inputs and direct conditioning agreed. The real mapped cover returned `stat=1`, `origStat=OPTIMAL`, maximum residual 2.2204e-16 bond-order units.
 - Deviations — the bundled Python counter uses an explicit batch protocol because embedded Python failed. The pinned model was read from the original checkout. The focused harness was used without launching the complete `testAll.m` environment. Full continuous integration, line coverage and the external legacy workflows remain unverified.
 - Interpretation — the four-variant run yielded six formation and two reaction choices. The fragment-only comparison yielded 14 and 10. The maps, compatible structures and absolute reference states constrain coverage. The estimation pilot was inconclusive. The six published bonds, seven mapped pairs and ten Toolbox incidence rows remain separately identified.
-- Recommended Gate 3 choice — accept the tested implementation with the documented limits. Expanding mapped coverage and validating formation references would make a useful follow-up specification. The exact-information gains are conditional upper bounds. No external calculation was initiated.
+- Gate 3 outcome — accepted with the documented limits. A separate specification will address mapped coverage and formation references. The exact-information gains are conditional upper bounds. No external calculation was initiated.
 
 The exploration remains in the original checkout under `specs/20261217-124940-quantum-thermodynamics-exploration`. The unrelated work and its feature pointer remain there.

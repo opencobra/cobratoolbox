@@ -2,7 +2,7 @@
 
 **Feature Branch** `20261217-145626-thermodynamic-prediction-options`
 
-**Created** 2026-12-17 · **Status** Gate 1 approved for implementation planning
+**Created** 2026-12-17 · **Status** [Accepted and closed at Gate 3](human-loop.md) on 2026-12-17
 
 **Input** “now mature this into a new feature. build on the existing code, e.g. with new options, rather than replacing it.”
 
