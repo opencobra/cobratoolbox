@@ -1,10 +1,10 @@
-function combinedModel = createGroupIncidenceMatrix(model, trainingModel, param)
+function [combinedModel, groupInfo] = createGroupIncidenceMatrix(model, trainingModel, param)
 % Build a combined group (fragment) incidence matrix for a test model and the
 % training model, as used by the component contribution method
 %
 % USAGE:
 %
-%    combinedModel = createGroupIncidenceMatrix(model, trainingModel, param)
+%    [combinedModel, groupInfo] = createGroupIncidenceMatrix(model, trainingModel, param)
 %
 % INPUTS:
 %    model:            test COBRA model structure with fields:
@@ -29,13 +29,16 @@ function combinedModel = createGroupIncidenceMatrix(model, trainingModel, param)
 %    param:            structure of parameters with fields:
 %
 %                        * .printLevel - verbosity level (default 0)
-%                        * .fragmentationMethod - 'abinito' (default) or 'manual'
+%                        * .fragmentationMethod - 'abinito' (default), 'manual' (deprecated), or 'dGPredictor'
+%                        * .precomputedGroups - validated two-radius snapshot returned in groupInfo
+%                          (optional, skips Python). Rebuild and refit when changing methods.
 %                        * .modelCache - cache filename for the test-model fragmentation
 %                        * .radius - number of bonds around each central atom (default 1)
 %                        * .dGPredictorPath - absolute path to a clone of dGPredictor
 %                        * .canonicalise - boolean, canonicalise SMILES fragments (default 0)
 %
-% OUTPUT:
+% OUTPUTS:
+%    groupInfo:        two-radius settings, ordered identities, status and reusable counts
 %    combinedModel:    combined model structure (training padded with test-only
 %                      metabolites), with fields including:
 %
@@ -51,6 +54,17 @@ function combinedModel = createGroupIncidenceMatrix(model, trainingModel, param)
 %                        * .testMetBool - `k x 1` boolean flagging test metabolites
 %                        * .test2CombinedModelMap - `m x 1` mapping of `model.mets` to `combinedModel.mets`
 %
+
+groupInfo = [];
+if exist('param', 'var') && isfield(param, 'fragmentationMethod') ...
+        && strcmp(param.fragmentationMethod, 'dGPredictor')
+    [combinedModel, groupInfo] = buildRadiusGroups(model, trainingModel, param);
+    return
+end
+if exist('param', 'var') && isfield(param, 'precomputedGroups')
+    error('COBRA:createGroupIncidenceMatrix:IncompatibleOptions', ...
+        'precomputedGroups requires fragmentationMethod dGPredictor.');
+end
 
 if isempty(model)
     model.inchi.nonstandard=[];
@@ -393,6 +407,8 @@ switch param.fragmentationMethod
             combinedModel.test2CombinedModelMap = nTrainingModelMets + (1:nModelMets)';
         end
     case 'manual'
+        warning('COBRA:createGroupIncidenceMatrix:ManualDeprecated', ...
+            'Manual groups are deprecated. Select dGPredictor, rebuild the groups and refit the estimator.');
         %
 
 %                          dG0: n x 1 standard Gibbs energy
@@ -557,3 +573,169 @@ end
 end
 
 
+
+function [combined, info] = buildRadiusGroups(model, training, opt)
+% Match chemical identities before constructing the training-only columns.
+if (isfield(opt, 'radius') && ~isequal(opt.radius, 2)) || ...
+        (isfield(opt, 'canonicalise') && ~isequal(double(opt.canonicalise), 0)) || ...
+        (isfield(opt, 'modelCache') && ~isempty(opt.modelCache)) || ...
+        (isfield(opt, 'dGPredictorPath') && ~isempty(opt.dGPredictorPath))
+    error('COBRA:createGroupIncidenceMatrix:IncompatibleOptions', ...
+        'Use both radii, no additional canonicalisation, and no legacy cache or path.');
+end
+n = numel(training.mets);
+snapshot.schema = 'dGPredictor-1';
+snapshot.settings = 'r1+r2|stereo|charged|heavy';
+snapshot.ids = [cellstr(string(training.mets(:))); cellstr(string(model.mets(:)))];
+snapshot.structures = [readStructures(training); readStructures(model)];
+snapshot.states = [readStates(training); readStates(model)];
+if size(training.S, 1) ~= n || numel(snapshot.structures) ~= numel(snapshot.ids) || ...
+        numel(snapshot.states) ~= numel(snapshot.ids) || any(strlength(string(snapshot.ids)) == 0) || ...
+        numel(unique(training.mets)) ~= n || numel(unique(model.mets)) ~= numel(model.mets)
+    error('COBRA:createGroupIncidenceMatrix:InvalidIdentity', 'Expected unique, aligned model identifiers.');
+end
+if isfield(opt, 'precomputedGroups')
+    saved = opt.precomputedGroups;
+    fields = [fieldnames(snapshot); {'producer'; 'centres'; 'labels'; 'entries'; 'digest'; 'status'}];
+    if ~isstruct(saved) || ~isscalar(saved) || ~all(isfield(saved, fields)) || ...
+            ~isequal(orderfields(rmfield(saved, setdiff(fields, fieldnames(snapshot)))), orderfields(snapshot)) || ...
+            ~ischar(saved.digest) || ~strcmp(saved.digest, contentDigest(rmfield(saved, 'digest'))) || ...
+            ~ischar(saved.producer) || isempty(saved.producer)
+        invalidSnapshot();
+    end
+    snapshot = saved;
+else
+    snapshot = generateCounts(snapshot);
+end
+if isfield(opt, 'producer') && ~strcmp(opt.producer, snapshot.producer)
+    invalidSnapshot();
+end
+labels = snapshot.labels;
+entries = snapshot.entries;
+nRows = numel(snapshot.ids);
+if ~(isstring(labels) || iscellstr(labels)) || ~(isstring(snapshot.status) || iscellstr(snapshot.status)) ...
+        || ~isnumeric(snapshot.centres) || ...
+        size(entries, 2) ~= 3 || ~isnumeric(entries) || ~isreal(entries) || ...
+        any(~isfinite(entries) | entries < 1 | entries ~= fix(entries), 'all') || ...
+        any(entries(:, 1) > nRows | entries(:, 2) > numel(labels)) || ...
+        size(unique(entries(:, 1:2), 'rows'), 1) ~= size(entries, 1) || ...
+        ~isequal(labels, unique(labels)) || any(strlength(string(labels)) <= 3) || ~all(startsWith(labels, {'r1|', 'r2|'})) || ...
+        ~isequal(size(snapshot.centres), [nRows 1]) || ~isequal(size(snapshot.status), [nRows 1])
+    invalidSnapshot();
+end
+G = sparse(entries(:, 1), entries(:, 2), entries(:, 3), nRows, numel(labels));
+first = startsWith(labels, 'r1|');
+ok = strcmp(snapshot.status, 'ok');
+if any(sum(G(:, first), 2) ~= snapshot.centres | sum(G(:, ~first), 2) ~= snapshot.centres) || ...
+        any(ok ~= (snapshot.centres > 0)) || any(ok & cellfun(@isempty, snapshot.structures))
+    invalidSnapshot();
+end
+% Only exact structure and state matches may share a row. A missing structure
+% never matches another missing structure, even when both counts are zero.
+keys = string(snapshot.structures) + "|" + string(snapshot.states);
+% Different evidence IDs with the same InChI can denote unresolved tautomers.
+% Keep those rows distinct and only link queries with an explicit ID match.
+[~, ~, identity] = unique(keys);
+frequencies = accumarray(identity(1:n), 1, [max(identity) 1]);
+ambiguous = frequencies(identity) > 1;
+keys(ambiguous) = keys(ambiguous) + "|id=" + string(snapshot.ids(ambiguous));
+keys(~ok) = "unresolved:" + string(find(~ok));
+[~, keep, map] = unique(keys, 'stable');
+if nnz(G - G(keep(map), :)) ~= 0
+    invalidSnapshot();
+end
+rowMap = sparse(map(1:n), 1:n, 1, numel(keep), n);
+combined.S = rowMap * training.S;
+combined.G = G(keep, :);
+combined.groups = labels;
+combined.mets = snapshot.ids(keep);
+if numel(unique(combined.mets)) < numel(keep)
+    combined.mets = cellstr(string(combined.mets) + "#" + string(keep));
+end
+combined.trainingMetBool = full(any(rowMap, 2));
+combined.test2CombinedModelMap = map(n+1:end);
+combined.testMetBool = ismember((1:numel(keep))', combined.test2CombinedModelMap);
+combined.groupDecomposableBool = ok(keep);
+combined.rxns = training.rxns(:);
+if isfield(training, 'DrG0')
+    combined.DrG0 = training.DrG0(:);
+else
+    combined.DrG0 = training.dG0(:);
+end
+if size(combined.S, 2) ~= numel(combined.DrG0) || numel(combined.rxns) ~= numel(combined.DrG0)
+    error('COBRA:createGroupIncidenceMatrix:Alignment', 'Training energies and reactions must align.');
+end
+combined.groupStatus = cellstr(snapshot.status(keep));
+combined.groupStatus(ambiguous(keep) & ok(keep)) = {'ambiguousIdentity'};
+combined.groupDecomposableBool = ok(keep) & ~ambiguous(keep);
+info.compoundIndicators = false(numel(labels), 1);
+info.precomputedGroups = snapshot;
+info.sourceIDs = snapshot.ids;
+info.sourceToCombined = map;
+info.status = combined.groupStatus(map);
+info.structureDigests = cellfun(@contentDigest, snapshot.structures, 'UniformOutput', false);
+info.trainingVocabulary = labels(any(combined.G(combined.trainingMetBool, :), 1));
+info.retainedObservations = ~any(training.S(~ok(1:n) | ambiguous(1:n), :) ~= 0, 1)';
+info.trainingMap = rowMap;
+end
+
+function ids = readStructures(model)
+ids = repmat({''}, numel(model.mets), 1);
+if isfield(model, 'inchi') && isfield(model.inchi, 'nonstandard')
+    ids = cellstr(strtrim(string(model.inchi.nonstandard(:))));
+end
+end
+
+function states = readStates(model)
+states = repmat({''}, numel(model.mets), 1);
+if isfield(model, 'chemicalState')
+    states = cellstr(string(model.chemicalState(:)));
+end
+end
+
+function digest = contentDigest(value)
+if isstruct(value)
+    value = orderfields(value);
+end
+md = java.security.MessageDigest.getInstance('SHA-256');
+bytes = typecast(md.digest(unicode2native(jsonencode(value), 'UTF-8')), 'uint8');
+digest = lower(reshape(dec2hex(bytes, 2)', 1, []));
+end
+
+function invalidSnapshot()
+error('COBRA:createGroupIncidenceMatrix:InvalidSnapshot', ...
+    'Check ordered identities, chemistry version, label schema, counts and snapshot digest.');
+end
+
+function snapshot = generateCounts(snapshot)
+% Accumulate sparse triplets. Radius is part of every descriptor identity.
+n = numel(snapshot.ids);
+text = cell(n, 2);
+amount = cell(n, 2);
+rows = cell(n, 2);
+for radius = 1:2
+    [fragments, valid, ~, detail] = autoFragment(snapshot.structures, radius, [], false, [], 0, 'dGPredictor');
+    if radius == 1
+        snapshot.status = detail.status;
+        snapshot.producer = detail.producer;
+    elseif ~isequal(snapshot.status, detail.status) || ~strcmp(snapshot.producer, detail.producer)
+        invalidSnapshot();
+    end
+    for i = find(valid)'
+        counts = fragments(i).smilesCounts;
+        text{i, radius} = strcat(sprintf('r%d|', radius), keys(counts)');
+        amount{i, radius} = cell2mat(values(counts))';
+        rows{i, radius} = repmat(i, counts.Count, 1);
+    end
+end
+allLabels = vertcat(text{:});
+if isempty(allLabels)
+    allLabels = cell(0, 1);
+end
+[snapshot.labels, ~, index] = unique(allLabels);
+matrix = sparse(vertcat(rows{:}), index, vertcat(amount{:}), n, numel(snapshot.labels));
+[row, col, count] = find(matrix);
+snapshot.entries = [row col count];
+snapshot.centres = full(sum(matrix(:, startsWith(snapshot.labels, 'r1|')), 2));
+snapshot.digest = contentDigest(snapshot);
+end

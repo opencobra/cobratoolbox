@@ -1,8 +1,12 @@
 # autofragment.py
-import pandas as pd
 import pdb
 import json
-from rdkit import Chem
+try:
+    from rdkit import Chem
+except ModuleNotFoundError as error:
+    if __name__ == "__main__" and error.name == "rdkit":
+        raise SystemExit(42) from error
+    raise
 
 def count_substructures(radius,molecule):
     """Helper function for get the information of molecular signature of a
@@ -66,3 +70,32 @@ def decompse_ac(db_smiles,radius=1):
     with open('./data/decompose_vector_ac.json','w') as fp:
         json.dump(decompose_vector,fp)
 
+
+def count_inchi_batch(request):
+    """Count validated heavy-atom environments, keeping failures per record."""
+    from rdkit import rdBase
+
+    records = []
+    for inchi in request["inchi"]:
+        status, counts = "missingStructure", {}
+        if inchi:
+            status = "invalidStructure"
+            mol = (Chem.MolFromInchi(inchi, sanitize=True, removeHs=True)
+                   if inchi.startswith("InChI=") else None)
+            if mol is not None:
+                if any(a.GetIsotope() or a.GetAtomicNum() == 1 for a in mol.GetAtoms()):
+                    status = "unsupportedHydrogenOrIsotope"
+                elif mol.GetNumHeavyAtoms():
+                    counts = count_substructures(request["radius"], mol)
+                    status = "ok"
+        records.append(dict(status=status, labels=list(counts), counts=list(counts.values())))
+    return dict(records=records, producer="rdkit-" + rdBase.rdkitVersion)
+
+
+if __name__ == "__main__":
+    import sys
+
+    with open(sys.argv[1], encoding="utf-8") as source:
+        response = count_inchi_batch(json.load(source))
+    with open(sys.argv[2], "w", encoding="utf-8") as output:
+        json.dump(response, output, allow_nan=False)
