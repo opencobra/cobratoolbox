@@ -23,8 +23,7 @@ Essentials it defines, so you know what you are bound by:
   explicit implementation command — `/speckit-implement`, or the agent-assign
   pipeline (`/speckit-agent-assign-assign` -> `/speckit-agent-assign-validate` ->
   `/speckit-agent-assign-execute`, run in series; same `tasks.md`, same gate). Sole
-  bypass: the exact phrase
-  `DIRECT IMPLEMENTATION OVERRIDE: bypass Spec Kit for this change.`
+  bypass: the exact phrase `SPECKIT OVERRIDE` (as defined in Principle VI).
 - Backward compatibility, testing/CI, solver abstraction, MATLAB standards,
   openCOBRA contribution conventions, polyglot fidelity, file placement, and the
   implementation-receipt ledger are all defined there.

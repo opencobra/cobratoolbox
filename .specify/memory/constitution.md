@@ -1,5 +1,22 @@
 <!--
 Sync Impact Report
+Version change: 1.13.0 -> 1.13.1
+Modified principles: none. The constitution's text is unchanged except for this report
+and the version line.
+Runtime guidance corrected:
+- ✅ CLAUDE.md and AGENTS.md stated the Spec Kit bypass as the phrase
+  "DIRECT IMPLEMENTATION OVERRIDE: bypass Spec Kit for this change.", which Principle VI
+  does not define; Principle VI's phrase is `SPECKIT OVERRIDE`. Both now state
+  `SPECKIT OVERRIDE` and cite Principle VI. The drift had already caused an agent to
+  refuse the correct phrase (2026-12-18); maintainer request: "CLAUDE.md should be
+  brought in line through /speckit-constitution".
+Templates requiring updates: none (plan-, spec-, tasks-template.md do not state the phrase).
+Rationale for PATCH bump: no rule changes; the delegator files are corrected to match it.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
 Version change: 1.12.0 -> 1.13.0
 Modified sections: "Integration Branch `develop`" gains the rule "MATLAB follows the
 working tree" (maintainer, 2026-12-18: "Matlab should always open with paths relative to
@@ -1529,4 +1546,4 @@ Versioning follows semantic versioning:
 When a feature conflicts with the constitution, the constitution controls unless the
 feature first amends it through this governance process.
 
-**Version**: 1.13.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-18
+**Version**: 1.13.1 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-18
