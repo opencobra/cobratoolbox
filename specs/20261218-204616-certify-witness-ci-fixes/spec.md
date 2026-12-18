@@ -160,6 +160,14 @@ seen and its tolerance; each worst value is clearly inside its tolerance after t
   the known-defect registry MUST be current (`known_defects.py --check`).
 - **FR-011**: The records of this feature MUST describe the work only; they MUST NOT quote the
   request that started it.
+- **FR-012** (added during implementation): a model without rows MUST certify its nonzero
+  entries. Found by the case written for the coverage of `localViolation`'s empty branch: with
+  `model.S` of size 0 x n, `certifyFluxSigns` returned class 0 ("zero") for the nonzero fluxes
+  1 and -1, because the column scale of an empty matrix is empty, so neither the certified nor
+  the undecided class was assigned.
+- **FR-013** (added during implementation): the clipping defect of FR-001 MUST have a
+  deterministic, solver-free regression case in the test (the e_coli_core barrier case depends
+  on the solver's output).
 
 ### Key Entities
 

@@ -1,0 +1,6 @@
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+TRACE stat 1; ||S v||inf 3.6e-09
+TRACE witnessFeasible 1, residual 3.6e-09 -> 8.23e-14, method normal
+TRACE ||S w||inf 8.23e-14, bound violation 0
+TRACE 9 zero, 33 forward, 8 reverse, 45 undecided; largest |v| undecided 7.85e-09 (feasTol 1e-06)
+TRACE certified signs equal to those of v: 1
