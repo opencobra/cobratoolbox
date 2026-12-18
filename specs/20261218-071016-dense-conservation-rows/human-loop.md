@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 2 done; at Gate 2
+- Status: Gate 2 approved; waiting for /speckit-implement
 - Active feature directory: specs/20261218-071016-dense-conservation-rows (worktree ../fork-cobratoolbox-dense-conservation, branch 20261218-071016-dense-conservation-rows from develop 028c99502)
 - Last completed bundle: 2
 - Source code modified by this workflow: no
@@ -21,13 +21,14 @@
 |---|---|---|---|
 | 2026-12-18 | Start | "That is a new speckit exploration" | New feature in its own worktree from develop (constitution 1.12.0); entry check on the main checkout failed only on the untracked folders of two other open features |
 | 2026-12-18 | Gate 1 | Narrow to small models | Spec amended: E. coli core and iDopaNeuroC only; Harvey deferred to a later slice; continue to Bundle 2 |
+| 2026-12-18 | Gate 2 | Approve all (Recommended) | T001–T015 approved, benchmark as research R6 and FR-010 amended; implementation path to be invoked as /speckit-implement |
 
 ## Approved Implementation Scope
-- Approved: no
-- Scope:
-- Tasks approved:
-- Tasks deferred:
-- Files allowed:
+- Approved: yes (Gate 2, 2026-12-18)
+- Scope: all
+- Tasks approved: T001–T015
+- Tasks deferred: none (Harvey deferred at Gate 1)
+- Files allowed: specs/20261218-071016-dense-conservation-rows/**
 - Files not allowed: everything outside specs/20261218-071016-dense-conservation-rows/
 
 ## Pointers

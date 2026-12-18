@@ -58,8 +58,8 @@ None.
 
 ## Human Approval
 
-- Approved: no
-- Approved option:
-- Approved tasks/scope:
+- Approved: yes
+- Approved option: Approve all (Recommended)
+- Approved tasks/scope: T001–T015; FR-010 amended per R6
 - Required implementation invocation per constitution: `/speckit-implement` or the agent-assign pipeline
-- Date (UTC):
+- Date (UTC): 2026-12-18
