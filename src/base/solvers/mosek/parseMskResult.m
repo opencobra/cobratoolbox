@@ -1,4 +1,4 @@
-function [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval] = parseMskResult(res)
+function [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval, accessSolution] = parseMskResult(res, preferBasic)
 % Parse the res structure returned by mosekopt into a COBRA-style solver
 % status and primal/dual solution vectors
 %
@@ -14,7 +14,7 @@ function [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval] =
 %
 % USAGE:
 %
-%    [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval] = parseMskResult(res)
+%    [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval, accessSolution] = parseMskResult(res, preferBasic)
 %
 % INPUTS:
 %    res:           Result structure returned by `mosekopt`, with fields:
@@ -26,6 +26,12 @@ function [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval] =
 %                       `s`, `skc`, `skx`, `xc`, `pobjval`, and `dobjval`
 %                     * .rcodestr - MOSEK response-code string, appended to
 %                       `origStat` for traceability when present
+%
+% OPTIONAL INPUT:
+%    preferBasic:   {(false), true}; true = use the basis solution `res.sol.bas`
+%                   when it exists with an optimal or near-optimal status, and
+%                   the interior-point solution only otherwise (used by
+%                   solveCobraLP with basicSolution = 1)
 %
 % OUTPUTS:
 %    stat:          COBRA-style solver status flag:
@@ -57,6 +63,8 @@ function [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval] =
 %                     * .xx - primal variable values
 %    pobjval:       Primal objective value
 %    dobjval:       Dual objective value
+%    accessSolution: Which MOSEK solution was used: 'itr', 'bas', or
+%                   'dontAccess' when neither was usable
 %
 % NOTE:
 %    With the dual sign convention above, stationarity is naturally checked
@@ -65,6 +73,7 @@ function [stat, origStat, x, y, yl, yu, z, zl, zu, s, basis, pobjval, dobjval] =
 
 stat = -1;
 origStat = 'NO_SOLUTION_STATUS';
+accessSolution = 'dontAccess';
 
 x = [];
 y = [];
@@ -107,8 +116,13 @@ itrSolSta = getMosekSolStaLocal(res, 'itr');
 basSolSta = getMosekSolStaLocal(res, 'bas');
 
 accessSolution = 'dontAccess';
+if ~exist('preferBasic', 'var') || isempty(preferBasic)
+    preferBasic = false;
+end
 
-if hasItr && isUsableOptimalStatusLocal(itrSolSta)
+if preferBasic && hasBas && isUsableOptimalStatusLocal(basSolSta)
+    accessSolution = 'bas';
+elseif hasItr && isUsableOptimalStatusLocal(itrSolSta)
     accessSolution = 'itr';
 elseif hasBas && isUsableOptimalStatusLocal(basSolSta)
     accessSolution = 'bas';

@@ -1,0 +1,11 @@
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+TRACE stat 1; ||S v||inf 3.6e-09
+TRACE witnessFeasible 0, residual 3.6e-09 -> 8.39, method lsqminnorm
+TRACE ||S w||inf 8.39, bound violation 0
+TRACE 9 zero, 1 forward, 0 reverse, 85 undecided; largest |v| undecided 167 (feasTol 1e-06)
+TRACE certified signs equal to those of v: 1

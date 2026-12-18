@@ -61,6 +61,16 @@ function solution = solveCobraLP(LPproblem, varargin)
 %
 %    primalOnly:    {(0), 1}; 1 = only return the primal vector (lindo solvers)
 %
+%    zeroNoise:     {0, (1)}; 1 = set to exactly zero the entries of an optimal
+%                   primal solution that the tolerances of the solve cannot tell
+%                   apart from zero (see zeroSolutionNoise). Behaviour change
+%                   (2026): on by default; 0 returns the solver's vector unchanged.
+%
+%    basicSolution: {(0), 1}; 1 = return a basic (vertex) solution: crossover is
+%                   not disabled (gurobi, cplex), mosek returns its basic solution,
+%                   simplex solvers are unchanged; any other solver errors with
+%                   'COBRA:solveCobraLP:basicSolutionUnavailable'.
+%
 %    solverParams:  solver-specific parameter structure with field names
 %                   that match exactly those in that solvers matlab interface.
 %
@@ -84,6 +94,9 @@ function solution = solveCobraLP(LPproblem, varargin)
 %                     * .origStatText:     Original status text returned by the specific solver
 %                     * .time:         Solve time in seconds
 %                     * .basis:        (optional) LP basis corresponding to solution
+%                     * .zeroNoise:    report of the noise zeroing (see zeroSolutionNoise),
+%                       with `.applied` false when it was not applied
+%                     * .solutionType: 'basic', 'interior' or 'unknown', as reported by the solver
 %
 % NOTE:
 %           Optional parameters can also be set through the
@@ -261,10 +274,20 @@ stat = 0;
 origStat = [];
 origStatText = [];
 lpmethod = '';
+solutionType = 'unknown';
 
 t_start = clock;
 if isempty(solver)
     error('Default LP solver not selected. Initialise the COBRA Toolbox with: initCobraToolbox')
+end
+
+% a basic (vertex) solution on request: only from solvers that can give one
+basicSolution = isfield(problemTypeParams, 'basicSolution') && ~isempty(problemTypeParams.basicSolution) ...
+    && problemTypeParams.basicSolution;
+if basicSolution && ~any(strcmp(solver, {'gurobi', 'mosek', 'ibm_cplex', 'cplexlp', 'tomlab_cplex', 'cplex_direct', ...
+        'glpk', 'dqqMinos', 'quadMinos', 'lp_solve'}))
+    error('COBRA:solveCobraLP:basicSolutionUnavailable', ...
+        'solveCobraLP: basicSolution = 1 is not available with the solver %s, which does not return a basic solution.', solver);
 end
 
 switch solver
@@ -364,6 +387,7 @@ switch solver
         % [w, y, method, stat, origStat, t] = parseOPTIresult(exitflag, info);
 
     case 'dqqMinos'
+        solutionType = 'basic';
         if ~isunix
             error('dqqMinos can only be used on UNIX systems (macOS or Linux).')
         end
@@ -460,6 +484,7 @@ switch solver
         cd(originalDirectory);
 
     case 'quadMinos'
+        solutionType = 'basic';
         if ~isunix
             error('Minos and quadMinos can only be used on UNIX systems (macOS or Linux).')
         end
@@ -580,6 +605,7 @@ switch solver
         cd(originalDirectory);
 
     case 'glpk'
+        solutionType = 'basic';
         %% GLPK
         %           msglev (default: 1)
         %                  Level of messages output by solver routines:
@@ -646,6 +672,7 @@ switch solver
         %[f,x,y,s,w,stat] = LMSolveLPNew(A,b,c,csense,lb,ub,osense,0);
 
     case 'lp_solve'
+        solutionType = 'basic';
         % lp_solve
         if (isempty(csense))
             [f, x, y, origStat] = lp_solve(c * (-osense), A, b, zeros(size(A, 1), 1), lb, ub);
@@ -666,6 +693,9 @@ switch solver
         % mosek
         param = mergeCobraParams(solverParams,problemTypeParams);
         [cmd,mosekParam] = setMosekParam(param);
+        if basicSolution
+            mosekParam.MSK_IPAR_INTPNT_BASIS = 'MSK_BI_ALWAYS';
+        end
      
         % basis reuse - TODO
         % http://docs.mosek.com/7.0/toolbox/A_guided_tour.html#section-node-_A%20guided%20tour_Advanced%20start%20%28hot-start%29
@@ -752,8 +782,14 @@ switch solver
         end
             
         %parse mosek result structure
-        [stat,origStat,x,y,yl,yu,z,zl,zu,k,basis,pobjval,dobjval] = parseMskResult(res);
-        
+        [stat,origStat,x,y,yl,yu,z,zl,zu,k,basis,pobjval,dobjval,accessedSolution] = parseMskResult(res, basicSolution);
+        switch accessedSolution
+            case 'bas'
+                solutionType = 'basic';
+            case 'itr'
+                solutionType = 'interior';
+        end
+                
         if stat ==1 || stat ==3
             f = c'*x;
             %slacks
@@ -825,6 +861,9 @@ switch solver
         % http://www.gurobi.com/html/academic.html
         param = mergeCobraParams(solverParams,problemTypeParams);
         gurobiParam = setGurobiParam(param);
+        if basicSolution && isfield(gurobiParam, 'Crossover') && gurobiParam.Crossover == 0
+            gurobiParam.Crossover = -1;   % automatic: crossover after barrier
+        end
 
         gurobiLP.sense(1:length(b),1) = '=';
         gurobiLP.sense(csense == 'L') = '<';
@@ -915,28 +954,38 @@ switch solver
             end
         end
 
-        if isfield(param,'Method')
-            % -1=automatic,
-            %  0=primal simplex,
-            %  1=dual simplex,
-            %  2=barrier,
-            %  3=concurrent,
-            %  4=deterministic concurrent
-            % i.e. params.method     = 1;          % use dual simplex method
-            switch param.Method
-                case -1
-                    method='automatic';
-                case 1
-                    method='primal simplex';
-                case 2
-                    method='dual simplex';
-                case 3
-                    method='barrier';
-                case 4
-                    method='concurrent';
-                otherwise
-                    method='deterministic concurrent';
-            end
+        % solution type: a basis is returned only by simplex or by barrier with crossover
+        if exist('resultgurobi', 'var') && isfield(resultgurobi, 'vbasis') && ~isempty(resultgurobi.vbasis)
+            solutionType = 'basic';
+        elseif stat == 1 && isfield(gurobiParam, 'Method') && gurobiParam.Method == 2 ...
+                && isfield(gurobiParam, 'Crossover') && gurobiParam.Crossover == 0
+            solutionType = 'interior';
+        end
+
+        % method requested, with Gurobi's numbering
+        % https://docs.gurobi.com/projects/optimizer/en/current/reference/parameters.html#method
+        if isfield(gurobiParam, 'Method')
+            gurobiMethod = gurobiParam.Method;
+        else
+            gurobiMethod = -1;
+        end
+        switch gurobiMethod
+            case -1
+                lpmethod = 'automatic';
+            case 0
+                lpmethod = 'primal simplex';
+            case 1
+                lpmethod = 'dual simplex';
+            case 2
+                lpmethod = 'barrier';
+            case 3
+                lpmethod = 'concurrent';
+            case 4
+                lpmethod = 'deterministic concurrent';
+            case 5
+                lpmethod = 'deterministic concurrent simplex';
+            otherwise
+                lpmethod = 'unknown';
         end
 
     case 'matlab'
@@ -1181,6 +1230,9 @@ switch solver
         options.sifting.display = problemTypeParams.printLevel;
         options.paramdisplay = problemTypeParams.printLevel~=0;
         options.output.clonelog = problemTypeParams.printLevel-1;
+        if basicSolution && options.barrier.crossover == -1
+            options.barrier.crossover = 0;   % automatic crossover after barrier
+        end
 
         if ~isempty(csense)
             boolE=csense == 'E';
@@ -1258,6 +1310,9 @@ switch solver
         % Initialize the CPLEX object
         %ILOGcplex = buildCplexProblemFromCOBRAStruct(LPproblem);
         [CplexLPproblem, logFile, logToFile] = setCplexParametersForProblem(CplexLPproblem,problemTypeParams,solverParams,'LP');
+        if basicSolution && CplexLPproblem.Param.barrier.crossover.Cur == -1
+            CplexLPproblem.Param.barrier.crossover.Cur = 0;   % automatic crossover after barrier
+        end
         %logToFile=0;
         
 
@@ -1388,6 +1443,7 @@ switch solver
         %%
         error('The lindo interface is obsolete.');
     case 'pdco'
+        solutionType = 'interior';
         % changed 30th May 2015 with Michael Saunders
         % -----------------------------------------------------------------------
         % pdco.m: Primal-Dual Barrier Method for Convex Objectives (16 Dec 2008)
@@ -1551,6 +1607,22 @@ if stat == -1
     end
 end
 
+% solver noise as exact zeros (zeroSolutionNoise): only for an optimal primal vector
+zeroNoiseReport = struct('applied', false, 'nZeroed', 0, 'nRestored', 0, 'maxEqualityChange', 0, ...
+    'maxInequalityIncrease', 0, 'objectiveChange', 0);
+if stat == 1 && ~any(strcmp(solver, {'mps', 'cplex_direct'})) && isfield(problemTypeParams, 'zeroNoise') ...
+        && ~isempty(problemTypeParams.zeroNoise) && problemTypeParams.zeroNoise && numel(x) == size(A, 2)
+    xBeforeZeroNoise = x;
+    [x, zeroNoiseReport] = zeroSolutionNoise(struct('A', A, 'b', b, 'csense', csense, 'lb', lb, 'ub', ub, 'c', c), ...
+        x, problemTypeParams.feasTol, problemTypeParams.optTol);
+    if zeroNoiseReport.nZeroed > 0
+        f = f + c' * (x - xBeforeZeroNoise);
+        if exist('s', 'var') && numel(s) == size(A, 1)
+            s = b - A * x;   % slack of the returned vector
+        end
+    end
+end
+
 if stat==1 && ~strcmp(solver,'mps')
     %TODO: pull out slack variable from every solver interface (see list of solvers below)
     if ~exist('s','var')
@@ -1576,8 +1648,21 @@ if ~strcmp(solver,'cplex_direct') && ~strcmp(solver,'mps')
     [solution.full, solution.obj, solution.rcost, solution.dual, solution.slack, ...
      solution.solver, solution.lpmethod, solution.stat, solution.origStat, ...
      solution.origStatText,solution.time,solution.basis] = deal(x,f,w,y,s,solver,lpmethod,stat,origStat,origStatText,time,basis);
+    solution.zeroNoise = zeroNoiseReport;
+    solution.solutionType = solutionType;
 elseif strcmp(solver,'mps')
     solution = [];
+else
+    % cplex_direct assigns its own solution structure
+    if solution.stat == 1 && isfield(problemTypeParams, 'zeroNoise') && ~isempty(problemTypeParams.zeroNoise) ...
+            && problemTypeParams.zeroNoise && numel(solution.full) == size(A, 2)
+        xBeforeZeroNoise = solution.full;
+        [solution.full, zeroNoiseReport] = zeroSolutionNoise(struct('A', A, 'b', b, 'csense', csense, ...
+            'lb', lb, 'ub', ub, 'c', c), solution.full, problemTypeParams.feasTol, problemTypeParams.optTol);
+        solution.obj = solution.obj + c' * (solution.full - xBeforeZeroNoise);
+    end
+    solution.zeroNoise = zeroNoiseReport;
+    solution.solutionType = solutionType;
 end
 
 % check the optimality conditions for various solvers

@@ -1,0 +1,1 @@
+26.1.0.3276743 (R2026a) Update 3; LP gurobi; Recon3DModel_301 FBA stat 1 obj 755.0032156; solve times (s) [0.1208 0.1314 0.129 0.1405 0.1138]; median 0.1290

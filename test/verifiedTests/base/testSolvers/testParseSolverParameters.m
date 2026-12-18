@@ -39,6 +39,8 @@
 % Authors:
 %     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-15.
 %     - Full test after the help text was corrected (feature 20261120-151023-doc-matches-code), 2026-11-20.
+%     - zeroNoise (LP, MILP) and basicSolution (LP) added to the expected parameters
+%       (feature 20261216-143300-certified-zero-flux), 2026-12-16.
 
 % save the current path
 currentDir = pwd;
@@ -72,7 +74,7 @@ CobraSolverState.restore(testState);
 % LP solver (struct('solver', defaultSolver) of line 39)
 expectedLP = struct('multiscale', 0, 'problemType', 'LP', 'verify', 0, 'minNorm', [], ...
     'printLevel', 2, 'primalOnly', 0, 'saveInput', [], 'feasTol', 1e-9, 'optTol', 1e-6, ...
-    'solver', 'lpSolverOfTheTest', 'debug', 0, 'logFile', []);
+    'solver', 'lpSolverOfTheTest', 'debug', 0, 'logFile', [], 'zeroNoise', 1, 'basicSolution', 0);
 
 %% no optional input: defaults, global parameters and selected solver
 % proves lines 30-40, 85-88 and the default branch of the loop (line 101); isequal
@@ -90,7 +92,7 @@ assert(isempty(setxor(fieldnames(param), getCobraSolverParamsOptionsForType('LP'
 expectedMILP = struct('problemType', 'MILP', 'intTol', 1e-12, 'relMipGapTol', 1e-12, ...
     'absMipGapTol', 1e-12, 'timeLimit', 1e36, 'logFile', [], 'printLevel', 0, ...
     'saveInput', [], 'feasTol', 1e-6, 'optTol', 1e-6, 'solver', 'milpSolverOfTheTest', ...
-    'debug', 0);
+    'debug', 0, 'zeroNoise', 1);
 assert(isequal(param, expectedMILP));
 assert(isequal(solverOnlyParams, struct()));
 

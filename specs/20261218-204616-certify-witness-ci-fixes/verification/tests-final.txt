@@ -1,0 +1,4 @@
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+RESULT testCertifyFluxSigns: passed (ran test/verifiedTests/analysis/testFBA/testCertifyFluxSigns.m)
+RESULT testCycleFreeFlux: passed (ran test/verifiedTests/analysis/testThermo/testCycleFreeFlux.m)
+RESULT testCheckModelProperties: passed (ran test/verifiedTests/reconstruction/testCheckModelProperties/testCheckModelProperties.m)

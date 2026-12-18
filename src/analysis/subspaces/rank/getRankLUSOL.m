@@ -46,8 +46,20 @@ function [rankA, p, q] = getRankLUSOL(A, printLevel)
 %    LUSOL error-code explanations are no longer printed; before, they were printed at
 %    every printLevel and the fallback warning was repeated on every call. The returned
 %    rank and permutations are unchanged.
+%
+%    INITIAL STORAGE, December 2026, feature 20261217-190153-lusol-nullspace-accuracy:
+%    LUSOL now starts with `nzinit = min(5e8, max(1e5, 5*nnz(A)))` instead of 0, as in
+%    `nullSpaceOperator`, where the default storage gave one wrong nullspace column on a
+%    78,381 x 57,983 matrix without an error. No other option is changed.
+%
+%    COLUMN ORDER WITH ZERO COLUMNS, December 2026 (same feature): zero columns are
+%    dropped before the factorisation; `q` held the pivot order of the reduced matrix
+%    (positions, not column indices of `A`) followed by the zero columns, so it was not a
+%    permutation and `q(1:rankA)` could name a zero column ([0 1 2; 0 2 5] gave
+%    q = [2; 1; 1]). `q` is now mapped back to the columns of `A`, with the zero columns
+%    last. The rank, `p`, and `q` of matrices without zero columns are unchanged.
 
-if ~exist('printLevel','var')
+if ~exist('printLevel','var') || isempty(printLevel)
     printLevel=0;
 end
 
@@ -60,8 +72,17 @@ end
 
 %Bug in LUSOL: it gives incorrect rank for a matrix with zero columns
 bool=(sum(A~=0,1)==0);
+if all(bool)
+    % a zero matrix: rank 0, without calling LUSOL on an empty matrix (which raised
+    % the once-per-session fallback warning and so hid a later genuine LUSOL failure)
+    rankA=0;
+    p=(1:size(A,1))';
+    q=(1:size(A,2))';
+    return
+end
 if any(bool)
-    [mlt,nlt]=size(A);
+    % column indices of A kept in the reduced matrix, to map q back to A
+    nonzeroColumns = find(~bool)';
     A=A(:,~bool);
 end
 
@@ -108,8 +129,12 @@ if ~isempty(which('lusol_obj'))
                 % %factorise
                 % mylu = lusol_obj(A,options);
                 
+                % initial storage, as nullSpaceOperator: with nzinit = 0, LUSOL can
+                % return wrong factors without an error on large matrices (see NOTE)
+                options.nzinit = min(5e8, max(1e5, 5*nnz(A)));
+
                 %factorise
-                mylu = lusol_obj(A);
+                mylu = lusol_obj(A, options);
                 
                 %extract results
                 stats = mylu.stats();
@@ -117,9 +142,6 @@ if ~isempty(which('lusol_obj'))
                 options.Nsing  = stats.nsing;
                 options.Growth = stats.growth;
                 
-                %matrices
-                L = mylu.L0();
-                U = mylu.U();
                 % row permutation
                 p = mylu.p();
                 % column permutation
@@ -179,7 +201,7 @@ if ~isempty(which('lusol_obj'))
         if printLevel>0
             fprintf('%s\n','Caught error using lusol interface. Proceeding with matlab LU implementation (slower)')
         end
-        [L,U,p,q] = lu(sparse(A),'vector');
+        [~,~,p,q] = lu(sparse(A),'vector');
         p=p';
         q=q';
         rankA=rank(full(A));
@@ -189,16 +211,15 @@ else
     if printLevel>0
         fprintf('%s\n','Cannot find lusol_obj.m from lusol interface, calling matlab LU implementation (slower)')
     end
-    [L,U,p,q] = lu(sparse(A),'vector');
+    [~,~,p,q] = lu(sparse(A),'vector');
     p=p';
     q=q';
     rankA=rank(full(A));
 end
 
-%pad out q in case some columns are dropped
+%map q from the reduced matrix back to the columns of A, zero columns last
 if any(bool)
-    ind=(1:length(bool))';
-    q=[q;ind(bool)];
+    q=[nonzeroColumns(q(:)); find(bool)'];
 end
 end
 

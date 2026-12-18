@@ -472,6 +472,110 @@ consoleText = evalc(['cycleFreeFlux([1; 1; 1; 0; 0], 0*toyModel.c, lessEqualMode
     'struct(''debug'', 1));']);
 assert(contains(consoleText, 'No solution found with approach: regularised'), 'The failure must be printed.');
 
+%% Exact zeros: the loop flux left by the regularised approach is removed exactly (param.exactZero)
+% loop model of PR #2742: path R1: A -> D, loop A -> B -> C -> A, exchanges of A and D
+loopModel = createModel();
+loopModel = addMultipleMetabolites(loopModel, {'A[c]', 'B[c]', 'C[c]', 'D[c]'});
+loopModel = addReaction(loopModel, 'EX_A', 'reactionFormula', 'A[c] <=> ', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'EX_D', 'reactionFormula', 'D[c] <=> ', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'R1', 'reactionFormula', 'A[c] -> D[c]', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'LOOP1', 'reactionFormula', 'A[c] -> B[c]', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'LOOP2', 'reactionFormula', 'B[c] -> C[c]', 'printLevel', 0);
+loopModel = addReaction(loopModel, 'LOOP3', 'reactionFormula', 'C[c] -> A[c]', 'printLevel', 0);
+loopModel.lb(:) = -1000;
+loopModel.ub(:) = 1000;
+loopModel.lb(3:6) = 0;
+loopInternal = logical([0; 0; 1; 1; 1; 1]);
+feasTol = getCobraSolverParams('LP', 'feasTol');
+% the constraints a returned flux vector must satisfy, to feasTol
+meetsConstraints = @(model, v) norm(model.S * v - model.b, inf) <= feasTol ...
+    && all(v >= model.lb - feasTol) && all(v <= model.ub + feasTol);
+% a flux from the regularised problem: the solver meets S*v = b to its feasibility tolerance,
+% which is feasTol, on its own scaled problem, so the residual of the returned flux can reach
+% feasTol (0.95*feasTol with gurobi 11 and 0.79*feasTol with pdco here) or exceed it slightly;
+% 10*feasTol, the factor of the default eta of cycleFreeFlux, leaves a margin. The result of the
+% exact-zero LP is checked by cycleFreeFlux to feasTol before it is returned, so it keeps feasTol.
+regularisedTol = 10 * feasTol;
+meetsRegularised = @(model, v) norm(model.S * v - model.b, inf) <= regularisedTol ...
+    && all(v >= model.lb - regularisedTol) && all(v <= model.ub + regularisedTol);
+
+% (a) every loop flux, from none to 100, is removed exactly
+for loopFlux = [0, 1e-8, 1e-6, 1e-4, 1e-3, 5e-3, 1e-2, 1, 100]
+    [vLoop, ~, loopInfo] = cycleFreeFlux([-1; 1; 1; loopFlux; loopFlux; loopFlux], zeros(6, 1), ...
+        loopModel, loopInternal);
+    assert(all(vLoop(4:6) == 0), sprintf('The loop flux %g must be removed exactly.', loopFlux));
+    assert(vLoop(3) > 0, 'The path flux must stay.');
+    assert(meetsConstraints(loopModel, vLoop), 'The cycle-free flux must meet the constraints.');
+    assert(loopInfo.applied, 'The exact-zero LP result must be returned.');
+    assert(loopInfo.residualSteadyState <= feasTol && loopInfo.maxBoundViolation <= feasTol, ...
+        'The recorded residuals must be within feasTol.');
+end
+
+% (b) a loop reaction forced by its bounds keeps its forced flux
+forcedLoopModel = loopModel;
+forcedLoopModel.lb(4) = 0.5;
+[vForcedLoop, ~, forcedInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), forcedLoopModel, loopInternal);
+assert(vForcedLoop(4) >= 0.5 - feasTol, 'A forced reaction must keep its forced flux.');
+assert(meetsConstraints(forcedLoopModel, vForcedLoop), 'The forced flux must meet the constraints.');
+assert(forcedInfo.applied, 'The exact-zero LP must be solved with a forced reaction.');
+
+% (c) switched off, the regularised result is returned
+[vRegularised, ~, offInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal, ...
+    struct('exactZero', false));
+assert(~offInfo.applied && isnan(offInfo.stat), 'exactZero = false must not run the exact-zero LP.');
+assert(meetsRegularised(loopModel, vRegularised), 'The regularised flux must meet the constraints.');
+
+% (d) an input off steady state: the regularised problem absorbs it, the exact-zero LP cannot
+offSteadyState = [-1; 1 + 1e-4; 1; 1; 1; 1];
+lastwarn('');
+[vFallbackEz, ~, fallbackInfo] = cycleFreeFlux(offSteadyState, zeros(6, 1), loopModel, loopInternal);
+[~, fallbackWarningId] = lastwarn;
+vNoExactZero = cycleFreeFlux(offSteadyState, zeros(6, 1), loopModel, loopInternal, struct('exactZero', false));
+assert(~fallbackInfo.applied, 'An unsolved exact-zero LP must not be applied.');
+assert(strcmp(fallbackWarningId, 'COBRA:cycleFreeFlux:exactZeroFallback'), 'The fallback must be warned about.');
+assert(isequal(vFallbackEz, vNoExactZero), 'The fallback must return the regularised result.');
+
+% (e) two flux vectors at once: one record each
+[vTwo, ~, twoInfo] = cycleFreeFlux([[-1; 1; 1; 1; 1; 1], [-2; 2; 2; 1e-3; 1e-3; 1e-3]], zeros(6, 2), ...
+    loopModel, loopInternal);
+assert(isequal(size(twoInfo), [1, 2]) && all([twoInfo.applied]), 'Each vector must have its own record.');
+for col = 1:2
+    assert(all(vTwo(4:6, col) == 0) && meetsConstraints(loopModel, vTwo(:, col)), ...
+        sprintf('Vector %d must be cycle free with exact zeros.', col));
+end
+
+% (f) relaxed bounds
+[vRelaxed, ~, relaxedInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal, ...
+    struct('relaxBounds', true));
+assert(relaxedInfo.applied && all(vRelaxed(4:6) == 0) && meetsConstraints(loopModel, vRelaxed), ...
+    'With relaxed bounds the loop flux must be removed exactly.');
+
+% (g) the lp approach returns a vertex itself: no exact-zero LP
+[vLp, ~, lpInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal, struct('approach', 'lp'));
+assert(~lpInfo.applied && all(vLp(4:6) == 0), 'The lp approach must give exact zeros without the exact-zero LP.');
+
+% (h) the two-output call is unchanged
+[vTwoOutputs, consistentTwoOutputs] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal);
+assert(all(vTwoOutputs(4:6) == 0) && islogical(consistentTwoOutputs), 'The two-output call must work.');
+
+% (i) a basic solution is requested: given by gurobi; a solver without a basis still gives a result
+if ismember('gurobi', solverPkgs.LP)
+    changeCobraSolver('gurobi', 'LP', 0);
+    [~, ~, gurobiInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal);
+    assert(gurobiInfo.applied && gurobiInfo.basic, 'gurobi must return a basic solution.');
+end
+if changeCobraSolver('pdco', 'LP', 0)
+    [vPdco, ~, pdcoInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal);
+    assert(~pdcoInfo.basic, 'pdco gives no basic solution.');
+    % without the exact-zero LP (if pdco does not solve it) the result is the regularised one
+    if pdcoInfo.applied
+        assert(meetsConstraints(loopModel, vPdco), 'Without a basis the result must still meet the constraints.');
+    else
+        assert(meetsRegularised(loopModel, vPdco), 'Without a basis the result must still meet the constraints.');
+    end
+end
+changeCobraSolver(solverPkgs.LP{1}, 'LP', 0);
+
 %% A solver that returns an inaccurate or no solution, in place of solveCobraQP
 % no input makes gurobi fail on this small problem: the solver is replaced by a function that
 % returns the status asked for (status 3, inaccurate, or status 0 with a working LP solver)

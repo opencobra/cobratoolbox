@@ -1,0 +1,21 @@
+26.1.0.3276743 (R2026a) Update 3; code develop; cycleFreeFlux /tmp/claude-1000/s/819625332921/scratchpad/orig/src/analysis/thermo/thermoFBA/cycleFreeFlux.m
+Recon3DModel_301: 10600 reactions, 8791 internal (SIntRxnBool), exchanges fixed to 0
+nullspace of S(:, internal): rank 5597, dimension 3194, |S Z|inf 9.58e-13 (0.4 s)
+row max |Z| (columns scaled to max 1), counts per interval:
+  [0, 1e-15): 2204
+  [1e-15, 1e-12): 0
+  [1e-12, 1e-10): 0
+  [1e-10, 1e-08): 0
+  [1e-08, 1e-06): 0
+  [1e-06, 0.0001): 0
+  [0.0001, 0.01): 5
+  [0.01, 1): 4544
+  [1, Inf): 2038
+
+closed, internal reversible: flux consistent 6587 internal (833.0 s)
+  support at tol 1e-12   6587; consistent but not supported    0; supported but not consistent    0
+  support at tol 1e-10   6587; consistent but not supported    0; supported but not consistent    0
+  support at tol 1e-09   6587; consistent but not supported    0; supported but not consistent    0
+  support at tol 1e-08   6587; consistent but not supported    0; supported but not consistent    0
+  support at tol 1e-06   6587; consistent but not supported    0; supported but not consistent    0
+  support at tol 0.0001  6587; consistent but not supported    0; supported but not consistent    0

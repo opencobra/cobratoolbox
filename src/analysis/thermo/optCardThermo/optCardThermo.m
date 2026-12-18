@@ -74,7 +74,11 @@ function solution = optCardThermo(model, param)
 %                   * .thermoConsistencyMethod - method to check thermo consistency, default: 'cycleFreeFlux'
 %                   * .bigNum - definition of a large positive number (Default value = 1e6)
 %                   * .nbMaxIteration - stopping criteria - number maximal of iteration (Default value = 100)
-%                   * .epsilon - stopping criteria - (Default value = 10e-6)
+%                   * .epsilon - minimum flux imposed on active reactions and on the production of present metabolites; reactions whose bounds cannot reach it are not tested. A modelling threshold: it no longer decides what is nonzero (see certifySigns) (Default value = feasTol)
+%                   * .certifySigns - {0, (1)} where 1 = after a cycleFreeFlux repair, the nonzero fluxes
+%                     are those whose sign certifyFluxSigns certifies; 0 = abs(v) >= epsilon, as before.
+%                     Behaviour change (2026): on by default.
+%                   * .exactZero - passed to cycleFreeFlux (see there); default: cycleFreeFlux's default (1)
 %                   * .theta - parameter of the approximation (Default value = 2)
 %                              For a sufficiently large theta, the Capped-L1 approximate problem
 %                              and the original cardinality optimisation problem are have the same set of optimal solutions
@@ -405,7 +409,7 @@ end
 %                              For a sufficiently large parameter , the Capped-L1 approximate problem
 %                              and the original cardinality optimisation problem are have the same set of optimal solutions
 %                   * .thetaMultiplier - at each iteration: theta = theta*thetaMultiplier
-%                   * .epsilon - Smallest value considered non-zero (Default value feasTol*1000)
+%                   * .epsilon - minimum flux imposed on active reactions and on the production of present metabolites; reactions whose bounds cannot reach it are not tested. A modelling threshold: it no longer decides what is nonzero (see certifySigns) (Default value feasTol)
 
 forcedIntRxnBool = (model.lb>0 | model.ub<0) & model.SConsistentRxnBool;
 
@@ -1445,6 +1449,9 @@ cycleFreeFluxParam.debug=param.debug;
 cycleFreeFluxParam.relaxBounds=param.relaxBounds;
 cycleFreeFluxParam.acceptRepairedFlux=param.acceptRepairedFlux;
 cycleFreeFluxParam.epsilon = param.epsilon;
+if isfield(param, 'exactZero')
+    cycleFreeFluxParam.exactZero = param.exactZero;
+end
 
 if solution.stat==1 
     if any(strcmp(param.thermoConsistencyMethod,{'cycleFreeFlux','signProduct','cardOpt','v2QNty'}))
@@ -1521,7 +1528,20 @@ if solution.stat==1
                     end
                     
                     %update the set of nonzero fluxes
-                    nonZeroFluxBool = abs(solution.v)>=param.epsilon;
+                    if ~isfield(param, 'certifySigns') || param.certifySigns
+                        % nonzero only if the sign is certified by an exactly feasible flux
+                        certifyModel = struct('S', model.S, 'lb', model.lb, 'ub', model.ub);
+                        if isfield(model, 'b')
+                            certifyModel.b = model.b;
+                        end
+                        if isfield(model, 'csense')
+                            certifyModel.csense = model.csense;
+                        end
+                        signClass = certifyFluxSigns(certifyModel, solution.v, struct('feasTol', feasTol));
+                        nonZeroFluxBool = signClass == 1 | signClass == -1;
+                    else
+                        nonZeroFluxBool = abs(solution.v)>=param.epsilon;
+                    end
                     
                     if param.relaxBounds
                         %identify non-zero fluxes outside the bounds due to bound relaxation
