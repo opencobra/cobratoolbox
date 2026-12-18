@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-1041 known defects in 566 functions (366 wrong-result, 326 error, 89 unusable-option, 183 cosmetic, 77 limitation).
+1039 known defects in 564 functions (365 wrong-result, 326 error, 88 unusable-option, 183 cosmetic, 77 limitation).
 
 ## Summary
 
@@ -233,8 +233,6 @@
 | `src/analysis/subspaces/lsqr/lsqr.m` | cosmetic | The x = 0 message is printed even when show = 0 | `test/verifiedTests/analysis/testSubspaces/testLsqr.m` |
 | `src/analysis/subspaces/lsqr/lsqr.m` | error | r1norm and r2norm are not assigned when A'*b = 0 | `test/verifiedTests/analysis/testSubspaces/testLsqr.m` |
 | `src/analysis/subspaces/lsqr/lsqrtest.m` | cosmetic | The function handle is printed by a statement without a semicolon | `test/verifiedTests/analysis/testSubspaces/testLsqrtest.m` |
-| `src/analysis/subspaces/nullspace/nullSpaceOperator.m` | unusable-option | The option scale = 0 always fails | `test/verifiedTests/analysis/testSubspaces/testNullSpaceOperator.m` |
-| `src/analysis/subspaces/rank/getRankLUSOL.m` | wrong-result | q is wrong when A has a zero column | `test/verifiedTests/analysis/testRank/testGetRankLUSOL.m` |
 | `src/analysis/thermo/directionalityReport/directionalityChangeReport.m` | wrong-result | The descriptions of the bydGt0LHS and bydGt0RHS classes state the wrong probability bound | `test/verifiedTests/analysis/testThermo/testDirectionalityChangeReport.m` |
 | `src/analysis/thermo/directionalityReport/directionalityChangeReport.m` | wrong-result | Two pairs of classes are written to the same file, so one class of each pair is lost | `test/verifiedTests/analysis/testThermo/testDirectionalityChangeReport.m` |
 | `src/analysis/thermo/directionalityReport/directionalityStats.m` | wrong-result | The printed Reverse -> Reverse count is the number of reverse -> reversible reactions | `test/verifiedTests/analysis/testThermo/testDirectionalityStats.m` |
@@ -3338,28 +3336,6 @@
 - **Expected**: no output for the assignment (debug leftover)
 - **Source lines**: 33
 - **Documented in**: `test/verifiedTests/analysis/testSubspaces/testLsqrtest.m`
-
-### `src/analysis/subspaces/nullspace/nullSpaceOperator.m`
-
-#### The option scale = 0 always fails
-
-- **Severity**: unusable-option
-- **Trigger**: nullSpaceOperator(sparse([1 -1 0 0; 0 1 -1 0]), 0, 0)
-- **Observed**: "Unrecognized function or variable 'A'." at line 151 (R2025a, 2026-11-15); A (and Cinv, used on line 227) are assigned only on lines 79-81 inside "if scale"
-- **Expected**: the operator of the unscaled S (INPUTS: "scale: {(1), 0} geometric mean scaling of S"), e.g. rank 2 for the matrix above, as with scale = 1
-- **Source lines**: 72-90, 151, 227
-- **Documented in**: `test/verifiedTests/analysis/testSubspaces/testNullSpaceOperator.m`
-
-### `src/analysis/subspaces/rank/getRankLUSOL.m`
-
-#### q is wrong when A has a zero column
-
-- **Severity**: wrong-result
-- **Trigger**: [rankA, p, q] = getRankLUSOL([0 1 2; 0 2 5])
-- **Observed**: rankA = 2, q = [2; 1; 1] (R2025a, 2026-11-15, LUSOL); q(1:2) = [2 1] includes the zero column 1 (rank(A(:, q(1:2))) = 1), column 3 is missing and 1 is repeated. [1 0 2; 2 0 5; 1 0 1] gives q = [2; 1; 2]. The pivot order of the reduced matrix A(:, ~bool) (line 65) is used as column indices of A, then ind(bool) is appended (lines 199-201)
-- **Expected**: q a permutation of 1:3 with q(1:2) = the independent columns 2 and 3 and q(3) = 1 (OUTPUTS: "q(1:rankA) gives indices of independent columns"; comment of line 198: "pad out q in case some columns are dropped")
-- **Source lines**: 62-66, 199-201
-- **Documented in**: `test/verifiedTests/analysis/testRank/testGetRankLUSOL.m`
 
 ### `src/analysis/thermo/directionalityReport/directionalityChangeReport.m`
 
