@@ -1,0 +1,6 @@
+T006 named tests before any edit (26.1.0.3276743 (R2026a) Update 3, fast mode, LP/QP gurobi)
+testFASTCC.m	passed	0.6 s
+testFindSparseMode.m	passed	0.1 s
+testLP10.m	passed	4.2 s
+testCycleFreeFlux.m	passed	9.1 s
+testCheckModelProperties.m	passed	9.6 s

@@ -1,0 +1,12 @@
+26.1.0.3276743 (R2026a) Update 3; SC-007/SC-009: develop code against the feature with zeroNoise 0, basicSolution 0, exactZero false, certifySigns false
+findThermoConsistentFluxSubset ecoliRxnBool (isequal)          true
+findThermoConsistentFluxSubset ecoliFwd (isequal)              true
+findThermoConsistentFluxSubset ecoliRev (isequal)              true
+findThermoConsistentFluxSubset loopRxnBoolSeed1 (isequal)      true
+findThermoConsistentFluxSubset loopRxnBoolSeed2 (isequal)      true
+findThermoConsistentFluxSubset loopRxnBoolSeed3 (isequal)      true
+findThermoConsistentFluxSubset loopRxnBoolSeed4 (isequal)      true
+findThermoConsistentFluxSubset loopRxnBoolSeed5 (isequal)      true
+e_coli_core FBA, gurobi, zeroNoise 0: equal to thermo-before.mat true
+e_coli_core FBA, mosek, zeroNoise 0: max difference 0 <= 1e-12 true
+overall true

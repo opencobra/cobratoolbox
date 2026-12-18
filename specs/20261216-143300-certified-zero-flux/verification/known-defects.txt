@@ -1,0 +1,5 @@
+T035 (FR-014): python3 .github/scripts/known_defects.py, 2026-12-16
+before (develop 513df9744): 1037 known defects in 564 functions (364 wrong-result, 326 error, 89 unusable-option, 183 cosmetic, 75 limitation)
+after: 1041 known defects in 566 functions (366 wrong-result, 326 error, 89 unusable-option, 183 cosmetic, 77 limitation)
+added: fastcc.m wrong-result (forced sub-epsilon reactions, lines 122, 180) and limitation (absolute noise allowance); LP10.m wrong-result (adaptive scaling, lines 50-55); findSparseMode.m limitation (support test, line 71)
+functions under test edited: none

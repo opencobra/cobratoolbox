@@ -1,0 +1,11 @@
+26.1.0.3276743 (R2026a) Update 3; LP gurobi; Recon3DModel_301 checkModelProperties, rng(0)
+thermo consistent 0, fwd 0, rev 0; total 86.0 s
+  step rankFRvanilla                                 0.3 s
+  step findSExRxnInd                                 0.1 s
+  step findMassLeaksAndSiphons                       2.3 s
+  step findStoichConsistentSubset                    26.8 s
+  step findFluxConsistentSubset                      1.8 s
+  step findThermoConsistentFluxSubset                54.6 s
+  step rankFR                                        0.0 s
+  step rankFRV                                       0.0 s
+  step rankS                                         0.1 s

@@ -3,7 +3,7 @@
 > **Generated file: do not edit by hand.** It is built from the "Known defects documented" section of each test header by `python3 .github/scripts/known_defects.py` (Constitution III-Defects).
 > It is a snapshot: a function may have been changed or fixed since an entry was written. When you rely on an entry or work on resolving a defect, re-check it against the current source, then update the test header and regenerate this file.
 
-1037 known defects in 564 functions (364 wrong-result, 326 error, 89 unusable-option, 183 cosmetic, 75 limitation).
+1039 known defects in 564 functions (365 wrong-result, 326 error, 88 unusable-option, 183 cosmetic, 77 limitation).
 
 ## Summary
 
@@ -233,8 +233,6 @@
 | `src/analysis/subspaces/lsqr/lsqr.m` | cosmetic | The x = 0 message is printed even when show = 0 | `test/verifiedTests/analysis/testSubspaces/testLsqr.m` |
 | `src/analysis/subspaces/lsqr/lsqr.m` | error | r1norm and r2norm are not assigned when A'*b = 0 | `test/verifiedTests/analysis/testSubspaces/testLsqr.m` |
 | `src/analysis/subspaces/lsqr/lsqrtest.m` | cosmetic | The function handle is printed by a statement without a semicolon | `test/verifiedTests/analysis/testSubspaces/testLsqrtest.m` |
-| `src/analysis/subspaces/nullspace/nullSpaceOperator.m` | unusable-option | The option scale = 0 always fails | `test/verifiedTests/analysis/testSubspaces/testNullSpaceOperator.m` |
-| `src/analysis/subspaces/rank/getRankLUSOL.m` | wrong-result | q is wrong when A has a zero column | `test/verifiedTests/analysis/testRank/testGetRankLUSOL.m` |
 | `src/analysis/thermo/directionalityReport/directionalityChangeReport.m` | wrong-result | The descriptions of the bydGt0LHS and bydGt0RHS classes state the wrong probability bound | `test/verifiedTests/analysis/testThermo/testDirectionalityChangeReport.m` |
 | `src/analysis/thermo/directionalityReport/directionalityChangeReport.m` | wrong-result | Two pairs of classes are written to the same file, so one class of each pair is lost | `test/verifiedTests/analysis/testThermo/testDirectionalityChangeReport.m` |
 | `src/analysis/thermo/directionalityReport/directionalityStats.m` | wrong-result | The printed Reverse -> Reverse count is the number of reverse -> reversible reactions | `test/verifiedTests/analysis/testThermo/testDirectionalityStats.m` |
@@ -682,11 +680,15 @@
 | `src/dataIntegration/metabotools/statisticsAddedExchanges.m` | cosmetic | The sample counter is printed for every sample | `test/verifiedTests/dataIntegration/testMetaboTools/testStatisticsAddedExchanges.m` |
 | `src/dataIntegration/metabotools/statisticsAddedExchanges.m` | wrong-result | The table is not ordered by frequency as documented; the sorted copy goes to a differently spelled variable | `test/verifiedTests/dataIntegration/testMetaboTools/testStatisticsAddedExchanges.m` |
 | `src/dataIntegration/metanetxMapper/metanetxMapper.m` | error | Name search stops with an error when the search replies have the same field order | `test/verifiedTests/dataIntegration/testMetanetxMapper/testMetanetxMapper.m` |
+| `src/dataIntegration/transcriptomics/FASTCORE/LP10.m` | wrong-result | Adaptive scaling can put the core threshold at noise level | `test/verifiedTests/analysis/testFASTCORE/testLP10.m` |
 | `src/dataIntegration/transcriptomics/FASTCORE/LP10weighted.m` | wrong-result | A nonzero right hand side b is not scaled with the bounds | `test/verifiedTests/analysis/testFASTCORE/testLP10weighted.m` |
 | `src/dataIntegration/transcriptomics/FASTCORE/LP3.m` | cosmetic | The optional input basis is ignored | `test/verifiedTests/analysis/testFASTCORE/testLP3.m` |
 | `src/dataIntegration/transcriptomics/FASTCORE/LP7.m` | cosmetic | The optional input basis is ignored | `test/verifiedTests/analysis/testFASTCORE/testLP7.m` |
+| `src/dataIntegration/transcriptomics/FASTCORE/fastcc.m` | wrong-result | A reaction whose bounds exclude zero but lie below 0.99*epsilon is never flux consistent | `test/verifiedTests/analysis/testFASTCORE/testFASTCC.m` |
+| `src/dataIntegration/transcriptomics/FASTCORE/fastcc.m` | limitation | The noise allowance of the support test is absolute | `test/verifiedTests/analysis/testFASTCORE/testFASTCC.m` |
 | `src/dataIntegration/transcriptomics/FASTCORE/findSparseMode.m` | wrong-result | An empty set P returns no support although reactions of J carry flux | `test/verifiedTests/analysis/testFASTCORE/testFindSparseMode.m` |
 | `src/dataIntegration/transcriptomics/FASTCORE/findSparseMode.m` | error | Omitting the documented optional inputs stops with an error | `test/verifiedTests/analysis/testFASTCORE/testFindSparseMode.m` |
+| `src/dataIntegration/transcriptomics/FASTCORE/findSparseMode.m` | limitation | The support test has an absolute noise allowance | `test/verifiedTests/analysis/testFASTCORE/testFindSparseMode.m` |
 | `src/dataIntegration/transcriptomics/MOOMIN/writeMoominOutput.m` | wrong-result | The json format writes colour names without quotes | `test/verifiedTests/dataIntegration/testMOOMIN/testWriteMoominOutput.m` |
 | `src/dataIntegration/transcriptomics/SWIFTCORE/core.m` | cosmetic | An infeasible LP ends with MATLAB's unassigned-output error | `test/verifiedTests/dataIntegration/testSWIFTCORE/testCore.m` |
 | `src/dataIntegration/transcriptomics/SWIFTCORE/core.m` | wrong-result | The weights of reversible and irreversible reactions are given to the wrong reactions | `test/verifiedTests/dataIntegration/testSWIFTCORE/testCore.m` |
@@ -3334,28 +3336,6 @@
 - **Expected**: no output for the assignment (debug leftover)
 - **Source lines**: 33
 - **Documented in**: `test/verifiedTests/analysis/testSubspaces/testLsqrtest.m`
-
-### `src/analysis/subspaces/nullspace/nullSpaceOperator.m`
-
-#### The option scale = 0 always fails
-
-- **Severity**: unusable-option
-- **Trigger**: nullSpaceOperator(sparse([1 -1 0 0; 0 1 -1 0]), 0, 0)
-- **Observed**: "Unrecognized function or variable 'A'." at line 151 (R2025a, 2026-11-15); A (and Cinv, used on line 227) are assigned only on lines 79-81 inside "if scale"
-- **Expected**: the operator of the unscaled S (INPUTS: "scale: {(1), 0} geometric mean scaling of S"), e.g. rank 2 for the matrix above, as with scale = 1
-- **Source lines**: 72-90, 151, 227
-- **Documented in**: `test/verifiedTests/analysis/testSubspaces/testNullSpaceOperator.m`
-
-### `src/analysis/subspaces/rank/getRankLUSOL.m`
-
-#### q is wrong when A has a zero column
-
-- **Severity**: wrong-result
-- **Trigger**: [rankA, p, q] = getRankLUSOL([0 1 2; 0 2 5])
-- **Observed**: rankA = 2, q = [2; 1; 1] (R2025a, 2026-11-15, LUSOL); q(1:2) = [2 1] includes the zero column 1 (rank(A(:, q(1:2))) = 1), column 3 is missing and 1 is repeated. [1 0 2; 2 0 5; 1 0 1] gives q = [2; 1; 2]. The pivot order of the reduced matrix A(:, ~bool) (line 65) is used as column indices of A, then ind(bool) is appended (lines 199-201)
-- **Expected**: q a permutation of 1:3 with q(1:2) = the independent columns 2 and 3 and q(3) = 1 (OUTPUTS: "q(1:rankA) gives indices of independent columns"; comment of line 198: "pad out q in case some columns are dropped")
-- **Source lines**: 62-66, 199-201
-- **Documented in**: `test/verifiedTests/analysis/testRank/testGetRankLUSOL.m`
 
 ### `src/analysis/thermo/directionalityReport/directionalityChangeReport.m`
 
@@ -7866,6 +7846,17 @@
 - **Source lines**: 137
 - **Documented in**: `test/verifiedTests/dataIntegration/testMetanetxMapper/testMetanetxMapper.m`
 
+### `src/dataIntegration/transcriptomics/FASTCORE/LP10.m`
+
+#### Adaptive scaling can put the core threshold at noise level
+
+- **Severity**: wrong-result
+- **Trigger**: adaptiveScalingFlag = 1 when min(v(K)) from LP7 is near solver noise, e.g. the ill-scaled ME_matrix_GlcAer_WT
+- **Observed**: (reported by the rFASTCORMICS developers) the threshold 10*min(v(K)) is taken without scaling, so the support test of findSparseMode admits noise; each sparse mode is optimal but their union is an inconsistent model (consistent outputs for 9 of 20 models with adaptive scaling, 20 of 20 with the fixed factor)
+- **Expected**: the support is decided on the unscaled solution with exact zeros or certified signs; see specs/20261216-143300-certified-zero-flux/follow-up-fastcc.md
+- **Source lines**: 50-55
+- **Documented in**: `test/verifiedTests/analysis/testFASTCORE/testLP10.m`
+
 ### `src/dataIntegration/transcriptomics/FASTCORE/LP10weighted.m`
 
 #### A nonzero right hand side b is not scaled with the bounds
@@ -7899,6 +7890,26 @@
 - **Source lines**: 58, 69-74
 - **Documented in**: `test/verifiedTests/analysis/testFASTCORE/testLP7.m`
 
+### `src/dataIntegration/transcriptomics/FASTCORE/fastcc.m`
+
+#### A reaction whose bounds exclude zero but lie below 0.99*epsilon is never flux consistent
+
+- **Severity**: wrong-result
+- **Trigger**: fastcc on a feasible model with such a reaction, e.g. the Harvey whole-body model with epsilon = 1e-5: Diet_EX_vitd3[d] (ub -7.0e-6) and Diet_EX_adpcbl[d] (bounds [-4.3e-6, -2.9e-6])
+- **Observed**: (feature 20261216-143300-certified-zero-flux, exploration E9-E14) both are reported flux inconsistent: LP7 rewards only |v_j| >= epsilon and the support is abs(v) >= 0.99*epsilon
+- **Expected**: in a feasible model such a reaction is nonzero in every steady state, so it is flux consistent; see specs/20261216-143300-certified-zero-flux/follow-up-fastcc.md
+- **Source lines**: 122, 180
+- **Documented in**: `test/verifiedTests/analysis/testFASTCORE/testFASTCC.m`
+
+#### The noise allowance of the support test is absolute
+
+- **Severity**: limitation
+- **Trigger**: any model whose columns have coefficients far from 1
+- **Observed**: abs(v) >= 0.99*epsilon allows 0.01*epsilon of noise whatever the coefficients of the column, too loose for large coefficients and too tight for small ones
+- **Expected**: support decided on exact zeros from the solver layer or on certified signs (certifyFluxSigns); see follow-up-fastcc.md
+- **Source lines**: 122, 180
+- **Documented in**: `test/verifiedTests/analysis/testFASTCORE/testFASTCC.m`
+
 ### `src/dataIntegration/transcriptomics/FASTCORE/findSparseMode.m`
 
 #### An empty set P returns no support although reactions of J carry flux
@@ -7917,6 +7928,15 @@
 - **Observed**: (R2025a, gurobi, 2026-11-23) error "Not enough input arguments." at line 43 with 6 inputs and at line 50 with 7 or 8 inputs: lines 43 and 50 call isempty on adaptiveScalingFlag and nonPen without checking that they were passed, and the defaults of epsilon (line 40) and basis (line 36) can therefore never be used
 - **Expected**: the help text lists adaptiveScalingFlag, basis and nonPen as OPTIONAL INPUT and gives epsilon a default, so the call with 6 inputs returns the support [1; 2; 3] that the full call findSparseMode([1 2], 3, false, model, LPproblem, 1e-4, 0, [], []) returns
 - **Source lines**: 36, 40, 43, 50
+- **Documented in**: `test/verifiedTests/analysis/testFASTCORE/testFindSparseMode.m`
+
+#### The support test has an absolute noise allowance
+
+- **Severity**: limitation
+- **Trigger**: any LP10 solution with noise entries above 0.99*epsilon, or with flux below it
+- **Observed**: the support is abs(v) >= 0.99*epsilon, whatever the coefficients of the columns
+- **Expected**: support decided on exact zeros from the solver layer or on certified signs; see specs/20261216-143300-certified-zero-flux/follow-up-fastcc.md
+- **Source lines**: 71
 - **Documented in**: `test/verifiedTests/analysis/testFASTCORE/testFindSparseMode.m`
 
 ### `src/dataIntegration/transcriptomics/MOOMIN/writeMoominOutput.m`

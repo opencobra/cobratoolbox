@@ -329,9 +329,24 @@ end
 %%
 t = etime(clock, t_start);
 
+% solver noise in continuous variables as exact zeros (zeroSolutionNoise); integer variables are kept
+zeroNoiseReport = struct('applied', false, 'nZeroed', 0, 'nRestored', 0, 'maxEqualityChange', 0, ...
+    'maxInequalityIncrease', 0, 'objectiveChange', 0);
+if solStat == 1 && isfield(cobraParams, 'zeroNoise') && ~isempty(cobraParams.zeroNoise) && cobraParams.zeroNoise ...
+        && numel(x) == size(A, 2)
+    [x, zeroNoiseReport] = zeroSolutionNoise(struct('A', A, 'b', b, 'csense', csense, 'lb', lb, 'ub', ub, ...
+        'c', c, 'F', F, 'vartype', vartype), x, cobraParams.feasTol, cobraParams.optTol);
+    if zeroNoiseReport.nZeroed > 0 && ~isempty(f)
+        % f is c'*x + 0.5*x'*F*x of the solver's vector
+        f = f + zeroNoiseReport.objectiveChange;
+    end
+end
+
 solution.obj = f;
 solution.solver = solver;
 solution.stat = solStat;
 solution.origStat = stat;
 solution.time = t;
 solution.full = x;
+solution.zeroNoise = zeroNoiseReport;
+solution.solutionType = 'unknown';

@@ -1,0 +1,12 @@
+T001 loop residue before (develop 513df9744), MATLAB 26.1.0.3276743 (R2026a) Update 3, gurobi 13.0.3 (LP/QP), feasTol 1e-06
+approach        loop in |     loop out       R1 out      |Sv|inf
+regularised       0e+00 |    0.000e+00     0.999999     1.01e-06
+regularised       1e-08 |    4.715e-07     0.999999     1.03e-06
+regularised       1e-06 |    6.657e-07     0.999999     1.02e-06
+regularised       1e-04 |    2.584e-06     0.999999     1.45e-06
+regularised       1e-03 |    5.131e-06     0.999999     1.66e-06
+regularised       5e-03 |    2.042e-06     0.999999     8.81e-07
+regularised       1e-02 |    1.276e-06     0.999999     1.22e-06
+regularised       1e+00 |    1.931e-06     0.999999     9.54e-07
+regularised       1e+02 |    2.664e-06     0.999999     8.18e-07
+lp           (all 9 sizes) |  0.000e+00     1.000000     0.00e+00

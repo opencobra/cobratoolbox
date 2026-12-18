@@ -1,0 +1,18 @@
+T014 (US1 neighbours) R2026a Update 3; LP/QP/MILP gurobi (mosek, glpk where a test loops over solvers); run by name from the repository tree with matlab -batch, 2026-12-16.
+RESULT testSolveCobraLP PASSED 14.5 s
+RESULT testSolveCobraQP PASSED 1.2 s
+RESULT testSolveCobraMILP PASSED 5.2 s
+RESULT testSolveCobraMIQP PASSED 0.4 s
+RESULT testDuals PASSED 0.6 s
+RESULT testDualRCostDefinition PASSED 1.4 s
+RESULT testGurobiSettings PASSED 2.5 s
+RESULT testGetCobraSolverParams PASSED 0.1 s
+RESULT testGetCobraSolverParamsOptionsForType PASSED 0.1 s
+RESULT testChangeCobraSolverParams PASSED 0.1 s
+RESULT testCobraSolverState PASSED 2.4 s
+RESULT testSolverAbstractionRouting PASSED 3.2 s
+RESULT testMapSolverStatus PASSED 0.2 s
+RESULT testGurobiWarmstartBasis PASSED 1.0 s
+RESULT testInspectMosekProb PASSED 0.7 s
+RESULT testFBA PASSED 2.9 s
+testGetCobraSolverParamsOptionsForType pins the parameter list of each problem type; its expected lists were extended with zeroNoise (LP, QP, CLP, MILP, MIQP) and basicSolution (LP). testSolveCobraMILP and testSolveCobraMIQP first failed on an empty csense (zeroSolutionNoise now reads it as all 'E', as the interfaces do).

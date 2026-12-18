@@ -1,0 +1,5 @@
+T014 (US1) R2026a Update 3; LP/QP/MILP gurobi (mosek, glpk where a test loops over solvers); run by name from the repository tree with matlab -batch, 2026-12-16.
+RESULT testSolutionNoiseZeros PASSED 3.3 s
+sections (a)-(f) direct; (g)-(i) end to end over LP glpk, gurobi, mosek; QP gurobi, mosek; MILP glpk, gurobi.
+Test-first: before the interfaces were wired, (a)-(f) passed and the test stopped at line 127 (no solution.zeroNoise), as expected.
+Pre-existing, not changed: mosek prints 'Dual optimality condition in solveCobraQP not satisfied, residual = 2' on the maximising QP of section (g); develop's solveCobraQP prints the same.

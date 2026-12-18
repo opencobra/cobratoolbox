@@ -1,4 +1,4 @@
-function nullS = nullSpaceOperator(S, scale, printLevel)
+function nullS = nullSpaceOperator(S, scale, printLevel, lusolOptions)
 % Uses LUSOL to compute a nullspace operator `nullS`
 % We assume `S` is `m x n` with :math:`m < n` with rank `r`.
 % First `nullS = nullSpaceOperator(S)`
@@ -16,12 +16,18 @@ function nullS = nullSpaceOperator(S, scale, printLevel)
 %
 % USAGE:
 %
-%    nullS = nullSpaceOperator(S, scale, printLevel)
+%    nullS = nullSpaceOperator(S, scale, printLevel, lusolOptions)
 %
 % INPUTS:
 %    S:             `m x n` matrix
+%
+% OPTIONAL INPUTS:
 %    scale:         {(1), 0} geometric mean scaling of `S`
 %    printLevel:    {(1), 0}
+%    lusolOptions:  structure of `lusol_obj.luset()` options (glnxa64, maci64); each
+%                   field given overrides the default, e.g. `nzinit`, `pivot`, `Ltol1`.
+%                   Default: LUSOL defaults (threshold partial pivoting, Ltol1 10)
+%                   with initial storage `nzinit = min(5e8, max(1e5, 5*nnz(S)))`.
 %
 % OUTPUT:
 %    nullS:         nullspace operator to be used with `nullSpaceOperatorApply.m`
@@ -34,18 +40,37 @@ function nullS = nullSpaceOperator(S, scale, printLevel)
 %    to the matlab path. See https://github.com/nwh/lusol
 %    see also https://web.stanford.edu/group/SOL/software/lusol/
 %
+%    Initial storage, December 2026 (feature 20261217-190153-lusol-nullspace-accuracy):
+%    with LUSOL's default `nzinit = 0`, the factorisation of a 78,381 x 57,983 matrix
+%    (the transposed stoichiometric matrix of a whole-body model) returned the expected
+%    rank but one column of the nullspace basis with relative residual 0.1, and no
+%    error. With `nzinit` of 5*nnz(S) or more the basis was exact. The default is now
+%    `nzinit = min(5e8, max(1e5, 5*nnz(S)))`; the rank and the basis are unchanged
+%    on matrices that were already factorised accurately. `getNullSpace` checks the
+%    residual of the basis and retries with other options if needed.
+%
+%    Unscaled option, December 2026 (same feature): `scale = 0` always raised
+%    "Unrecognized function or variable 'A'", because the matrix factorised (`A`) and
+%    the column scaling (`Cinv`) were defined only when scaling. With `scale = 0` the
+%    unscaled `S` is now factorised and `nullS.Cinv` is the identity. The 32-bit branch
+%    now returns its rank in `nullS.rank` (it was computed but not returned).
+%
 % .. Authors:
 %       - Michael Saunders 02 May 2008: First version of nullspaceLUSOLform.m.
 %       load iCore_stoich_mu_Stanford.mat   % loads a matrix A;
 %       nullS = nullspaceLUSOLform(A);      % forms Z.
 %       - Ronan Fleming 20 Jan 2015: Updated to use Nick Henderson's 64 bit LUSOL interface
 %       and renamed nullSpaceOperator
+%       - Ronan Fleming Dec 2026: LUSOL initial storage rule and optional lusolOptions
 
-if ~exist('scale','var') %by default turn on scaling
+if ~exist('scale','var') || isempty(scale) %by default turn on scaling
     scale=1;
 end
-if ~exist('printLevel','var')
+if ~exist('printLevel','var') || isempty(printLevel)
     printLevel=1;
+end
+if ~exist('lusolOptions','var') || isempty(lusolOptions)
+    lusolOptions = struct();
 end
 
 [m,n] = size(S);
@@ -72,21 +97,22 @@ end
 if scale
     %%%%%%% Scale S
     tic
-    iprint  = 1;
     scltol  = 0.9;
     [cscale,rscale] = gmscale(S,sign(printLevel),scltol);
 
-    C = spdiags(cscale,0,n,n);   Cinv = spdiags(1./cscale,0,n,n);
-    R = spdiags(rscale,0,m,m);   Rinv = spdiags(1./rscale,0,m,m);
+    Cinv = spdiags(1./cscale,0,n,n);
+    Rinv = spdiags(1./rscale,0,m,m);
     A = Rinv*S*Cinv;
 
     if printLevel
         toc
-    else
-        t=toc;
     end
 
     %%%%%%% Factorize A = the scaled S
+else
+    %%%%%%% Factorize A = S, unscaled
+    A = S;
+    Cinv = speye(n);
 end
 tic
 
@@ -104,7 +130,7 @@ switch archstr
         options.nzinit = 1e7;
 
         [L,U,p,q,options] = lusolFactor(A',options);   % Note A'
-        rankS = options.Rank;
+        r = options.Rank;
         L     = L(p,p);      % New L is strictly lower triangular (and square).
         % U     = U(p,q);      % New U would be upper trapezoidal the size of S'.
 
@@ -140,15 +166,17 @@ switch archstr
             % | dens2  |      0.5 |                                                    |
             % |--------+----------+----------------------------------------------------|
 
-            % %modification of default options
-            % options.pivot  = 'TRP';
-            % options.Ltol1 = 1.5;
-            % options.nzinit = 1e7;
-            % %factorise
-            % mylu = lusol_obj(A',options);
+            % initial storage: with nzinit = 0, LUSOL can return a wrong nullspace
+            % column without an error on large matrices (see NOTE in the header)
+            options.nzinit = min(5e8, max(1e5, 5*nnz(A)));
+            % caller's options override the defaults (e.g. pivot 'TRP', Ltol1 1.5)
+            optionNames = fieldnames(lusolOptions);
+            for k = 1:numel(optionNames)
+                options.(optionNames{k}) = lusolOptions.(optionNames{k});
+            end
 
             %factorise
-            mylu = lusol_obj(A');
+            mylu = lusol_obj(A', options);
 
             %extract results
             stats = mylu.stats();
@@ -212,8 +240,6 @@ end
 
 if printLevel
     toc
-else
-    t=toc;
 end
 
 % P*S'(:,q) = L*U means inv(L)*P*S'*Q = U, where Q is the perm from q

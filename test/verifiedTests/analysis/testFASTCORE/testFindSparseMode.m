@@ -49,6 +49,13 @@
 %         above epsilon"; with nothing to minimise, the support of the LP7 flux vector (here
 %         R1, R2, R3) is the sparse mode
 %       LINES: 70-71
+%     - DEFECT: The support test has an absolute noise allowance
+%       SEVERITY: limitation
+%       TRIGGER: any LP10 solution with noise entries above 0.99*epsilon, or with flux below it
+%       OBSERVED: the support is abs(v) >= 0.99*epsilon, whatever the coefficients of the columns
+%       EXPECTED: support decided on exact zeros from the solver layer or on certified signs; see
+%         specs/20261216-143300-certified-zero-flux/follow-up-fastcc.md
+%       LINES: 71
 %
 % Authors:
 %     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-23.

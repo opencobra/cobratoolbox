@@ -3,6 +3,28 @@
 % Purpose:
 %     - test FASTCC algorithm
 %
+% Function under test:
+%     src/dataIntegration/transcriptomics/FASTCORE/fastcc.m
+%
+% Known defects documented (NOT tested, NOT fixed here):
+%     - DEFECT: A reaction whose bounds exclude zero but lie below 0.99*epsilon is never flux consistent
+%       SEVERITY: wrong-result
+%       TRIGGER: fastcc on a feasible model with such a reaction, e.g. the Harvey whole-body model with
+%         epsilon = 1e-5: Diet_EX_vitd3[d] (ub -7.0e-6) and Diet_EX_adpcbl[d] (bounds [-4.3e-6, -2.9e-6])
+%       OBSERVED: (feature 20261216-143300-certified-zero-flux, exploration E9-E14) both are reported
+%         flux inconsistent: LP7 rewards only |v_j| >= epsilon and the support is abs(v) >= 0.99*epsilon
+%       EXPECTED: in a feasible model such a reaction is nonzero in every steady state, so it is flux
+%         consistent; see specs/20261216-143300-certified-zero-flux/follow-up-fastcc.md
+%       LINES: 122, 180
+%     - DEFECT: The noise allowance of the support test is absolute
+%       SEVERITY: limitation
+%       TRIGGER: any model whose columns have coefficients far from 1
+%       OBSERVED: abs(v) >= 0.99*epsilon allows 0.01*epsilon of noise whatever the coefficients of the
+%         column, too loose for large coefficients and too tight for small ones
+%       EXPECTED: support decided on exact zeros from the solver layer or on certified signs
+%         (certifyFluxSigns); see follow-up-fastcc.md
+%       LINES: 122, 180
+%
 % Authors:
 %     - Original file: Thomas Pfau, May 2016
 %     - Fix by @fplanes July 2017
