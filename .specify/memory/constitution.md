@@ -1,5 +1,48 @@
 <!--
 Sync Impact Report
+Version change: 1.13.0 -> 1.13.1
+Modified principles: none. The constitution's text is unchanged except for this report
+and the version line.
+Runtime guidance corrected:
+- ✅ CLAUDE.md and AGENTS.md stated the Spec Kit bypass as the phrase
+  "DIRECT IMPLEMENTATION OVERRIDE: bypass Spec Kit for this change.", which Principle VI
+  does not define; Principle VI's phrase is `SPECKIT OVERRIDE`. Both now state
+  `SPECKIT OVERRIDE` and cite Principle VI. The drift had already caused an agent to
+  refuse the correct phrase (2026-12-18); maintainer request: "CLAUDE.md should be
+  brought in line through /speckit-constitution".
+Templates requiring updates: none (plan-, spec-, tasks-template.md do not state the phrase).
+Rationale for PATCH bump: no rule changes; the delegator files are corrected to match it.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
+Version change: 1.12.0 -> 1.13.0
+Modified sections: "Integration Branch `develop`" gains the rule "MATLAB follows the
+working tree" (maintainer, 2026-12-18: "Matlab should always open with paths relative to
+the current worktree").
+Added sections: none (new paragraph in an existing section). Removed sections: none.
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md - MATLAB coding standards item of the
+  Constitution Check now names the check of the session's toolbox root.
+- ✅ .specify/templates/spec-template.md, tasks-template.md - no change.
+- ⚠ ~/Documents/MATLAB/startup.m (maintainer's own file, outside the repository): it
+  changes to the fixed main checkout and runs initCobraToolbox there, and removes paths
+  under that fixed folder; it must take the toolbox root from the working tree MATLAB
+  is started in. Proposed to the maintainer, not changed here.
+- ⚠ initCobraToolbox.m: the CBT_INITIALIZED guard skips re-initialisation without
+  comparing the initialised root (CBTDIR) with the calling one, so a session cannot
+  switch working trees; a source fix needs its own Spec Kit feature. Until then the
+  rule below requires a new session.
+Runtime guidance:
+- ✅ CLAUDE.md and AGENTS.md - remain thin pointers (Principle X); no change.
+Rationale for MINOR bump: a new compliance requirement for every MATLAB session used
+for feature work.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
 Version change: 1.11.0 -> 1.12.0
 Modified principles: none.
 Added sections: "Integration Branch `develop`" under Development Workflow And Quality
@@ -1397,6 +1440,18 @@ it and by a **merge commit** otherwise. **`develop` MUST NOT be force-pushed and
 history MUST NOT be rewritten.** A feature branch is not deleted by this rule; it
 remains as the record of the work.
 
+**MATLAB follows the working tree.** Every MATLAB session used for a feature - desktop,
+MCP server or `matlab -batch` - MUST have on its path the toolbox of the working tree
+the feature is developed in (the checkout containing that feature's branch), and no
+other checkout of the toolbox. Before relying on any MATLAB result, the agent MUST
+confirm that `fileparts(which('initCobraToolbox'))` is the root of that working tree; a
+mismatch is a failed check, reported, and the run is repeated in a correct session.
+Because `initCobraToolbox` does not re-initialise a session already initialised from
+another checkout, a session MUST NOT be switched between working trees: start a new
+one in the target working tree instead. Start-up files that initialise the toolbox
+MUST take its root from the working tree MATLAB is started in, never from a fixed
+checkout path.
+
 **Check the payload before integrating, not after.** Verify that the integration
 introduces no file exceeding the hosting limit of `origin` - GitHub rejects any file
 over 100 MB outright.
@@ -1491,4 +1546,4 @@ Versioning follows semantic versioning:
 When a feature conflicts with the constitution, the constitution controls unless the
 feature first amends it through this governance process.
 
-**Version**: 1.12.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-18
+**Version**: 1.13.1 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-18

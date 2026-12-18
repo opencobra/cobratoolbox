@@ -20,7 +20,7 @@ below is defined there — do not restate or fork it.
   Codex) or the agent-assign pipeline (`/speckit-agent-assign-assign` ->
   `/speckit-agent-assign-validate` -> `/speckit-agent-assign-execute`, run in series),
   both running the same `tasks.md` under the same gate. Sole bypass: the exact phrase
-  `DIRECT IMPLEMENTATION OVERRIDE: bypass Spec Kit for this change.`
+  `SPECKIT OVERRIDE` (as defined in Principle VI).
 - **Also defined in the constitution:** scientific/model correctness, backward
   compatibility of public interfaces and model fields, testing via `prepareTest` +
   `test/verifiedTests` and CI, solver abstraction (`changeCobraSolver`/`solveCobra*`),

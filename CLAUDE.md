@@ -1,7 +1,7 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/20261217-190153-lusol-nullspace-accuracy/plan.md
+at specs/20261218-071016-dense-conservation-rows/plan.md
 <!-- SPECKIT END -->
 
 <!-- Hand-maintained; keep OUTSIDE the SPECKIT markers (Spec Kit rewrites that block). -->
@@ -23,8 +23,7 @@ Essentials it defines, so you know what you are bound by:
   explicit implementation command — `/speckit-implement`, or the agent-assign
   pipeline (`/speckit-agent-assign-assign` -> `/speckit-agent-assign-validate` ->
   `/speckit-agent-assign-execute`, run in series; same `tasks.md`, same gate). Sole
-  bypass: the exact phrase
-  `DIRECT IMPLEMENTATION OVERRIDE: bypass Spec Kit for this change.`
+  bypass: the exact phrase `SPECKIT OVERRIDE` (as defined in Principle VI).
 - Backward compatibility, testing/CI, solver abstraction, MATLAB standards,
   openCOBRA contribution conventions, polyglot fidelity, file placement, and the
   implementation-receipt ledger are all defined there.
