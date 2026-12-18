@@ -4,6 +4,26 @@
 
 An exploration of why the LUSOL conservation basis has a few dense vectors. It tests H1 (element and charge vectors) and H2 (hubs left unpivoted) on E. coli core and iDopaNeuroC, the scope narrowed at Gate 1, and computes a labelled dense-tail benchmark for feature 20261217-001148. Read-only scripts and findings live in the feature folder; no `src/` or `test/` change.
 
+## Amendment 2026-12-18: User Story 4 (element-seeded greedy basis)
+
+The maintainer proposed seeding the non-negative basis with the element-count vectors and completing it greedily ("Try that approach as a new option", then "Speck kit auto"). `greedyExtremeRayBasis` already has `param.initialBasis`, so this is answered by one new script in the feature folder, with no `src/` change (research R8). Gate 2 is re-run for the amended scope.
+
+- **Re-run:** specify (spec amended in place: US4, FR-012, SC-006, 2 clarifications), clarify (auto, none blocking), plan (R8; plan, data model, quickstart amended), tasks (T016–T018 added; T012, T013 extended), analyze (below).
+- **Analysis of the amendment:**
+
+| ID | Class | Finding | Action |
+|---|---|---|---|
+| I1 | should-fix, fixed | Scripts in the feature folder are not on the path under `matlab -batch`, because `startup.m` changes folder twice; T018 and the quickstart disagreed on the start folder | R7, quickstart and T003/T018 now use `matlab -batch "cd('<absolute feature folder>'); ..."` started from the repository root |
+| I2 | acceptable | The plan counts the greedy runs inside the 5-minute analysis; they are a separate script under 1 minute | wording only |
+| A1 | acceptable | US4 scenario 1 says "non-negative", the clarification "non-zero"; counts are non-negative anyway | none |
+| C1 | acceptable | FR-012 names a function and a parameter | the exploration's subject; FR-004 already names LUSOL |
+| G1 | deferred | evidence.md has no US4 items | rules come from R2/R3, already covered |
+| R1 | acceptable | reruns of the greedy must reproduce the expected lines | the trial reproduced exactly for equal seeds; a difference is recorded as a finding |
+
+- **Proposed amended scope:** T001–T018. **First slice for US4:** T016–T018 (needs T002 and T004).
+- **New files:** `elementSeedGreedy.m`, `elementSeedGreedy-expected.md`; `elementVectors.m` gains an optional third input.
+- **Pre-spec trial (scratchpad, not a result of this feature):** E. coli core 238 → 310 nonzeros; iDopaNeuroC 4,608–4,640 → 4,704–4,705, with only P, Na, K, Ca, Cl, Fe, Se and I conserved. T018 must reproduce these with the feature's own exclusion rule, so they may differ slightly.
+
 ## Embedded Core Commands Completed
 
 - constitution: checked (1.12.0)
@@ -57,6 +77,8 @@ None.
 - E. coli core's formulas may leave some elements unbalanced. Those vectors are then reported as not conserved.
 
 ## Human Approval
+
+(Amendment: re-approval pending at Gate 2; the original approval below covers T001–T015.)
 
 - Approved: yes
 - Approved option: Approve all (Recommended)

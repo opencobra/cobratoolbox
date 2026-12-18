@@ -10,13 +10,13 @@ Read-only MATLAB analysis scripts in the feature folder test two explanations of
 - **H1:** element and charge vectors force the dense directions.
 - **H2:** the hubs are the unpivoted rows, and their rows of L fill in.
 
-Both are tested on E. coli core and on the iDopaNeuroC consistent subset. The scripts also compute a dense-tail benchmark for feature 20261217-001148, as an exact result over extreme-ray sets plus valid bounds. A findings document reports each hypothesis as confirmed, partly confirmed or refuted, using the decision rules in research.md. Nothing in `src/` or `test/` changes.
+Both are tested on E. coli core and on the iDopaNeuroC consistent subset. The scripts also compute a dense-tail benchmark for feature 20261217-001148, as an exact result over extreme-ray sets plus valid bounds. A findings document reports each hypothesis as confirmed, partly confirmed or refuted, using the decision rules in research.md. A fourth script, added by the amendment of 2026-12-18 (User Story 4), seeds the non-negative greedy basis with the conserved element vectors through the existing `param.initialBasis` and compares it with the default greedy basis on 3 seeds (research R8). Nothing in `src/` or `test/` changes.
 
 ## Technical Context
 
 **Language/Version**: MATLAB R2026a, COBRA Toolbox at `develop` 028c99502 (accurate LUSOL nullspace, feature 20261217-190153)
 
-**Primary Dependencies**: `getNullSpace`, `nullSpaceOperator` (with `lusolOptions`), `computeElementalMatrix`, `findStoichConsistentSubset` (E. coli core only), LUSOL (`lusol_obj`), `lrs` (shipped in `binary/glnxa64/bin/lrs`), gurobi MILP through `solveCobraMILP`
+**Primary Dependencies**: `getNullSpace`, `nullSpaceOperator` (with `lusolOptions`), `computeElementalMatrix`, `findStoichConsistentSubset` (E. coli core only), LUSOL (`lusol_obj`), `lrs` (shipped in `binary/glnxa64/bin/lrs`), gurobi MILP through `solveCobraMILP`, `greedyExtremeRayBasis` with `param.initialBasis` (User Story 4)
 
 **Storage**: input models read in place (`test/models/mat/ecoli_core_model.mat`; `~/drive/sbgCloud/projects/variationalKinetics/data/iDopaNeuro/iDopaNeuroC.mat`); run output to `results/` under the feature folder, kept out of git by `results/.gitignore` (`*`, except itself); expected outputs recorded as Markdown
 
@@ -26,7 +26,7 @@ Both are tested on E. coli core and on the iDopaNeuroC consistent subset. The sc
 
 **Project Type**: exploration (analysis scripts plus findings)
 
-**Performance Goals**: each model's analysis ≤ 5 min; the exact benchmark search ≤ 30 min per model (SC-004)
+**Performance Goals**: each model's analysis ≤ 5 min (the 6 greedy runs of User Story 4 included); the exact benchmark search ≤ 30 min per model (SC-004)
 
 **Constraints**: read-only with respect to the toolbox; no change outside the feature folder (SC-005)
 
@@ -78,7 +78,8 @@ specs/20261218-071016-dense-conservation-rows/
 ├── elementVectors.m               # element and charge vectors, exclusions (FR-002, FR-003)
 ├── analyseDenseRows.m             # basis, dense vectors, span distances, L rows, degrees, TRP (FR-004..FR-008)
 ├── denseTailBenchmark.m           # rays (lrs), MILP over rays, bounds (FR-010)
-├── analyseDenseRows-expected.md, denseTailBenchmark-expected.md
+├── elementSeedGreedy.m            # greedy basis with and without the element seed (US4, FR-012; R8)
+├── analyseDenseRows-expected.md, denseTailBenchmark-expected.md, elementSeedGreedy-expected.md
 ├── findings.md                    # per-hypothesis verdicts with numbers (FR-009, FR-010)
 ├── results/ (not committed)
 └── agent-runs/<UTC>-<name>/implementation-receipt.md
@@ -91,6 +92,7 @@ No source change. The functions read (not edited) are:
 - `src/analysis/subspaces/nullspace/nullSpaceOperator.m`
 - `src/reconstruction/modelGeneration/massBalance/computeElementalMatrix.m`
 - `src/reconstruction/modelGeneration/stoichConsistency/findStoichConsistentSubset.m`
+- `src/analysis/topology/extremeRays/optimalRays/greedyExtremeRayBasis.m` (User Story 4; called with `param.initialBasis`, not edited)
 
 **Structure Decision**: exploration scripts in the feature folder, as in the two preceding features.
 

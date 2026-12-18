@@ -76,9 +76,23 @@
   - A direct bilinear search was rejected as intractable.
 - **Gate 2 decision (spec deviation)**: FR-010 says "computed exactly on both models". The plan delivers "exact over extreme-ray sets" (an upper bound in general) plus valid lower and upper bounds. If lrs does not finish on iDopaNeuroC in 30 minutes, it delivers bounds only. The spec wording must be amended to match if this is approved.
 
+## R8. Element-seeded greedy basis (User Story 4, FR-012, SC-006)
+
+- **Decision**:
+  - **No new option:** `greedyExtremeRayBasis` already has `param.initialBasis` (feature 20261025-235131). It keeps supplied non-negative vectors that meet the accuracy target and raise the rank, in supplied order, as the leading rows of `Zpos`, and completes the rest with the default search (LUSOL seed plus pooled completion). The proposal is therefore a call, not a code change.
+  - **Seed vectors:** `elementVectors` with a flag for every element present (R2 exclusions unchanged; R and X dropped; charge not used, being signed). Kept if conserved (rₑ ≤ 1e-9 on the full N) and non-zero. Reported: kept elements, dropped elements with their unbalanced-reaction counts, rank of the kept set, and the number of excluded metabolites.
+  - **Network passed:** `nModel` = struct with `S = N`, `mets`, `rxns`, `lb`, `ub`, `c = 0`, `b = 0`, and `SConsistentRxnBool = true(n, 1)`. The last field is required: without it the function returns `missingField` and no basis (seen in the pre-spec trial). `param.leftRight = 'left'`, `printLevel = 0`, default solver (gurobi through startup.m).
+  - **Runs:** seeds 1, 2, 3 (`rng(seed)` before each call), each with and without `param.initialBasis = E'` (k × m, one vector per row). Reported per run: rays against nullity, `nnz(Zpos)`, `nnz` of the kept element rows (`status.initialBasisKept`), largest row support, dense rows (support > 0.1·m, R3), time, relative residual max|Zpos·N| / max|Zpos|.
+- **Rationale**:
+  - On E. coli core the default greedy basis already has 238 nonzeros, which feature 20261115-192306 certified as the global minimum over non-negative bases of this N. Any seed can only match or exceed it; the run measures by how much.
+  - The element vectors are non-negative left-null vectors but are not, in general, extreme rays: a sparser basis may span them with smaller rays. US4 measures what fixing them as basis rows costs.
+- **Alternatives**:
+  - A new named option (for example `param.elementSeed`) was rejected for now: it would duplicate `initialBasis` and needs a `src` feature. It is reconsidered only if the findings show a gain.
+  - Seeding with the MILP exact mode (`remainingDirections = 'milp'`) was not chosen: it certifies a minimum over bases containing the seed, which answers a different question and is slower.
+
 ## R7. Reproducibility and placement (FR-011)
 
 - **Decision**:
-  - Scripts are functions with a model name argument (`'ecoli'` or `'dopa'`) and `printLevel`, run from the feature folder with `matlab -batch`.
+  - Scripts are functions with a model name argument (`'ecoli'` or `'dopa'`) and `printLevel`, run with `matlab -batch "cd('<absolute feature folder>'); <script>(...)"` started from the repository root. `startup.m` initialises the toolbox of that working tree (constitution 1.13.0) but changes folder twice, so the `cd` into the feature folder must come in the batch command itself (analysis finding I1).
   - They print `RESULT` lines, and `*-expected.md` records the lines and run times.
   - Diaries and .mat files go to `results/`, which carries its own `.gitignore`.

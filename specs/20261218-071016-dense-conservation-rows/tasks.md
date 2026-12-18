@@ -1,6 +1,6 @@
 # Tasks: Why the conservation basis has a few dense rows
 
-**Input**: spec.md (narrowed at Gate 1), plan.md, research.md (R1–R7), data-model.md, quickstart.md
+**Input**: spec.md (narrowed at Gate 1; amended 2026-12-18 with User Story 4), plan.md, research.md (R1–R8), data-model.md, quickstart.md
 **Folder**: FD = `specs/20261218-071016-dense-conservation-rows/`. Every file below is under FD; no file outside FD is created or changed (SC-005).
 **Tests**: no toolbox test is added (exploration). Each script prints `RESULT` lines and its rerun must reproduce the recorded `*-expected.md` (FR-011).
 **MATLAB rules (constitution VII)**: no `evalc`; warnings visible; `catch ME` reports `ME.stack`; optional inputs by `~exist(..,'var') || isempty(..)`; printLevel-gated output; openCOBRA function headers.
@@ -12,7 +12,7 @@
 ## Phase 2: Foundational
 
 - [ ] T002 (FR-001) Write FD/loadInternalNetwork.m: `net = loadInternalNetwork(modelName, printLevel)` for `'ecoli'` (`ecoli_core_model.mat`, variable `model`) and `'dopa'` (`~/drive/sbgCloud/projects/variationalKinetics/data/iDopaNeuro/iDopaNeuroC.mat`, variable `iDopaNeuroC`). For E. coli core compute the Booleans per R1: drop the reactions flagged by `findSExRxnInd` and run `findStoichConsistentSubset`. For both models, return N = S(SConsistentMetBool, SConsistentRxnBool), mets, rxns, metFormulas, metCharges (empty if absent) and the Booleans. Print `RESULT network <model> m n nullity certificate <max|m'N|/max m>` using an LP certificate m ≥ 1, mᵀN = 0 (gurobi, feasTol 1e-9)
-- [ ] T003 Run T002 for both models with `matlab -batch` from FD (diary in FD/results/); record the RESULT lines in FD/analyseDenseRows-expected.md under "Networks"
+- [ ] T003 Run T002 for both models with `matlab -batch "cd('<absolute FD>'); ..."` started from the repository root (research R7; this form applies to every run task) (diary in FD/results/); record the RESULT lines in FD/analyseDenseRows-expected.md under "Networks"
 
 ## Phase 3: User Story 1 - Is the dense tail forced by element conservation? (P1)
 
@@ -54,6 +54,19 @@
   - Print `RESULT benchmark <model> nRays <n|incomplete> exactOverRays <s|none> status <...> gap <...> refit <...> upper <u> lower <l>`
 - [ ] T011 [US1] Run `denseTailBenchmark('ecoli', 1)`, then `('dopa', 1)`; record both in FD/denseTailBenchmark-expected.md with run times. If the iDopaNeuroC enumeration does not finish, record `bounds only` (the Gate 2 decision of R6)
 
+## Phase 6a: User Story 4 - Does seeding the greedy basis with element vectors make it sparser? (P4; amendment 2026-12-18)
+
+**Goal**: the element-seeded and default non-negative greedy bases compared on both models (FR-012, SC-006, R8). **Independent test**: `elementSeedGreedy('ecoli', 1)` prints 6 `RESULT seed` lines, all complete with residual ≤ 1e-9.
+
+- [ ] T016 [US4] Add an optional third input `allElements` (default false, set by `~exist('allElements','var') || isempty(allElements)`) to FD/elementVectors.m: when true, return a vector for every element `computeElementalMatrix` reports, except the generic symbols R and X, and no charge; R2's metabolite exclusions apply unchanged (excluded metabolites carry 0). With the default, T004's output is unchanged
+- [ ] T017 [US4] Write FD/elementSeedGreedy.m: `elementSeedGreedy(modelName, printLevel)`, per R8.
+  - **Seed:** `net = loadInternalNetwork(modelName, 0)`; `ev = elementVectors(net, 0, true)`; keep the conserved (residual ≤ 1e-9 on the full N), non-zero vectors as E (m × k). Print `RESULT seedElements <model> kept <names> rank <rank(E)> dropped <name:nUnbalanced ...> excludedMets <count>`.
+  - **Network:** `nModel` with `S = N`, `mets`, `rxns`, `lb`, `ub`, `c = zeros(n,1)`, `b = zeros(m,1)`, `SConsistentRxnBool = true(n,1)` (required; without it the function returns `missingField`).
+  - **Runs:** for seed = 1:3 and elementSeed = false, true: `rng(seed)`; `param = struct('printLevel', 0, 'leftRight', 'left')`; if elementSeed, `param.initialBasis = E'`; `[Zpos, ~, status] = greedyExtremeRayBasis(nModel, param)`; `Zpos = full(Zpos)`.
+  - **Report per run:** `RESULT seed <model> seed <s> elementSeed <0|1> rays <size(Zpos,1)>/<nullity> nnz <nnz(Zpos)> elementRows <status.initialBasisKept> elementNnz <nnz of those rows> maxRow <max row support> denseRows <support > 0.1·m> time <s> residual <max|Zpos·N|/max|Zpos|>`; warn (visible) if rays < nullity or residual > 1e-9.
+  - **Summary:** `RESULT seedSummary <model> defaultNnz <min–max> seededNnz <min–max> change <%> sparser <yes|no>`
+- [ ] T018 [US4] Run `elementSeedGreedy('ecoli', 1)` and `('dopa', 1)` in the R7 form (diary in FD/results/); check the code with the code checker; record the RESULT lines and run times in FD/elementSeedGreedy-expected.md
+
 ## Phase 7: Findings and polish
 
 - [ ] T012 Write FD/findings.md:
@@ -61,8 +74,9 @@
   - the span distances of every conserved element vector (SC-002);
   - the benchmark per model, labelled exact over ray sets, upper bound or lower bound (SC-003);
   - a comparison with the certified non-negative basis of iDopaNeuroC and the LUSOL density table of feature 20261217-001148;
-  - what the result means for that feature's dense tail.
-- [ ] T013 Run the code checker on FD/loadInternalNetwork.m, FD/elementVectors.m, FD/analyseDenseRows.m and FD/denseTailBenchmark.m (no findings, or each explained); rerun the quickstart steps and confirm the RESULT lines match the expected files
+  - what the result means for that feature's dense tail;
+  - a User Story 4 section: the seed comparison table per model (T018), whether seeding lowered the total nonzeros (SC-006), the E. coli core result against the certified minimum 238, and what it says about H1.
+- [ ] T013 Run the code checker on FD/loadInternalNetwork.m, FD/elementVectors.m, FD/analyseDenseRows.m, FD/denseTailBenchmark.m and FD/elementSeedGreedy.m (no findings, or each explained); rerun the quickstart steps and confirm the RESULT lines match the expected files
 - [ ] T014 Scope check: `git status --short` lists only paths under FD, apart from the two other features' untracked folders, which are not this feature's (SC-005); confirm SC-004 times from the expected files
 - [ ] T015 Write the implementation receipt FD/agent-runs/<UTC>-dense-conservation-rows/implementation-receipt.md (Prompt, Final response, Diff summary, Tests, Unresolved issues) and point FD/human-loop.md at it
 
@@ -73,13 +87,15 @@
 - T007 after T005 (same file, so sequential); T008 after T007.
 - T009 after T008.
 - T010 after T004 (it needs the element vectors); T011 after T010.
-- T012 after T009 and T011; T013–T015 last.
+- T016 after T004 (same file); T017 after T016 and T002; T018 after T017. User Story 4 does not depend on US1–US3 results.
+- T012 after T009, T011 and T018; T013–T015 last.
 
 ## Parallel Opportunities
 
 - T010 (denseTailBenchmark.m) can be written in parallel with T005–T008 (different file), once T004 is done.
+- T017 (elementSeedGreedy.m) can be written in parallel with T005–T011 once T016 is done.
 
 ## Implementation Strategy
 
 - **MVP:** T001–T006, the H1 verdict on E. coli core. That alone answers the main question on one model.
-- **Then:** H2 (T007, T008), iDopaNeuroC (T009), the benchmark (T010, T011), findings and polish.
+- **Then:** H2 (T007, T008), iDopaNeuroC (T009), the benchmark (T010, T011), the element seed (T016–T018), findings and polish.

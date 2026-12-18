@@ -8,4 +8,5 @@
 | L row profile | `metIndex`, `isUnpivoted`, `support` | R3 |
 | Span result | `element`, `distanceToDense`, `distanceToAll` | R4; tolerance 1e-8 |
 | Hypothesis verdict | `model`, `hypothesis` (H1, H2), `verdict` (confirmed, partly confirmed, refuted, not testable), `numbers` | decision rules R4, R5 |
+| Element-seed run | `model`, `seed`, `elementSeed` (true/false), `keptElements`, `droppedElements` (with unbalanced-reaction counts), `nRays`, `nullity`, `nnzTotal`, `nnzElementRows`, `maxRowSupport`, `nDenseRows`, `time`, `residual` | R8; same seeds with and without the seed |
 | Benchmark | `model`, `nRays`, `raysComplete`, `exactOverRays` (total support, chosen rays, refit residual, MILP status, gap), `upperBound`, `lowerBound` | R6; each labelled |
