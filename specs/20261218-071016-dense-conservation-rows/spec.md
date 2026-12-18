@@ -1,6 +1,6 @@
 # Feature Specification: Why the conservation basis has a few dense rows
 
-**Feature Branch**: `20261218-071016-dense-conservation-rows` (worktree `../fork-cobratoolbox-dense-conservation`, created from `develop` 028c99502 under constitution 1.12.0)
+**Feature Branch**: `20261218-071016-dense-conservation-rows` (created from `develop` 028c99502; developed in the main checkout, see human-loop.md)
 
 **Created**: 2026-12-18
 

@@ -1,7 +1,7 @@
 # Tasks: Why the conservation basis has a few dense rows
 
 **Input**: spec.md (narrowed at Gate 1), plan.md, research.md (R1–R7), data-model.md, quickstart.md
-**Folder**: FD = `specs/20261218-071016-dense-conservation-rows/` in the worktree `../fork-cobratoolbox-dense-conservation`. Every file below is under FD; no file outside FD is created or changed (SC-005).
+**Folder**: FD = `specs/20261218-071016-dense-conservation-rows/`. Every file below is under FD; no file outside FD is created or changed (SC-005).
 **Tests**: no toolbox test is added (exploration). Each script prints `RESULT` lines and its rerun must reproduce the recorded `*-expected.md` (FR-011).
 **MATLAB rules (constitution VII)**: no `evalc`; warnings visible; `catch ME` reports `ME.stack`; optional inputs by `~exist(..,'var') || isempty(..)`; printLevel-gated output; openCOBRA function headers.
 
@@ -63,7 +63,7 @@
   - a comparison with the certified non-negative basis of iDopaNeuroC and the LUSOL density table of feature 20261217-001148;
   - what the result means for that feature's dense tail.
 - [ ] T013 Run the code checker on FD/loadInternalNetwork.m, FD/elementVectors.m, FD/analyseDenseRows.m and FD/denseTailBenchmark.m (no findings, or each explained); rerun the quickstart steps and confirm the RESULT lines match the expected files
-- [ ] T014 Scope check: in the worktree, `git status --short` lists only paths under FD (SC-005); confirm SC-004 times from the expected files
+- [ ] T014 Scope check: `git status --short` lists only paths under FD, apart from the two other features' untracked folders, which are not this feature's (SC-005); confirm SC-004 times from the expected files
 - [ ] T015 Write the implementation receipt FD/agent-runs/<UTC>-dense-conservation-rows/implementation-receipt.md (Prompt, Final response, Diff summary, Tests, Unresolved issues) and point FD/human-loop.md at it
 
 ## Dependencies

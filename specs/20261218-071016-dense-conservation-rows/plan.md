@@ -1,6 +1,6 @@
 # Implementation Plan: Why the conservation basis has a few dense rows
 
-**Branch**: `20261218-071016-dense-conservation-rows` (worktree `../fork-cobratoolbox-dense-conservation`) | **Date**: 2026-12-18 | **Spec**: [spec.md](spec.md)
+**Branch**: `20261218-071016-dense-conservation-rows` | **Date**: 2026-12-18 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/20261218-071016-dense-conservation-rows/spec.md` (narrowed at Gate 1 to E. coli core and iDopaNeuroC)
 

@@ -2,7 +2,7 @@
 
 ## Current State
 - Status: Gate 2 approved; waiting for /speckit-implement
-- Active feature directory: specs/20261218-071016-dense-conservation-rows (worktree ../fork-cobratoolbox-dense-conservation, branch 20261218-071016-dense-conservation-rows from develop 028c99502)
+- Active feature directory: specs/20261218-071016-dense-conservation-rows (main checkout, branch 20261218-071016-dense-conservation-rows from develop 028c99502)
 - Last completed bundle: 2
 - Source code modified by this workflow: no
 
@@ -22,6 +22,7 @@
 | 2026-12-18 | Start | "That is a new speckit exploration" | New feature in its own worktree from develop (constitution 1.12.0); entry check on the main checkout failed only on the untracked folders of two other open features |
 | 2026-12-18 | Gate 1 | Narrow to small models | Spec amended: E. coli core and iDopaNeuroC only; Harvey deferred to a later slice; continue to Bundle 2 |
 | 2026-12-18 | Gate 2 | Approve all (Recommended) | T001–T015 approved, benchmark as research R6 and FR-010 amended; implementation path to be invoked as /speckit-implement |
+| 2026-12-18 | Placement | Move back to the main checkout (option 1) | Worktree ../fork-cobratoolbox-dense-conservation removed; main checkout switched to this branch. Deviation from constitution 1.12.0 "One feature per working tree": the other two open features (sparse completion, quantum thermodynamics) exist only as untracked folders and are left untouched |
 
 ## Approved Implementation Scope
 - Approved: yes (Gate 2, 2026-12-18)
