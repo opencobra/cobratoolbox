@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 3 done (T001–T018) and amendment US5 done (T019–T029); waiting for Gate 3 and the commit decision
+- Status: closed (Gate 3 accept and close, 2026-12-18); integrated into develop with branch 20261216-143300-certified-zero-flux (constitution 1.12.0, transition clause)
 - Active feature directory: specs/20261217-190153-lusol-nullspace-accuracy
 - Last completed bundle: 3
 - Source code modified by this workflow: yes (getNullSpace.m, nullSpaceOperator.m, getRankLUSOL.m; new testGetNullSpace.m)
@@ -23,6 +23,7 @@
 | 2026-12-17 | Gate 2 | Approve all (Recommended) | T001–T018 approved; edits wait for /speckit-implement or the agent-assign pipeline |
 | 2026-12-17 | start | "Speckit human loop auto fix the nullspace computation. Rerun greedy extreme ray basis." | Run Bundles 1-2 without stopping at Gate 1; stop at Gate 2. Greedy rerun done as exploration with a scratch shadow of nullSpaceOperator. |
 | 2026-12-18 | Implement (US5) | `/speckit-implement` | T019–T029 implemented; receipt 20261218T013238Z |
+| 2026-12-18 | Gate 3 | Accept and close; merge into develop, push origin, PR develop to upstream | branch merged into develop and published; upstream PR opened |
 
 ## Approved Implementation Scope
 - Amendment 2026-12-17 (maintainer: "Fix these defects and make the test faster before I consider commit"): T019–T029; additional files: testNullSpaceOperator.m, testGetRankLUSOL.m, test/known-defects.md. Edits wait for /speckit-implement.
