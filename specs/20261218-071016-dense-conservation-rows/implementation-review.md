@@ -78,7 +78,7 @@ None.
 
 ## Human Approval
 
-(Amendment: re-approval pending at Gate 2; the original approval below covers T001–T015.)
+(Amendment: re-approved at Gate 2 on 2026-12-18, "Approve all (Recommended)", scope T001–T018, by `/speckit-implement`. The original approval below covered T001–T015.)
 
 - Approved: yes
 - Approved option: Approve all (Recommended)

@@ -1,7 +1,7 @@
 # Human Loop State
 
 ## Current State
-- Status: amended with User Story 4 (2026-12-18); waiting at Gate 2 for the amended scope T001–T018
+- Status: amended with User Story 4; Gate 2 re-approved (all, T001–T018); waiting for /speckit-implement
 - Active feature directory: specs/20261218-071016-dense-conservation-rows (main checkout, branch 20261218-071016-dense-conservation-rows from develop 028c99502)
 - Last completed bundle: 2
 - Source code modified by this workflow: no
@@ -24,12 +24,13 @@
 | 2026-12-18 | Gate 1 | Narrow to small models | Spec amended: E. coli core and iDopaNeuroC only; Harvey deferred to a later slice; continue to Bundle 2 |
 | 2026-12-18 | Gate 2 | Approve all (Recommended) | T001–T015 approved, benchmark as research R6 and FR-010 amended; implementation path to be invoked as /speckit-implement |
 | 2026-12-18 | Amendment | "Try that approach as a new option" (element seed), then "Speck kit auto" | User Story 4 added; no new toolbox option, since `param.initialBasis` exists (R8); Gate 2 re-run |
+| 2026-12-18 | Gate 2 (amended) | Approve all (Recommended) | T001–T018 approved; implementation path /speckit-implement |
 | 2026-12-18 | Placement | Move back to the main checkout (option 1) | Worktree ../fork-cobratoolbox-dense-conservation removed; main checkout switched to this branch. Deviation from constitution 1.12.0 "One feature per working tree": the other two open features (sparse completion, quantum thermodynamics) exist only as untracked folders and are left untouched |
 
 ## Approved Implementation Scope
 - Approved: yes (Gate 2, 2026-12-18)
 - Scope: all
-- Tasks approved: T001–T015
+- Tasks approved: T001–T018 (T016–T018 at the amended Gate 2)
 - Tasks deferred: none (Harvey deferred at Gate 1)
 - Files allowed: specs/20261218-071016-dense-conservation-rows/**
 - Files not allowed: everything outside specs/20261218-071016-dense-conservation-rows/
