@@ -1,9 +1,9 @@
 # Human Loop State
 
 ## Current State
-- Status: Bundle 1 done; at Gate 1
+- Status: Bundle 2 done; at Gate 2
 - Active feature directory: specs/20261218-071016-dense-conservation-rows (worktree ../fork-cobratoolbox-dense-conservation, branch 20261218-071016-dense-conservation-rows from develop 028c99502)
-- Last completed bundle: 1
+- Last completed bundle: 2
 - Source code modified by this workflow: no
 
 ## Core Command Ledger
@@ -11,15 +11,16 @@
 - specify: invoked
 - clarify: invoked (auto, 5 recorded, none blocking)
 - checklist: invoked (evidence.md 15/21; 6 open items are plan decisions)
-- plan:
-- tasks:
-- analyze:
+- plan: invoked
+- tasks: invoked (T001–T015)
+- analyze: inline (A1 decision for Gate 2; no blocking)
 - implement:
 
 ## Human Decisions
 | Date (UTC) | Gate | Option chosen | Consequence |
 |---|---|---|---|
 | 2026-12-18 | Start | "That is a new speckit exploration" | New feature in its own worktree from develop (constitution 1.12.0); entry check on the main checkout failed only on the untracked folders of two other open features |
+| 2026-12-18 | Gate 1 | Narrow to small models | Spec amended: E. coli core and iDopaNeuroC only; Harvey deferred to a later slice; continue to Bundle 2 |
 
 ## Approved Implementation Scope
 - Approved: no
@@ -34,5 +35,4 @@
 - Implementation review: specs/20261218-071016-dense-conservation-rows/implementation-review.md
 
 ## Open Risks and Ambiguities
-- Harvey's formulas include implausible counts (feature 20261217-001148, Finding 6); element balance of the whole-body N is unknown.
-- harveyNL.mat lives in the session scratchpad (not durable); the plan must say how N is rebuilt if it is gone.
+- Harvey deferred (Gate 1); its formulas include implausible counts (feature 20261217-001148, Finding 6), and harveyNL.mat is only in the session scratchpad.

@@ -8,6 +8,8 @@
 
 **Input**: User description: "Why is it that stoichiometric matrices seem to have the characteristic of a few dense rows of L?" followed by "That is a new speckit exploration" (maintainer, 2026-12-18). Hypotheses and models as stated in the human-loop request of the same day.
 
+**Scope (Gate 1, 2026-12-18)**: E. coli core and the iDopaNeuroC stoichiometrically consistent subset only. Harvey's internal network is deferred to a later slice, which will reuse these scripts.
+
 **Kind**: exploration. Deliverables are read-only analysis scripts and a findings document in the feature folder. No change to `src/` or `test/` is in scope; a change found necessary becomes a separate feature.
 
 ## Background
@@ -32,7 +34,7 @@ Auto mode: no blocking ambiguity; the recommended option was taken for each of t
 - Q: How is "distance to the span" measured? → A: The relative least-squares residual ‖v − Pv‖₂ / ‖v‖₂, where P is the orthogonal projection onto the span of the chosen basis vectors.
 - Q: The question was about dense rows of L: are they reported directly? → A: Yes. The support of each row of the factor L is reported for the unpivoted metabolites and for the pivoted ones, next to the density of the basis vectors.
 - Q: What if a network is not exactly element-balanced? → A: The imbalance is reported (FR-003), and the distance to the span is still reported, as the part of the element vector the conservation basis cannot represent. A vector is called conserved only when its relative residual is ≤ 1e-9.
-- Q: How is the benchmark of FR-010 obtained on Harvey, where an exact search is too large? → A: The exact smallest total support (by mixed-integer search) only on E. coli core and iDopaNeuroC. On Harvey, an upper bound from the supports of the conserved element vectors themselves, which are non-negative, and a lower bound from covering: any set of vectors spanning an element vector must together cover its support, so the total support is at least the size of the union of the conserved element vectors' supports. Each is stated as an upper or a lower bound.
+- Q: How is the benchmark of FR-010 obtained where an exact search is too large? → A: The exact smallest total support (by mixed-integer search) on E. coli core and iDopaNeuroC. Where an exact search is too large (Harvey, later slice), an upper bound from the supports of the conserved element vectors themselves, which are non-negative, and a lower bound from covering: any set of vectors spanning an element vector must together cover its support, so the total support is at least the size of the union of the conserved element vectors' supports. Each is stated as an upper or a lower bound.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -68,9 +70,9 @@ The maintainer wants to know whether the dense vectors come from the order in wh
 
 ---
 
-### User Story 3 - Does the picture hold across models? (Priority: P3)
+### User Story 3 - Does the picture hold on both models? (Priority: P3)
 
-The maintainer wants the answers of stories 1 and 2 on several models of different size.
+The maintainer wants the answers of stories 1 and 2 on two models of different size.
 
 **Why this priority**: one model could be special, for example in the quality of its formulas.
 
@@ -78,7 +80,9 @@ The maintainer wants the answers of stories 1 and 2 on several models of differe
 
 **Acceptance Scenarios**:
 
-1. **Given** E. coli core, the iDopaNeuroC consistent subset and Harvey's internal network, **When** the analysis runs on each, **Then** the findings give one table per hypothesis with one row per model.
+1. **Given** E. coli core and the iDopaNeuroC consistent subset, **When** the analysis runs on each, **Then** the findings give one table per hypothesis with one row per model.
+
+Deferred (Gate 1): Harvey's internal network, as a later slice.
 
 ### Edge Cases
 
@@ -100,9 +104,9 @@ The maintainer wants the answers of stories 1 and 2 on several models of differe
 - **FR-006**: The findings MUST report the number of independent conserved element directions and compare it with the number of dense basis vectors.
 - **FR-007**: The findings MUST list the unpivoted metabolites of the factorisation with their degrees, and the rank correlation between basis-vector density and the degree of the metabolite defining it.
 - **FR-007a**: The findings MUST report the support of each row of the factor L, for the unpivoted metabolites and for the pivoted ones, beside the basis-vector densities.
-- **FR-008**: The findings MUST report the dense vectors under a second pivoting rule (rook pivoting) for at least the smallest two models.
+- **FR-008**: The findings MUST report the dense vectors under a second pivoting rule (rook pivoting) for both models.
 - **FR-009**: Each hypothesis MUST be marked confirmed, refuted or partly confirmed per model, with the numbers that decide it.
-- **FR-010**: The findings MUST state a benchmark for the dense tail that feature 20261217-001148 can use. It is the smallest total support of a set of non-negative conservation vectors spanning the conserved element directions: computed exactly on E. coli core and iDopaNeuroC; on Harvey, bounded above by the total support of the conserved element vectors and below by the size of the union of their supports (every metabolite of an element vector must be covered by some spanning vector). Each number is labelled exact, upper bound or lower bound.
+- **FR-010**: The findings MUST state a benchmark for the dense tail that feature 20261217-001148 can use. It is the smallest total support of a set of non-negative conservation vectors spanning the conserved element directions: computed exactly on both models, and also bounded above by the total support of the conserved element vectors and below by the size of the union of their supports (every metabolite of an element vector must be covered by some spanning vector), so that the bounds can later be used where an exact search is too large. Each number is labelled exact, upper bound or lower bound.
 - **FR-011**: Every script MUST be re-runnable from the feature folder and print the numbers the findings quote. Expected outputs MUST be recorded.
 
 ### Key Entities
@@ -116,15 +120,14 @@ The maintainer wants the answers of stories 1 and 2 on several models of differe
 
 ### Measurable Outcomes
 
-- **SC-001**: For all three models, both hypotheses are marked confirmed, refuted or partly confirmed, each with the numbers that decide it.
+- **SC-001**: For both models, both hypotheses are marked confirmed, refuted or partly confirmed, each with the numbers that decide it.
 - **SC-002**: For each model, every conserved element vector has a reported distance to the dense-vector span and to the whole-basis span. A vector counts as "in the span" when that distance is ≤ 1e-8.
 - **SC-003**: The benchmark of FR-010 is stated as a number per model, with the method that produced it.
-- **SC-004**: The analysis of Harvey's network completes within 1 hour; the other two models complete within 5 minutes each.
+- **SC-004**: The analysis of each model completes within 5 minutes, the exact benchmark search within 30 minutes per model.
 - **SC-005**: No file outside the feature folder is changed.
 
 ## Assumptions
 
-- Harvey's internal network comes from the 098 base model and its consistency Booleans, as stored for feature 20261217-001148. The scratch file `harveyNL.mat` holds N; formulas and charges come from the base model.
 - iDopaNeuroC and E. coli core are available as used in feature 20261217-001148.
 - The conservation basis is taken from the toolbox as merged on `develop` (accurate LUSOL storage, feature 20261217-190153).
 - The 10% density threshold is a default. Results are also shown as the sorted support sizes, so a different threshold can be read off.
