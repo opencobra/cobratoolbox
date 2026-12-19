@@ -15,7 +15,8 @@
 %     solution vectors.
 %
 % Coverage exemptions:
-%     none
+%     Line 269: unreachable for finite data, the matrix solved there is
+%     AF*AF' + mu*I with mu > 0, positive definite, so its solution is finite.
 %
 % Known defects documented (NOT tested, NOT fixed here):
 %     None found.
@@ -93,12 +94,58 @@ vR = [0.5; 0.5; 1; 1 + 1e-7];
 [sc, ~, rep] = certifyFluxSigns(toyR, vR, param);
 assert(rep.witnessFeasible && all(sc == 1));
 assert(norm(toyR.S * rep.correctedFlux, inf) <= certTol);
+% a correction that moves an entry past its bound by less than certTol: the entry is held, not
+% clipped. Clipping R1 to its bound would leave 2 x 5.3e-10 > certTol in row A, every entry would
+% then be set to zero, and the exactly feasible flux would be left undecided.
+toyO.S = sparse([-2 0 1; 2 -1 0]);   % R1: 2 A -> 2 B; EX_B; EX_A
+toyO.lb = zeros(3, 1);
+toyO.ub = 10 * ones(3, 1);
+vO = [1; 2; 2 + 3e-9];                 % row A is off by 3e-9
+dO = -toyO.S' * ((toyO.S * toyO.S') \ (toyO.S * vO));   % least-norm correction: R1 moves by 6.7e-10
+toyO.ub(1) = vO(1) + 0.2 * dO(1);      % the correction overshoots this bound by 5.3e-10 < certTol
+[sc, ~, rep] = certifyFluxSigns(toyO, vO, param);
+assert(rep.witnessFeasible && isequal(sc, int8([1; 1; 1])), 'An overshoot below certTol must not undo the certificate.');
+assert(norm(toyO.S * rep.correctedFlux, inf) <= certTol && rep.correctedFlux(1) <= toyO.ub(1));
+% a row the free entries cannot reach: R3 is at its upper bound, so it is held and the residual
+% of row C is left to the minimum-norm least-squares fallback, then to the zero entries
+toyPU = toyP;
+toyPU.ub(4) = 1e-6;
+[sc, ~, rep] = certifyFluxSigns(toyPU, vP, param);
+assert(strcmp(rep.method, 'lsqminnorm') && rep.witnessFeasible && isequal(sc, int8([1; 1; 1; 2; 0])));
+% senses given, and a coupling row without d or dsense (defaults 0 and 'L'): R1 - EX_B <= 0 is active
+toyD = toyU;
+toyD.csense = ['E'; 'E'];
+toyD.C = sparse([1 -1 0 0]);
+[sc, ~, rep] = certifyFluxSigns(toyD, v, param);
+assert(rep.witnessFeasible && all(sc(1:3) == 1) && toyD.C * rep.correctedFlux <= certTol);
+% every entry forced by its bounds and at its upper bound: nothing can move and nothing may be
+% zero, so the witness stays infeasible, and the bounds alone certify the signs
+toyF = toy;
+vF = [1; 1; 1 + 1e-7];
+toyF.lb = [0.5; 0.5; 0.5];
+toyF.ub = vF;
+[sc, mg, rep] = certifyFluxSigns(toyF, vF, param);
+assert(~rep.witnessFeasible && isequal(sc, int8([1; 1; 1])) && all(mg == 0));
+assert(rep.nForcedByBounds == 3 && rep.nUndecided == 0);
+% a model without rows: any flux within its bounds is feasible, so each nonzero entry is certified
+toyE.S = sparse(0, 2);
+toyE.lb = [-10; -10];
+toyE.ub = [10; 10];
+[sc, ~, rep] = certifyFluxSigns(toyE, [1; -1], param);
+assert(rep.witnessFeasible && isequal(sc, int8([1; -1])), 'A model without rows must certify its nonzero entries.');
+% the summary is printed with printLevel > 0
+consoleText = evalc('certifyFluxSigns(toy, [1; 1; 1], struct(''printLevel'', 1));');
+assert(contains(consoleText, 'certifyFluxSigns: 0 zero, 3 forward, 0 reverse, 0 undecided'));
 
 %% (d) errors
 assert(verifyCobraFunctionError('certifyFluxSigns', 'inputs', {toy, [1; 1]}, ...
     'testMessage', 'certifyFluxSigns: v, model.lb and model.ub must have 3 entries (columns of model.S).'));
 assert(verifyCobraFunctionError('certifyFluxSigns', 'inputs', {toy, [1; Inf; 1]}, ...
     'testMessage', 'certifyFluxSigns: v must be finite.'));
+toyWrongSense = toy;
+toyWrongSense.csense = 'E';   % one sense for two rows
+assert(verifyCobraFunctionError('certifyFluxSigns', 'inputs', {toyWrongSense, [1; 1; 1]}, ...
+    'testMessage', 'certifyFluxSigns: b/d and csense/dsense must match the rows of S and C.'));
 
 %% (a) vertex witnesses and (b) barrier witnesses on e_coli_core, with gurobi
 if any(strcmp(solvers.LP, 'gurobi'))

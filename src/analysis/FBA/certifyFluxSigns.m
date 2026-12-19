@@ -60,8 +60,10 @@ function [signClass, margin, report] = certifyFluxSigns(model, v, param)
 %    certify a cycle-free flux (e.g. from cycleFreeFlux) to make
 %    thermodynamic claims. Rows that are equalities, and inequality rows
 %    that are active or violated (slack <= feasTol), are corrected as
-%    equalities; the other inequality rows are checked afterwards. No
-%    optimisation solver is called.
+%    equalities; the other inequality rows are checked afterwards. An
+%    entry that a correction would move outside its bounds, by any amount,
+%    keeps its previous value and the correction is repeated without it.
+%    No optimisation solver is called.
 %
 % EXAMPLE:
 %
@@ -161,7 +163,9 @@ for pass = 1:50
         delta(free) = deltaF;
     end
     wNew = w + delta;
-    outside = free & (wNew < lb - certTol | wNew > ub + certTol);
+    % an entry moved outside its bounds by any amount is held, not clipped: clipping it would
+    % leave a residual of up to certTol times its coefficients, which the rows then fail
+    outside = free & (wNew < lb | wNew > ub);
     if any(outside)
         free(outside) = false;   % hold those entries fixed and correct again
         continue
@@ -187,7 +191,10 @@ residualAfter = localViolation(A, w, rhs, sense);
 Delta = w - v;
 if witnessFeasible
     % an entry the witness leaves at the scale of certTol may be zero in the exact solution
-    colScale = full(max(abs(A), [], 1))';
+    colScale = ones(n, 1);   % a model without rows: max over no rows would be empty
+    if size(A, 1) > 0
+        colScale = full(max(abs(A), [], 1))';
+    end
     colScale(colScale == 0) = 1;
     certified = isNonzero & sign(w) == sign(v) & abs(Delta) < abs(v) & abs(w) .* colScale > certTol;
 else

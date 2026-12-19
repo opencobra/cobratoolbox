@@ -1,0 +1,26 @@
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+RESULT testCertifyFluxSigns: failed (ran test/verifiedTests/analysis/testFBA/testCertifyFluxSigns.m)
+RESULT   message: Assertion failed.
+RESULT   at test/verifiedTests/analysis/testFBA/testCertifyFluxSigns.m:130
+RESULT   at <matlabroot>/toolbox/matlab/lang/run.m:112
+RESULT   at test/runScriptFile.m:62
+RESULT   at test/runScriptFile.m:30
+RESULT   at specs/20261218-204616-certify-witness-ci-fixes/verification/run_tests.m:10
+[Warning: cycleFreeFlux: No solution found.] 
+[Warning: cycleFreeFlux: No solution found.] 
+[Warning: cycleFreeFlux: No solution found.] 
+[Warning: cycleFreeFlux: No solution found.] 
+[Warning: Assuming SConsistentMetBool and SConsistentRxnBool heuristically.
+[Warning: Input flux vector minorly violated upper bounds, setting some input
+[Warning: Input flux vector minorly violated upper bounds, setting some input
+[Warning: Input flux vector solution minorly violated lower bounds, setting some
+[Warning: cycleFreeFlux: No solution found.] 
+[Warning: cycleFreeFlux: exact-zero LP not solved for vector 1 (INFEASIBLE); the
+[Warning: cycleFreeFlux: Unperturbed lower and upper bounds closer than
+[Warning: cycleFreeFlux: exact-zero LP not solved for vector 1 (INFEASIBLE); the
+RESULT testCycleFreeFlux: passed (ran test/verifiedTests/analysis/testThermo/testCycleFreeFlux.m)

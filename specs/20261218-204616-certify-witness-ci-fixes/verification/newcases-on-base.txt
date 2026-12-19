@@ -1,0 +1,14 @@
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+SHADOW <scratch>/baseShadow/certifyFluxSigns.m
+BASE overshoot case: feasible 1 sc [2 2 2]
+BASE no-row case: feasible 1 sc [0 0]
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+RESULT testCertifyFluxSigns: failed (ran test/verifiedTests/analysis/testFBA/testCertifyFluxSigns.m)
+RESULT   message: An overshoot below certTol must not undo the certificate.
+RESULT   at test/verifiedTests/analysis/testFBA/testCertifyFluxSigns.m:107
+RESULT   at <matlabroot>/toolbox/matlab/lang/run.m:112
+RESULT   at test/runScriptFile.m:62
+RESULT   at test/runScriptFile.m:30
+RESULT   at specs/20261218-204616-certify-witness-ci-fixes/verification/runTestsByName.m:10
+RESULT   at <scratch>/newcases_on_base.m:8
+RESULT   at <matlabroot>/toolbox/matlab/lang/run.m:112

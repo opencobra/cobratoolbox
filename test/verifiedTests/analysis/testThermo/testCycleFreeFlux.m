@@ -490,6 +490,14 @@ feasTol = getCobraSolverParams('LP', 'feasTol');
 % the constraints a returned flux vector must satisfy, to feasTol
 meetsConstraints = @(model, v) norm(model.S * v - model.b, inf) <= feasTol ...
     && all(v >= model.lb - feasTol) && all(v <= model.ub + feasTol);
+% a flux from the regularised problem: the solver meets S*v = b to its feasibility tolerance,
+% which is feasTol, on its own scaled problem, so the residual of the returned flux can reach
+% feasTol (0.95*feasTol with gurobi 11 and 0.79*feasTol with pdco here) or exceed it slightly;
+% 10*feasTol, the factor of the default eta of cycleFreeFlux, leaves a margin. The result of the
+% exact-zero LP is checked by cycleFreeFlux to feasTol before it is returned, so it keeps feasTol.
+regularisedTol = 10 * feasTol;
+meetsRegularised = @(model, v) norm(model.S * v - model.b, inf) <= regularisedTol ...
+    && all(v >= model.lb - regularisedTol) && all(v <= model.ub + regularisedTol);
 
 % (a) every loop flux, from none to 100, is removed exactly
 for loopFlux = [0, 1e-8, 1e-6, 1e-4, 1e-3, 5e-3, 1e-2, 1, 100]
@@ -515,7 +523,7 @@ assert(forcedInfo.applied, 'The exact-zero LP must be solved with a forced react
 [vRegularised, ~, offInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal, ...
     struct('exactZero', false));
 assert(~offInfo.applied && isnan(offInfo.stat), 'exactZero = false must not run the exact-zero LP.');
-assert(meetsConstraints(loopModel, vRegularised), 'The regularised flux must meet the constraints.');
+assert(meetsRegularised(loopModel, vRegularised), 'The regularised flux must meet the constraints.');
 
 % (d) an input off steady state: the regularised problem absorbs it, the exact-zero LP cannot
 offSteadyState = [-1; 1 + 1e-4; 1; 1; 1; 1];
@@ -559,7 +567,12 @@ end
 if changeCobraSolver('pdco', 'LP', 0)
     [vPdco, ~, pdcoInfo] = cycleFreeFlux([-1; 1; 1; 1; 1; 1], zeros(6, 1), loopModel, loopInternal);
     assert(~pdcoInfo.basic, 'pdco gives no basic solution.');
-    assert(meetsConstraints(loopModel, vPdco), 'Without a basis the result must still meet the constraints.');
+    % without the exact-zero LP (if pdco does not solve it) the result is the regularised one
+    if pdcoInfo.applied
+        assert(meetsConstraints(loopModel, vPdco), 'Without a basis the result must still meet the constraints.');
+    else
+        assert(meetsRegularised(loopModel, vPdco), 'Without a basis the result must still meet the constraints.');
+    end
 end
 changeCobraSolver(solverPkgs.LP{1}, 'LP', 0);
 
