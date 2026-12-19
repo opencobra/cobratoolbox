@@ -1,0 +1,4 @@
+26.1.0.3276743 (R2026a) Update 3; certifyFluxSigns on the Recon3DModel_301 FBA vector of T003
+zero 7607, forward 1393, reverse 1600, undecided 0, forced by bounds 0; method none; witness feasible 1
+residual before 1.09e-11, after 1.09e-11; max certified margin 1.36e-12
+certify times (s) [0.00794 0.0033 0.003 0.0107 0.00205]; median 0.0033; FBA median 0.1262; ratio 2.6% (limit 10%)

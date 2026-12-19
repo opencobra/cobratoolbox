@@ -477,6 +477,19 @@ end
 t = etime(clock, t_start);
 
 %% Store results
+% solver noise in continuous variables as exact zeros (zeroSolutionNoise); integer variables are kept
+zeroNoiseReport = struct('applied', false, 'nZeroed', 0, 'nRestored', 0, 'maxEqualityChange', 0, ...
+    'maxInequalityIncrease', 0, 'objectiveChange', 0);
+if ~strcmp(solver, 'mps') && solStat == 1 && isfield(cobraParams, 'zeroNoise') && ~isempty(cobraParams.zeroNoise) ...
+        && cobraParams.zeroNoise && numel(x) == size(MILPproblem.A, 2)
+    xBeforeZeroNoise = x;
+    [x, zeroNoiseReport] = zeroSolutionNoise(struct('A', MILPproblem.A, 'b', MILPproblem.b, ...
+        'csense', MILPproblem.csense, 'lb', MILPproblem.lb, 'ub', MILPproblem.ub, 'c', MILPproblem.c, ...
+        'vartype', MILPproblem.vartype), x, cobraParams.feasTol, cobraParams.optTol);
+    if zeroNoiseReport.nZeroed > 0 && ~isempty(f)
+        f = f + MILPproblem.c(:)' * (x - xBeforeZeroNoise);
+    end
+end
 if ~strcmp(solver,'mps')
     if (~isempty(x))
         % xInt = x(MILPproblem.intSolInd);
@@ -493,6 +506,8 @@ if ~strcmp(solver,'mps')
     solution.origStat = stat;
     solution.time = t;
     solution.full = x;
+    solution.zeroNoise = zeroNoiseReport;
+    solution.solutionType = 'unknown';
     if(isfield(MILPproblem, 'intSolInd'))
         solution.intInd = MILPproblem.intSolInd;
     end

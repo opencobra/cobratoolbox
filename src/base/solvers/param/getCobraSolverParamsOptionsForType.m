@@ -36,7 +36,9 @@ switch problemType
                       'solver', ...         % solver to use (overriding set solver)
                       'debug', ...          % run debgugging code
                       'logFile', ...        % file (location) to write logs to
-                              };            % 
+                      'zeroNoise', ...      % return solver noise as exact zeros (see zeroSolutionNoise)
+                      'basicSolution', ...  % require a basic (vertex) solution
+                              };            %  
    case 'QP'
         paramNames = {'multiscale'...       % true if problem is multiscale
                       'problemType'...      % problem type
@@ -47,6 +49,7 @@ switch problemType
                       'feasTol',...         % feasibility tolerance
                       'optTol',...          % optimality tolerance
                       'logFile', ...        % file (location) to write logs to
+                      'zeroNoise', ...      % return solver noise as exact zeros (see zeroSolutionNoise)
                       'solver'};            % the solver to use
 
    case 'EP'
@@ -67,7 +70,8 @@ switch problemType
                       'feasTol',...         % feasibility tolerance
                       'optTol',...          % optimality tolerance
                       'solver',...          % the solver to use
-                      };            
+                      'zeroNoise',...       % return solver noise as exact zeros (solveCobraCLP, variationalKinetics)
+                      };                        
                                  
     case 'MILP'
         paramNames = {'problemType'...      % problem type
@@ -81,6 +85,7 @@ switch problemType
                       'feasTol', ...        % feasibility tolerance
                       'optTol', ...         % optimality tolerance
                       'solver', ...         % solver to use (overriding set solver)
+                      'zeroNoise', ...      % return solver noise in continuous variables as exact zeros
                       'debug'};             % run debgugging code
 
     case 'MIQP'
@@ -95,6 +100,7 @@ switch problemType
                       'printLevel', ...     % print level
                       'saveInput',...       % save the input to a file (specified)
                       'logFile', ...        % file (location) to write logs to
+                      'zeroNoise', ...      % return solver noise in continuous variables as exact zeros
                       'solver'};            % the solver to use
 
     case 'NLP'

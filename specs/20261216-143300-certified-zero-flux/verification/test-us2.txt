@@ -1,0 +1,4 @@
+T025 (US2) R2026a Update 3; LP/QP/MILP gurobi (mosek, glpk where a test loops over solvers); run by name from the repository tree with matlab -batch, 2026-12-16.
+RESULT testCycleFreeFlux PASSED 9.9 s
+Against develop's cycleFreeFlux the new sections fail at the first three-output call (line 496, 'Too many output arguments'), as expected.
+Fallback (d) uses the input found by fallbackProbe.m (EX_D off steady state by +1e-4), fallback-probe.txt.

@@ -1,0 +1,3 @@
+T029 (US4, before T030) R2026a Update 3; the new sections of testCheckModelProperties against develop's src (git show HEAD versions in front of the path):
+RESULT testCheckModelProperties FAILED 11.9 s: Seed 1: the loop reactions must not be thermodynamically consistent.
+Section (a) fails at seed 1, as expected; (b) and (c) did not run because (a) stops the script. (b) documents existing behaviour (the bound tests of optCardThermo are unchanged).

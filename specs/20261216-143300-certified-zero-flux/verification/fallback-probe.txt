@@ -1,0 +1,8 @@
+26.1.0.3276743 (R2026a) Update 3; cycleFreeFlux exact-zero LP fallback probe on the loop model (buildLoopModel)
+input                                    applied  stat   origStat               |Sv|inf    warning
+on steady state, no objective            1        1      OPTIMAL                0.00e+00   
+EX_D off steady state by +1e-4           0        0      INFEASIBLE             1.00e-04   COBRA:cycleFreeFlux:exactZeroFallback
+EX_D off steady state by -1e-4           0        NaN                           0.00e+00   
+EX_A off steady state by +1e-4           0        0      INFEASIBLE             1.00e-04   COBRA:cycleFreeFlux:exactZeroFallback
+min sense, positive objective on R1      1        1      OPTIMAL                0.00e+00   
+max sense, positive objective on R1      1        1      OPTIMAL                0.00e+00   

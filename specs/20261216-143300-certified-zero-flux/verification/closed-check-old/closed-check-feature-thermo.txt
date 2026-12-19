@@ -1,0 +1,2 @@
+26.1.0.3276743 (R2026a) Update 3; code feature; cycleFreeFlux /home/rfleming/drive/sbgCloud/code/fork-cobratoolbox/src/analysis/thermo/thermoFBA/cycleFreeFlux.m
+Recon3DModel_301: 10600 reactions, 8791 internal (SIntRxnBool), exchanges fixed to 0
