@@ -8,7 +8,7 @@ Feature 20261218-071016-dense-conservation-rows, 2026-12-18. Every number below 
 - **The dense columns are defined by hub metabolites that the factorisation leaves unpivoted.** On iDopaNeuroC all 6 dense columns belong to hubs in the top 2% by degree (h2o, h, atp, pi in the cytosol; coa, accoa in the mitochondrion), and column density correlates with the defining metabolite's degree (Spearman ρ = 0.63): H2 **confirmed**. On E. coli core the 5 dense columns belong to h, h2o, pi, co2 and pep (percentiles 80.6 to 98.6), ρ = 0.46: H2 **partly confirmed**.
 - **The pivoting rule changes the dense tail.** Threshold rook pivoting gives 7 dense columns instead of 5 on E. coli core, and 18% more dense nonzeros on iDopaNeuroC. The dense tail is therefore partly an artefact of elimination order, not a fixed property of the network.
 - **Seeding the non-negative greedy basis with element vectors does not make it sparser** (User Story 4): +30% nonzeros on E. coli core, +2 nonzeros per seed on iDopaNeuroC.
-- **Benchmark (E. coli core):** spanning the six element directions with extreme rays costs exactly 238 nonzeros and needs 11 rays, the whole nullity. This equals the certified minimum of a complete non-negative basis. On iDopaNeuroC the benchmark does not apply (nothing conserved to span) and the ray enumeration did not finish in 30 minutes.
+- **Benchmark (E. coli core):** spanning the six element directions with extreme rays costs exactly 238 nonzeros, and the optimal set uses 11 rays, the whole nullity (a set of fewer rays was not found, but its absence is not proven; see below). This equals the certified minimum of a complete non-negative basis. On iDopaNeuroC the benchmark does not apply (nothing conserved to span) and the ray enumeration did not finish in 30 minutes.
 
 ## H1: are the dense columns forced by element conservation? (SC-001, SC-002)
 
@@ -73,7 +73,24 @@ Every basis is complete (11/11, 105/105 rays) with residual ≤ 2.6e-16.
 | iDopaNeuroC | none conserved | ≥ 112 (incomplete at 1,800 s) | not applicable | — | not applicable | not applicable |
 
 - "Exact over extreme-ray sets" is exact among sets of extreme rays and an upper bound over all sets of non-negative conservation vectors (research R6).
-- On E. coli core the optimum uses all 11 directions of the nullity: no strict subset of rays spans the six element directions more cheaply than a full minimum basis. For feature 20261217-001148 this means: on a network where elements are conserved, a sparse basis cannot isolate the element directions in a few dense vectors; they are spread over the whole basis.
+- On E. coli core the support-optimal set uses all 11 directions of the nullity: no set of rays spans the six element directions with fewer than 238 nonzeros, so none is cheaper than a full minimum basis.
+- **Why 11 rays for 6 elements** (post-closure check, `whyElevenRays.m`, 2026-12-19). The element vectors span 6 dimensions, but that subspace is not aligned with any 6 rays (minimal moieties). Each element vector is a weighted sum over moieties, and together the six use every one of the 11 support-optimal rays: H uses 10, O 8, C 6, N 5, P 5, S 1; no ray is unused. Supports sum to 238 (cofactor rays 18, dense rays 220). Minimising the number of rays instead of their support also gave 11 rays (support 257), but that MILP stopped at its 600 s limit, so fewer than 11 rays is not ruled out. Big-M did not bind: the largest coefficient is 74, and M = 1e5 gives the same 238 with 11 rays.
+
+  | Ray | Support | Moiety (largest entry) | C | H | O | N | P | S |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | 2 | ubiquinone (q8) | 49 | 74 | 4 | | | |
+  | 2 | 2 | NAD (nad) | 21 | 27 | 14 | 7 | 2 | |
+  | 3 | 6 | amide/amino group (gln-L) | | 9.5 | | 2 | | |
+  | 4 | 2 | NADP (nadp) | 21 | 26 | 17 | 7 | 3 | |
+  | 5 | 3 | adenylate (adp) | 10 | 10 | 5 | 5 | 1 | |
+  | 6 | 3 | CoA (accoa) | 21 | 32 | 16 | 7 | 3 | 1 |
+  | 7 | 45 | dense (fru[e]) | | 12 | | | | |
+  | 8 | 21 | dense (13dpg) | | 3 | 8 | | 2 | |
+  | 9 | 52 | dense (s7p) | 7 | | 3.5 | | | |
+  | 10 | 50 | dense (fru[e]) | | −3 | | | | |
+  | 11 | 52 | dense (cit) | | 4 | 4 | | | |
+
+  Coordinates are in rays scaled to a largest entry of 1. On the cofactor rays they are the atom counts of the moiety. On the dense rays they are not literal counts (9.5, 3.5, −3): H appears with both signs, so the dense rays carry element mass only in combination. For feature 20261217-001148 this means: on a network where elements are conserved, a sparse basis cannot isolate the element directions in a few dense vectors; they are spread over the whole basis.
 
 ## Comparison with feature 20261217-001148
 
