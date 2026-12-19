@@ -1,11 +1,11 @@
-function [fragmentedMol, decomposableBool, inchiExistBool] = autoFragment(inchi, radius, dGPredictorPath, canonicalise, cacheName, printLevel)
+function [fragmentedMol, decomposableBool, inchiExistBool, detail] = autoFragment(inchi, radius, dGPredictorPath, canonicalise, cacheName, printLevel, mode)
 % Automatically fragment one or more InChI into a set of SMILES substructures,
 % each centred on an atom, with a radius specifying the number of bonds to
 % neighbouring atoms
 %
 % USAGE:
 %
-%    [fragmentedMol, decomposableBool, inchiExistBool] = autoFragment(inchi, radius, dGPredictorPath, canonicalise, cacheName, printLevel)
+%    [fragmentedMol, decomposableBool, inchiExistBool, detail] = autoFragment(inchi, radius, dGPredictorPath, canonicalise, cacheName, printLevel, mode)
 %
 % INPUT:
 %    inchi:            `n x 1` cell array of molecules, each an InChI string, or a
@@ -18,7 +18,10 @@ function [fragmentedMol, decomposableBool, inchiExistBool] = autoFragment(inchi,
 %    cacheName:        filename of a cache to load (if it exists) or save to (if not)
 %    printLevel:       verbosity level (default 0)
 %
+%    mode:             optional 'dGPredictor' for the bundled heavy-atom counter
+%
 % OUTPUTS:
+%    detail:           producer, origin and input status for dGPredictor
 %    fragmentedMol:    `n x 1` structure with, for each InChI, the fields:
 %
 %                        * .inchi - the InChI string
@@ -37,6 +40,15 @@ function [fragmentedMol, decomposableBool, inchiExistBool] = autoFragment(inchi,
 % .. Author: - Ronan M.T. Fleming, 2021
 
 
+detail = [];
+if exist('mode', 'var') && ~isempty(mode)
+    if ~strcmp(mode, 'dGPredictor') || ~isempty(dGPredictorPath) || ~isempty(cacheName) ...
+            || canonicalise || ~isscalar(radius) || ~ismember(radius, [1 2])
+        error('COBRA:autoFragment:Options', 'Invalid bundled fragment options.');
+    end
+    [fragmentedMol, decomposableBool, inchiExistBool, detail] = countLocal(inchi, radius);
+    return
+end
 if isempty(inchi)
     fragmentedMol=[];
     decomposableBool=[];
@@ -271,3 +283,67 @@ end
 % autoFragment = py.importlib.import_module('autofragment')
 % 
 % py.autofragment.decompse_ac(db_smiles)
+
+function [fragments, valid, present, detail] = countLocal(inchi, radius)
+% Run the configured interpreter by absolute path. Passing individual arguments
+% avoids shell quoting, Python module shadowing and changes to sys.path.
+env = pyenv;
+if strlength(env.Executable) == 0 || ~isfile(env.Executable)
+    error('COBRA:autoFragment:Python', 'Configure Python with RDKit or provide precomputedGroups.');
+end
+detail.origin = fullfile(fileparts(mfilename('fullpath')), 'autofragment.py');
+assert(isfile(detail.origin), 'COBRA:autoFragment:Counter', 'Missing bundled counter.');
+ids = cellstr(strtrim(string(inchi)));
+ids = ids(:);
+inputFile = [tempname '.json'];
+outputFile = [tempname '.json'];
+cleanup = onCleanup(@() removeRequest(inputFile, outputFile));
+request = struct('radius', radius, 'inchi', {ids});
+writelines(string(jsonencode(request)), inputFile, 'Encoding', 'UTF-8');
+args = {char(env.Executable), '-B', detail.origin, inputFile, outputFile};
+argumentsList = java.util.ArrayList();
+for i = 1:numel(args)
+    argumentsList.add(java.lang.String(args{i}));
+end
+builder = java.lang.ProcessBuilder(argumentsList);
+builder.redirectErrorStream(true);
+process = builder.start();
+reader = java.io.BufferedReader(java.io.InputStreamReader(process.getInputStream()));
+line = reader.readLine();
+while ~isempty(line)
+    fprintf(2, '%s\n', char(line));
+    line = reader.readLine();
+end
+reader.close();
+status = process.waitFor();
+if status == 42
+    error('COBRA:RequirementsNotMet', 'Configure RDKit for this Python or supply precomputedGroups.');
+elseif status ~= 0
+    error('COBRA:autoFragment:Python', 'Check the configured Python and RDKit or provide precomputedGroups.');
+end
+result = jsondecode(fileread(outputFile));
+detail.producer = result.producer;
+detail.status = cell(numel(ids), 1);
+fragments = repmat(struct('inchi', '', 'smilesCounts', []), numel(ids), 1);
+for i = 1:numel(ids)
+    entry = result.records(i);
+    detail.status{i} = entry.status;
+    fragments(i).inchi = ids{i};
+    counts = containers.Map('KeyType', 'char', 'ValueType', 'double');
+    for j = 1:numel(entry.labels)
+        counts(entry.labels{j}) = entry.counts(j);
+    end
+    fragments(i).smilesCounts = counts;
+end
+present = ~cellfun(@isempty, ids);
+valid = strcmp(detail.status, 'ok');
+end
+
+function removeRequest(inputFile, outputFile)
+if isfile(inputFile)
+    delete(inputFile)
+end
+if isfile(outputFile)
+    delete(outputFile)
+end
+end
