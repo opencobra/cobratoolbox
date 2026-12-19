@@ -1,5 +1,79 @@
 <!--
 Sync Impact Report
+Version change: 1.13.0 -> 1.13.1
+Modified principles: none. The constitution's text is unchanged except for this report
+and the version line.
+Runtime guidance corrected:
+- ✅ CLAUDE.md and AGENTS.md stated the Spec Kit bypass as the phrase
+  "DIRECT IMPLEMENTATION OVERRIDE: bypass Spec Kit for this change.", which Principle VI
+  does not define; Principle VI's phrase is `SPECKIT OVERRIDE`. Both now state
+  `SPECKIT OVERRIDE` and cite Principle VI. The drift had already caused an agent to
+  refuse the correct phrase (2026-12-18); maintainer request: "CLAUDE.md should be
+  brought in line through /speckit-constitution".
+Templates requiring updates: none (plan-, spec-, tasks-template.md do not state the phrase).
+Rationale for PATCH bump: no rule changes; the delegator files are corrected to match it.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
+Version change: 1.12.0 -> 1.13.0
+Modified sections: "Integration Branch `develop`" gains the rule "MATLAB follows the
+working tree" (maintainer, 2026-12-18: "Matlab should always open with paths relative to
+the current worktree").
+Added sections: none (new paragraph in an existing section). Removed sections: none.
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md - MATLAB coding standards item of the
+  Constitution Check now names the check of the session's toolbox root.
+- ✅ .specify/templates/spec-template.md, tasks-template.md - no change.
+- ⚠ ~/Documents/MATLAB/startup.m (maintainer's own file, outside the repository): it
+  changes to the fixed main checkout and runs initCobraToolbox there, and removes paths
+  under that fixed folder; it must take the toolbox root from the working tree MATLAB
+  is started in. Proposed to the maintainer, not changed here.
+- ⚠ initCobraToolbox.m: the CBT_INITIALIZED guard skips re-initialisation without
+  comparing the initialised root (CBTDIR) with the calling one, so a session cannot
+  switch working trees; a source fix needs its own Spec Kit feature. Until then the
+  rule below requires a new session.
+Runtime guidance:
+- ✅ CLAUDE.md and AGENTS.md - remain thin pointers (Principle X); no change.
+Rationale for MINOR bump: a new compliance requirement for every MATLAB session used
+for feature work.
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
+Version change: 1.11.0 -> 1.12.0
+Modified principles: none.
+Added sections: "Integration Branch `develop`" under Development Workflow And Quality
+Gates, imported from the variational kinetics repository's constitution (its section
+on `devel` as integration and lead branch), at the maintainer's request of 2026-12-18
+("Import the policy from the variational kinetics repo about committing and merging
+into devel at the end of each feature"). Adapted: the integration branch is `develop`;
+it is published to `origin` (rmtfleming/cobratoolbox) only; `upstream`
+(opencobra/cobratoolbox) receives work by pull request, as this constitution already
+required, never by direct push; a transition clause covers features open on
+2026-12-18. The varkin examples (features 046, 057, 060, 061; the 1.69 GB cleanup) are
+summarised as the reasons for each rule rather than copied as COBRA history.
+Removed sections: none.
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md, spec-template.md, tasks-template.md - no
+  change: the rule governs version control at gates and closeout, not plan content.
+- ⚠ .specify/extensions.yml hook before_specify (speckit.git.feature) creates the
+  feature branch from the current HEAD and takes no base; until it does, the agent
+  MUST check out the updated `develop` (or create the worktree from it) before
+  /speckit-specify. Follow-up, not changed here.
+- ✅ .claude/skills/speckit-human-loop/SKILL.md - no change: it defers to the
+  constitution at its gates (as the varkin skill does for the same rule).
+Runtime guidance:
+- ✅ CLAUDE.md and AGENTS.md - remain thin pointers (Principle X); no change.
+Rationale for MINOR bump: a new governance section with new compliance requirements
+(commit at every gate, integrate and publish at closeout, entry checks).
+Deferred items: none.
+-->
+
+<!--
+Sync Impact Report
 Version change: 1.10.0 (upstream) + 1.9.0 (rmtfleming fork) -> 1.11.0
 Merge of two lines of amendments that both started from 1.7.1 and reused the numbers
 1.8.0 and 1.9.0 for different amendments:
@@ -1314,6 +1388,94 @@ A numerical or solver change is not complete until the relevant execution path h
 been inspected and the narrowest practical verification has passed, or the remaining
 gap is explicitly stated.
 
+### Integration Branch `develop`
+
+`develop` is the fork's **integration branch and lead branch**. Feature work branches
+from it and returns to it, so that `develop` is always the most current state of
+accepted work. It is published to `origin` (rmtfleming/cobratoolbox). `upstream`
+(opencobra/cobratoolbox) receives accepted work only by pull request to its `develop`
+(see Principle IX); an agent MUST NOT push to `upstream` directly.
+
+**Starting a feature.** A new feature branch MUST be created **from `develop`**, after
+updating `develop` from `origin` and `upstream`. It MUST NOT be created from
+`master`, from another feature branch, or from whatever commit happens to be checked
+out. The branch-creation hook takes no base and inherits the current `HEAD`, so the
+updated `develop` MUST be checked out (or the new worktree created from it) first.
+
+**Work is committed at every gate.** A feature's work MUST be committed to its own
+branch before each gate is presented (the Spec Kit human loop's Gates 1-3, and the
+maintainer's acceptance of a feature run outside the loop), so that no gate is passed
+with the feature existing only as uncommitted changes.
+
+**Closing a feature.** At **Gate 3, and only on the "accept and close" outcome**,
+`develop` MUST be brought up to date with the feature branch, and the working branch
+MUST then be switched to `develop`. The other Gate 3 outcomes - continue with the next
+slice, fix failing tests, reconcile drift, revert selected changes - integrate
+nothing, because the feature is not closed.
+
+**Closing publishes `develop`.** Bringing `develop` up to date includes publishing it:
+after the integration, `develop` MUST be pushed to `origin`, and `origin` MUST be
+confirmed to show the new tip. A closeout that has not published `develop` is
+incomplete; the closeout record (`human-loop.md`, or the receipt's `Other information`
+when the loop was not used) states the tip `origin` shows, and a push that fails is
+recorded as such and retried at the next feature's entry. Offering the work to
+`upstream` by pull request is a separate, maintainer-decided step.
+
+**One feature per working tree.** Two features MUST NOT share a working tree. When a
+feature starts while another is still open, it MUST be given its own working tree - a
+`git worktree` of its own branch, created from the updated `develop` - placed beside
+the main checkout (as `../fork-cobratoolbox-<topic>`). An agent that finds another
+feature's uncommitted work, or another open feature's branch, in its working tree
+MUST stop and report rather than build on it.
+
+**Entry checks the loop is closed.** At the entry of every feature, before new work,
+the agent MUST confirm that: the local `develop` and `origin/develop` are the same
+commit; every feature recorded as accepted and closed is contained in `develop`; and
+the working tree holds no other feature's uncommitted work. A failed check is
+reported, and repaired before the new feature starts, or the maintainer explicitly
+defers it.
+
+**How, and what is forbidden.** Integrate by **fast-forward** where the history allows
+it and by a **merge commit** otherwise. **`develop` MUST NOT be force-pushed and its
+history MUST NOT be rewritten.** A feature branch is not deleted by this rule; it
+remains as the record of the work.
+
+**MATLAB follows the working tree.** Every MATLAB session used for a feature - desktop,
+MCP server or `matlab -batch` - MUST have on its path the toolbox of the working tree
+the feature is developed in (the checkout containing that feature's branch), and no
+other checkout of the toolbox. Before relying on any MATLAB result, the agent MUST
+confirm that `fileparts(which('initCobraToolbox'))` is the root of that working tree; a
+mismatch is a failed check, reported, and the run is repeated in a correct session.
+Because `initCobraToolbox` does not re-initialise a session already initialised from
+another checkout, a session MUST NOT be switched between working trees: start a new
+one in the target working tree instead. Start-up files that initialise the toolbox
+MUST take its root from the working tree MATLAB is started in, never from a fixed
+checkout path.
+
+**Check the payload before integrating, not after.** Verify that the integration
+introduces no file exceeding the hosting limit of `origin` - GitHub rejects any file
+over 100 MB outright.
+
+**Transition.** Features open when this section was adopted (2026-12-18) keep their
+branches: `20261216-143300-certified-zero-flux`, which by the maintainer's choice also
+holds `20261217-190153-lusol-nullspace-accuracy` and the on-hold
+`20261217-001148-sparse-conservation-completion`, closes as one branch, and the rule on
+one feature per working tree applies from the next feature started.
+
+**What this section does NOT decide.** It governs `develop` of this fork. The
+relationship between `master` and `develop`, and when accepted work is offered to
+`upstream`, are the maintainer's decisions and are not inferred from this rule.
+
+Rationale (from the variational kinetics repository, where each rule followed an
+incident): a branch created from the wrong base was found only at integration;
+features accepted with `develop` advanced only locally left the remote stale for days,
+so the next feature could not start from the accepted work; a feature developed inside
+another's checkout blocked the switch at closeout; a commit deferred "to the end of
+the bundle" was never made, leaving nothing to integrate; and a one-command size check
+stopped an integration that would have pushed gigabytes of removed binaries. An
+integration branch that features do not reliably start from, and return to, is only a
+name.
+
 ### Implementation Receipt Ledger
 
 Every Spec Kit implementation run — whether performed inline by `/speckit-implement`
@@ -1384,4 +1546,4 @@ Versioning follows semantic versioning:
 When a feature conflicts with the constitution, the constitution controls unless the
 feature first amends it through this governance process.
 
-**Version**: 1.11.0 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-08
+**Version**: 1.13.1 | **Ratified**: 2026-07-12 | **Last Amended**: 2026-12-18

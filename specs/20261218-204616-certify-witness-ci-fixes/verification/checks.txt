@@ -1,0 +1,4 @@
+CHECKCODE certifyFluxSigns.m: base 1, final 0
+CHECKCODE testCertifyFluxSigns.m: base 0, final 0
+CHECKCODE testCycleFreeFlux.m: base 3, final 3
+test/known-defects.md is up to date (1039 defects).

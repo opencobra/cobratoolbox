@@ -45,6 +45,13 @@ function initCobraToolbox(updateToolbox, mode)
 %         initCobraToolbox(false, 'agent')    % fast agent-mode init
 %         initCobraToolbox(false, 'runmat')   % agent-mode init under RunMat
 %
+%     REPEAT CALLS: a second call in the same MATLAB session returns at once when
+%     the session was initialised from this checkout. Since December 2026, when it
+%     was initialised from another checkout of the toolbox (for example another git
+%     worktree), the folders of that checkout are removed from the path and this
+%     checkout is initialised in full; before, the call returned at once and the
+%     other checkout stayed in use.
+%
 %     In addition add either of the following into startup.m (generally in MATLAB_DIRECTORY/toolbox/local/startup.m)
 %
 %     initCobraToolbox
@@ -120,18 +127,38 @@ defaultSavePathLocation = fullfile(prefdir(), 'pathdef.m');
 % retrieve the current directory
 currentDir = pwd;
 
-% define the root path of The COBRA Toolbox.
+% define the root path of The COBRA Toolbox, keeping the root of an earlier
+% initialisation in this session (CBTDIR is global)
+previousCBTDIR = CBTDIR;
 CBTDIR = fileparts(which('initCobraToolbox'));
 
 solverRegistryReady = isstruct(SOLVERS) && ~isempty(SOLVERS) && ...
     iscell(OPT_PROB_TYPES) && ~isempty(OPT_PROB_TYPES);
 
+% another checkout (e.g. a git worktree) initialised this session: its folders are
+% removed from the path, so that this checkout is initialised in full and the two
+% copies of the toolbox do not shadow each other
+isOtherCheckout = ~isempty(previousCBTDIR) && ischar(previousCBTDIR) && ...
+    ~strcmp(previousCBTDIR, CBTDIR);
+if isOtherCheckout
+    pathFolders = strsplit(path, pathsep);
+    otherFolders = pathFolders(strcmp(pathFolders, previousCBTDIR) | ...
+        startsWith(pathFolders, [previousCBTDIR filesep]));
+    if ~isempty(otherFolders)
+        rmpath(otherFolders{:});
+    end
+    fprintf(['initCobraToolbox: this session was initialised from %s;\n', ...
+             'removed its %d folders from the path and initialising from %s.\n'], ...
+             previousCBTDIR, numel(otherFolders), CBTDIR);
+end
+
 % Idempotency guard: a repeat call in the same MATLAB session with no update
 % requested short-circuits the (re-)path-add and the network submodule work,
-% provided the solver registry is still valid.
+% provided the solver registry is still valid and the session was initialised
+% from this checkout.
 % Pass initCobraToolbox(true) to force a full re-initialisation/update; a cleared
 % toolbox path (changeCobraSolver missing) also re-triggers a full initialisation.
-if ~updateToolbox && ~isempty(CBT_INITIALIZED) && CBT_INITIALIZED && ...
+if ~updateToolbox && ~isOtherCheckout && ~isempty(CBT_INITIALIZED) && CBT_INITIALIZED && ...
         exist('changeCobraSolver', 'file') == 2 && solverRegistryReady
     printSkipMessage = ~agentMode && (~isstruct(ENV_VARS) || ...
         ~isfield(ENV_VARS, 'printLevel') || ENV_VARS.printLevel);

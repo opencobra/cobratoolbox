@@ -71,7 +71,8 @@
   avoid, migration boundary, and any justified new dependency or abstraction]
 - **MATLAB coding standards**: [Confirm: no evalc shadowing built-ins, warnings
   visible, try/catch propagates ME.stack, diary active, no nargin, relevant
-  MATLAB best-practice skill consulted or proposed]
+  MATLAB best-practice skill consulted or proposed; every MATLAB session used runs
+  the toolbox of this feature's working tree (`which('initCobraToolbox')` checked)]
 - **Parameter-setting fidelity**: [For any feature that ports, reuses, or renders
   code into another language / a literate document: confirm parameter-setting code
   (param.*, model.*, solver options) is not dropped — each parameter's value is

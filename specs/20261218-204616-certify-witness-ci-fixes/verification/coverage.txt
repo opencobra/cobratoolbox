@@ -1,0 +1,4 @@
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+COVERAGE test status: passed
+COVERAGE certifyFluxSigns: 174 of 175 executable lines ran (99.4%)
+COVERAGE missed line 269: break

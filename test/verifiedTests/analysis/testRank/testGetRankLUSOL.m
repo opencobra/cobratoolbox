@@ -4,41 +4,33 @@
 %     - getRankLUSOL(A, printLevel) returns the rank of A from a LUSOL factorisation
 %       (lusol_obj, threshold partial pivoting) and the row and column pivot orders p and q,
 %       with p(1:rankA) independent rows and q(1:rankA) independent columns; it drops zero
-%       columns before the factorisation and appends their indices to q, and falls back to
-%       MATLAB's lu and rank when LUSOL is missing or fails. The function is QUARANTINED
-%       (Constitution III-Defects, quarantine in back-fill campaigns): when A has a zero
-%       column, q holds positions in the reduced matrix instead of column indices of A, so
-%       q(1:rankA) can name a zero column and q is not a permutation; no assertion about the
-%       function is made. (testRank.m checks the rank of iAF1260.S with the old layout.)
+%       columns before the factorisation and puts them last in q. Checks, for matrices with
+%       a zero column ([0 1 2; 0 2 5] and [1 0 2; 2 0 5; 1 0 1]), without one (magic(4)), and
+%       a zero matrix (zeros(2, 3), rank 0 without calling LUSOL):
+%       the rank, p and q permutations, p(1:rankA) and q(1:rankA) independent, and zero
+%       columns last. Before feature 20261217-190153-lusol-nullspace-accuracy, q mixed
+%       positions in the reduced matrix with column indices of A ([0 1 2; 0 2 5] gave
+%       q = [2; 1; 1]). The same checks are repeated on the fallback to MATLAB's LU, reached
+%       by a stub lusol_obj on a temporary path.
 %
 % Function under test:
 %     src/analysis/subspaces/rank/getRankLUSOL.m
 %
 % Tier (Constitution III-Coverage):
-%     Tier 1 - no model, no solver; a test would use hand-built matrices, the LUSOL interface of
-%     external/base/solvers/lusol (present on the reference machine), and classdef stubs of
-%     lusol_obj on a temporary path to reach the fallback and the LUSOL inform codes 3-9.
+%     Tier 1 - no model, no solver; hand-built matrices and the LUSOL interface of
+%     external/base/solvers/lusol.
 %
 % Coverage exemptions:
-%     every line - getRankLUSOL is quarantined for the defect below (feature
-%     20261113-142115-test-backfill-tiers)
+%     the LUSOL inform codes 3-9 (explained only at printLevel > 0), which well-posed
+%     matrices do not reach
 %
 % Known defects documented (NOT tested, NOT fixed here):
-%     - DEFECT: q is wrong when A has a zero column
-%       SEVERITY: wrong-result
-%       TRIGGER: [rankA, p, q] = getRankLUSOL([0 1 2; 0 2 5])
-%       OBSERVED: rankA = 2, q = [2; 1; 1] (R2025a, 2026-11-15, LUSOL); q(1:2) = [2 1]
-%         includes the zero column 1 (rank(A(:, q(1:2))) = 1), column 3 is missing and 1 is
-%         repeated. [1 0 2; 2 0 5; 1 0 1] gives q = [2; 1; 2]. The pivot order of the reduced
-%         matrix A(:, ~bool) (line 65) is used as column indices of A, then ind(bool) is
-%         appended (lines 199-201)
-%       EXPECTED: q a permutation of 1:3 with q(1:2) = the independent columns 2 and 3 and
-%         q(3) = 1 (OUTPUTS: "q(1:rankA) gives indices of independent columns"; comment of
-%         line 198: "pad out q in case some columns are dropped")
-%       LINES: 62-66, 199-201
+%     None found.
 %
 % Authors:
-%     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-15.
+%     - Generated for feature 20261113-142115-test-backfill-tiers, 2026-11-15 (quarantined).
+%     - Ronan Fleming, feature 20261217-190153-lusol-nullspace-accuracy, Dec 2026:
+%       quarantine lifted, assertions added.
 
 % save the current path
 currentDir = pwd;
@@ -47,10 +39,49 @@ currentDir = pwd;
 fileDir = fileparts(which('testGetRankLUSOL'));
 cd(fileDir);
 
-% declare the requirements of this test. A Tier 1 test needs no solver, MATLAB toolbox
-% or particular operating system, so none is listed; the call is the standard opening
-% of a COBRA test and the place where a requirement would be added later
-prepareTest();
+% LUSOL is provided on Linux and macOS only
+prepareTest('needsUnix', true);
+
+testMatrices = {[0 1 2; 0 2 5], [1 0 2; 2 0 5; 1 0 1], magic(4), zeros(2, 3)};
+expectedRanks = [2, 2, 3, 0];
+
+for pass = 1:2
+    if pass == 2
+        % the fallback: a stub lusol_obj that errors, first on the path
+        stubDir = tempname;
+        mkdir(stubDir);
+        fid = fopen(fullfile(stubDir, 'lusol_obj.m'), 'w');
+        fprintf(fid, 'function varargout = lusol_obj(varargin)\nerror(''testGetRankLUSOL:stub'', ''stub lusol_obj'');\nend\n');
+        fclose(fid);
+        addpath(stubDir);
+        cleanupStub = onCleanup(@() removeStub(stubDir));
+        passName = 'MATLAB LU fallback';
+    else
+        passName = 'LUSOL';
+    end
+    for k = 1:numel(testMatrices)
+        A = testMatrices{k};
+        [m, n] = size(A);
+        [rankA, p, q] = getRankLUSOL(A, 0);
+        label = sprintf('%s, matrix %d', passName, k);
+        assert(rankA == expectedRanks(k), sprintf('%s: rank %d, expected %d', label, rankA, expectedRanks(k)));
+        assert(isequal(sort(p(:))', 1:m), sprintf('%s: p is not a permutation of 1:%d', label, m));
+        assert(isequal(sort(q(:))', 1:n), sprintf('%s: q is not a permutation of 1:%d', label, n));
+        assert(rank(A(p(1:rankA), :)) == rankA, sprintf('%s: p(1:rankA) are not independent rows', label));
+        assert(rank(A(:, q(1:rankA))) == rankA, sprintf('%s: q(1:rankA) are not independent columns', label));
+        zeroColumns = find(~any(A, 1));
+        nZero = numel(zeroColumns);
+        assert(isequal(sort(q(n - nZero + 1:n)), zeroColumns(:)), sprintf('%s: zero columns are not last in q', label));
+        fprintf('%s passed: rank %d, q = [%s]\n', label, rankA, num2str(q(:)'));
+    end
+end
+clear cleanupStub
 
 % change the directory
 cd(currentDir)
+
+function removeStub(stubDir)
+% removes the stub lusol_obj from the path and the disk
+rmpath(stubDir);
+rmdir(stubDir, 's');
+end

@@ -1,0 +1,54 @@
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+[Warning: Function diag has the same name as a MATLAB built-in. We suggest you
+initWorktree: <worktree>/; working solvers: glpk gurobi pdco
+INFEASIBLE witness: threads 1 seed 1 (86 undecided)
+INFEASIBLE witness: threads 1 seed 2 (85 undecided)
+INFEASIBLE witness: threads 1 seed 3 (85 undecided)
+INFEASIBLE witness: threads 1 seed 19 (74 undecided)
+INFEASIBLE witness: threads 2 seed 3 (85 undecided)
+INFEASIBLE witness: threads 2 seed 5 (85 undecided)
+INFEASIBLE witness: threads 2 seed 6 (85 undecided)
+INFEASIBLE witness: threads 2 seed 19 (86 undecided)
+INFEASIBLE witness: threads 4 seed 3 (85 undecided)
+INFEASIBLE witness: threads 4 seed 5 (85 undecided)
+INFEASIBLE witness: threads 4 seed 6 (85 undecided)
+INFEASIBLE witness: threads 4 seed 19 (86 undecided)
+INFEASIBLE witness: threads 0 seed 3 (85 undecided)
+INFEASIBLE witness: threads 0 seed 5 (85 undecided)
+INFEASIBLE witness: threads 0 seed 6 (85 undecided)
+INFEASIBLE witness: threads 0 seed 19 (86 undecided)
+pdco (i): applied 1, basic 0
+MARGIN a.stat~=1 (count)                             worst 0          tol 0        ratio NaN
+MARGIN a.nUndecided                                  worst 0          tol 0        ratio NaN
+MARGIN a.sign mismatches                             worst 0          tol 0        ratio NaN
+MARGIN a.max margin certified                        worst 0          tol 1e-10    ratio 0
+MARGIN b.stat~=1 (count)                             worst 0          tol 0        ratio NaN
+MARGIN b.witness infeasible (count)                  worst 1          tol 0        ratio Inf
+MARGIN b.||S w||inf                                  worst 16.2       tol 1e-09    ratio 1.62e+10
+MARGIN b.bound violation of w                        worst 0          tol 1e-09    ratio 0
+MARGIN b.sign mismatches                             worst 0          tol 0        ratio NaN
+MARGIN b.max |v| undecided                           worst 1e+03      tol 1e-06    ratio 1e+09
+MARGIN b.nUndecided                                  worst 86         tol NaN      ratio NaN
+MARGIN cff(a) loop flux not exactly zero (count)     worst 0          tol 0        ratio NaN
+MARGIN cff(a) ||S v - b||inf                         worst 0          tol 1e-06    ratio 0
+MARGIN cff(a) bound violation                        worst 0          tol 1e-06    ratio 0
+MARGIN cff(a) recorded residualSteadyState           worst 0          tol 1e-06    ratio 0
+MARGIN cff(a) recorded maxBoundViolation             worst 0          tol 1e-06    ratio 0
+MARGIN cff(a) not applied (count)                    worst 0          tol 0        ratio NaN
+MARGIN cff(b) ||S v - b||inf                         worst 1.11e-16   tol 1e-06    ratio 1.11e-10
+MARGIN cff(b) bound violation                        worst 0          tol 1e-06    ratio 0
+MARGIN cff(b) not applied (count)                    worst 0          tol 0        ratio NaN
+MARGIN cff(c) regularised ||S v - b||inf             worst 9.54e-07   tol 1e-06    ratio 0.954
+MARGIN cff(c) regularised bound violation            worst 0          tol 1e-06    ratio 0
+MARGIN cff(e) ||S v - b||inf                         worst 0          tol 1e-06    ratio 0
+MARGIN cff(e) bound violation                        worst 0          tol 1e-06    ratio 0
+MARGIN cff(e) not applied (count)                    worst 0          tol 0        ratio NaN
+MARGIN cff(f) ||S v - b||inf                         worst 0          tol 1e-06    ratio 0
+MARGIN cff(f) bound violation                        worst 0          tol 1e-06    ratio 0
+MARGIN cff(f) not applied (count)                    worst 0          tol 0        ratio NaN
+MARGIN cff(i) pdco ||S v - b||inf                    worst 2.6e-07    tol 1e-06    ratio 0.26
+MARGIN cff(i) pdco bound violation                   worst 0          tol 1e-06    ratio 0
+MARGIN cff(c) regularised pdco ||S v - b||inf        worst 7.89e-07   tol 1e-06    ratio 0.789
