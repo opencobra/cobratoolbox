@@ -20,4 +20,4 @@ storageAA = {'sink_his_L(c)';
 'sink_ser_L(c)';
 'sink_tyr_L(c)';
 'sink_gly(c)'
-    }
+    };

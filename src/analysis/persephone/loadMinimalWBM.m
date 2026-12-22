@@ -34,4 +34,13 @@ if any(~matches(fieldsToCheck,fieldnames(model)))
         model=model.(string(fieldnames(model)));
     end
 end
+% lifted models (liftCouplingConstraints) also need the extra variables
+vars = who('-file', modPath);
+if ismember('evars', vars) && ~isfield(model, 'evars')
+    lifted = intersect({'D', 'E', 'evars', 'evarlb', 'evarub', 'evarc', 'ctrs'}, vars);
+    L = load(modPath, lifted{:});
+    for k = 1:numel(lifted)
+        model.(lifted{k}) = L.(lifted{k});
+    end
+end
 end

@@ -14,10 +14,31 @@ function [iWBM, iWBMcontrol_female, iWBMcontrol_male, persParams] = persWBM(meta
 %
 % INPUT:
 %    metadata:    physiological parameters, either as a struct (to personalise
-%                 one model) or a path to an Excel file (batch personalisation).
-%                 When a struct, field used:
+%                 one model) or a path to a .csv or .xlsx file (batch
+%                 personalisation). When a struct, fields used:
 %
-%                   * .sex - string, "male" or "female"
+%                   * .sex - "male" or "female" (required)
+%                   * other fields as in `standardPhysiolDefaultParameters`
+%                     (e.g. .bodyWeight in kg, .CardiacOutput and
+%                     .GlomerularFiltrationRate in ml/min); missing fields keep
+%                     the default. If .HeartRate or .StrokeVolume is given
+%                     without .CardiacOutput, cardiac output = HeartRate x
+%                     StrokeVolume. .UrineCreatinine sets urine creatinine (mg/dL)
+%
+%                 When a file: row 1 holds the parameter names, row 2 the units
+%                 and each further row one subject. The 'ID' column (or column 1
+%                 if there is none) names the output model; a 'sex' column is
+%                 required. Names are matched ignoring case, spaces and
+%                 underscores. Parameters (units): body weight or weight (kg,
+%                 lb), height (cm, ft, in), age (years, months, days), heart rate
+%                 (bpm), stroke volume (ml), cardiac output (l/min, ml/min),
+%                 hematocrit (fraction or %), urine creatinine or urinary
+%                 creatinine (mg/dL, mmol/L, umol/L), GFR or glomerular
+%                 filtration rate (ml/min, ml/min/1.73 m2).
+%                 Missing or non-numeric values keep the default. If GFR is not
+%                 given, the default is kept. Height and age are stored but do
+%                 not change the model, except that height and weight convert a
+%                 GFR per 1.73 m2 to absolute GFR (Du Bois body surface area).
 %
 % OPTIONAL INPUTS (name-value pairs in varargin):
 %    persPhysiology:    cell array of the non-metabolite parameters in the
@@ -67,6 +88,9 @@ parse(parser, metadata, varargin{:});
 
 % Access the parsed inputs
 metadata = parser.Results.metadata;
+if isstring(metadata)
+    metadata = char(metadata);
+end
 persPhysiology = parser.Results.persPhysiology;
 femaleWBM = parser.Results.femaleWBM;
 maleWBM = parser.Results.maleWBM;
@@ -82,6 +106,7 @@ if isstruct(metadata)
     disp(' > Detected metadata structure, ensuring all required paramteres are present');
     % Rename user defined Individual parameters
     IndividualParametersP = metadata;
+    IndividualParametersP.sex = lower(strtrim(char(IndividualParametersP.sex)));
     sex = IndividualParametersP.sex;
     standardPhysiolDefaultParameters;
     % Ensure all fields from IndividualParameters are in metadata
@@ -91,10 +116,20 @@ if isstruct(metadata)
             IndividualParametersP.(fields{i}) = IndividualParameters.(fields{i});
         end
     end
-    % If creatinine is provided, calculate min and max (+/- 10%) to use for
-    % constraining metabolite exchange in urine
+    % Cardiac output from heart rate and stroke volume if it is not given
+    if ~isfield(metadata, 'CardiacOutput') && (isfield(metadata, 'HeartRate') || isfield(metadata, 'StrokeVolume'))
+        IndividualParametersP.CardiacOutput = IndividualParametersP.HeartRate * IndividualParametersP.StrokeVolume; % ml/min
+    end
+    % If urine creatinine (mg/dL) is provided, calculate min and max (+/- 10%)
+    % to use for constraining metabolite exchange in urine
     fn = fieldnames(IndividualParametersP);
-    idx = find(strcmpi(fn, 'creatinine'), 1);
+    idx = find(ismember(normName(fn), ["urinecreatinine", "urinarycreatinine"]), 1);
+    if isempty(idx)
+        idx = find(normName(fn) == "creatinine", 1);
+        if ~isempty(idx)
+            warning('Field ''creatinine'' is used as urine creatinine; it must be measured in urine, not serum.')
+        end
+    end
     if ~isempty(idx)
         Cn = IndividualParametersP.(fn{idx});
         IndividualParametersP.MConUrCreatinineMin = Cn * 0.9;
@@ -131,13 +166,19 @@ else
         
         % Check if metadata table is not empty
         validateattributes(Data, {'table'}, {'nonempty'}, mfilename, 'metadataTable')
+        % Remove the units row if it was read as data
+        if any(strcmpi(strtrim(string(Data{1, 1})), ["unit", "units"]))
+            Data(1, :) = [];
+        end
 
         % The variable names in the metadata table will be truncated if the names
         % are longer than 64 characters. Read the true variable names and store
         % them in the VariableDescriptions property.
         % Next, the first 2 lines of the metadata are loaded
         metadataCell = readcell(unprocessedMetadata,"TextType","string",'Range', '1:2');
-        Data.Properties.VariableUnits = string(metadataCell(2,:));
+        unitRow = string(metadataCell(2,:));
+        unitRow(ismissing(unitRow)) = ""; % blank unit cells
+        Data.Properties.VariableUnits = unitRow;
         
     end
 end
@@ -167,28 +208,39 @@ if isempty(Diet)
 end
 
 
+% Use column 1 as the ID if there is no ID column
+if ~metadataStruct && ~any(strcmpi(Data.Properties.VariableNames, 'ID'))
+    warning('No ID column found; column 1 (%s) is used as the ID.', Data.Properties.VariableNames{1})
+    Data.Properties.VariableNames{1} = 'ID';
+end
 % Check Data has units stored in table properties
-if ~metadataStruct && ~strcmp('ID', Data.Properties.VariableNames{1})
+if ~metadataStruct && ~strcmpi('ID', Data.Properties.VariableNames{1})
     error('Please ensure column 1 of your metadata is ID and is labelled accordingly')
 elseif ~metadataStruct && isempty(Data.Properties.VariableUnits)
     error('Please ensure row 2 of your metadata contains units and is labelled accordingly')
 end
 
+% Parameters that can be personalised (names are matched ignoring case,
+% spaces and underscores)
 AllParams = {
     'age'; ...
     'modelID'; ...
     'body weight';...
-    'body fat'; ...
-    'lean body mass'; ...
+    'weight'; ...
     'height';...
     'sex'; ...
     'heart rate'; ...
+    'bpm'; ...
     'stroke volume'; ...
     'cardiac output';...
     'hematocrit'; ...
+    'urine creatinine'; ...
+    'urinary creatinine'; ...
     'creatinine'; ....
-    'blood flow rate';...
-    'glomerular filtration rate'};
+    'glomerular filtration rate'; ...
+    'GFR'};
+% Parameters that are recognised but not used
+UnusedParams = {'body fat'; 'lean body mass'; 'blood flow rate'};
 
 % Check that the data given matches the parameters that can be personalised
 % Ensure male and female are not m and f, ensure column 1 is paramters and
@@ -196,18 +248,19 @@ AllParams = {
 % Data = processMetadata(Data);
 % Check sex is in metadata
 if metadataStruct
-    sex = metadata.sex;
+    sex = IndividualParametersP.sex;
     sexType = sex;
 else
-    sex = cell2mat(strfind(lower(Data.Properties.VariableNames), 'sex'));
+    sexCol = find(strcmpi(Data.Properties.VariableNames, 'sex'));
 end
 %
-if ~metadataStruct && sex == 0
-    error("Sex info not found in metadata")
-elseif ~metadataStruct 
-    sexCol = find(strcmp(lower(Data.Properties.VariableNames), 'sex'));
-    sexType = table2cell(unique(lower(Data(:, sexCol))));
-    if size(sexType, 1) == 2
+if ~metadataStruct && numel(sexCol) ~= 1
+    error("Sex info not found in metadata (one column named 'sex' is required)")
+elseif ~metadataStruct
+    sexType = unique(lower(strtrim(string(Data{:, sexCol}))));
+    if ~all(ismember(sexType, ["male", "female"]))
+        error("Sex must be 'male' or 'female' for every subject, please check your metadata")
+    elseif numel(sexType) == 2
         % check if subjects are mixed
         disp(" > Cohort includes both male and female subjects")
         sexType = 'mixed';
@@ -221,8 +274,6 @@ elseif ~metadataStruct
         disp("All subjects are female")
         sexType = 'female';
         clear maleWBM
-    else
-        disp("Error reading sex info, please check your metadata")
     end
 end
 
@@ -231,11 +282,9 @@ end
 % will be excluded
 if ~isempty(persPhysiology)
     personalisingPhys = true;
-    for s = 2:size(persPhysiology)
-        matches = find(strcmp(lower(persPhysiology{s}), AllParams));
-        if matches == 0
-            error('Parameter %s does not match any parameter that can be personalised. Please check spelling and check function annotation for parameters that can be personalised', param);
-        end
+    known = ismember(normName(persPhysiology), normName([AllParams; UnusedParams]));
+    if ~all(known)
+        warning('Parameter(s) %s do not match any parameter that can be personalised and are ignored. Please check spelling and check function annotation for parameters that can be personalised', join(string(persPhysiology(~known)), ', '));
     end
 else
     personalisingPhys = false;
@@ -255,9 +304,9 @@ end
 if ~metadataStruct && ~personalisingPhys && ~personalisingMets
     fprintf(' > No parameters from metadata were specified to be used in personalisation\n');
     
-    % Match variable names (case-insensitive)
+    % Match variable names (ignoring case, spaces and underscores)
     vars = Data.Properties.VariableNames;
-    matches = ismember(lower(vars), lower(AllParams));
+    matches = ismember(normName(vars), normName([AllParams; UnusedParams]));
     persPhysiology = vars(matches);
     
     if isempty(persPhysiology)
@@ -270,6 +319,19 @@ if ~metadataStruct && ~personalisingPhys && ~personalisingMets
     personalisingPhys = true;
 elseif  metadataStruct && ~personalisingPhys && ~personalisingMets
     personalisingPhys = true;
+end
+
+% Warn about recognised parameters that are not used, and about a column
+% named only 'creatinine'
+if ~metadataStruct && personalisingPhys
+    names = normName(persPhysiology);
+    unused = persPhysiology(ismember(names, normName(UnusedParams)));
+    if ~isempty(unused)
+        warning('These parameters are recognised but not used, and are ignored: %s', join(string(unused), ', '));
+    end
+    if any(names == "creatinine") && ~any(ismember(names, ["urinecreatinine", "urinarycreatinine"]))
+        warning('Column ''creatinine'' is used as urine creatinine; it must be measured in urine, not serum.')
+    end
 end
 
 disp(" > All parameters are valid");
@@ -287,6 +349,12 @@ if sexType == "male" || sexType == "mixed"
         iWBMcontrol_male = maleWBM;
     elseif ischar(maleWBM) || isstring(maleWBM)
         maleWBM = load(maleWBM);
+        % Unwrap a model saved as a variable (not with -struct)
+        if ~isfield(maleWBM, 'rxns')
+            f = fieldnames(maleWBM);
+            maleWBM = maleWBM.(f{1});
+        end
+        iWBMcontrol_male = maleWBM;
     else
         error("Cannot read input maleWBM")
     end
@@ -302,6 +370,8 @@ if sexType == "male" || sexType == "mixed"
             cParam = table();
             [~, iWBMcontrol_male] = persWBMmetabolomics(sex, cParam, 'iWBMcontrol', iWBMcontrol_male);
         end
+        % Open brain CO2 export (BBB_CO2[CSF]exp is capped at 0.015 mmol/day in the model files; see setBrainCO2Export)
+        iWBMcontrol_male = tempRQFixes(setBrainCO2Export(iWBMcontrol_male));   % TEMPORARY: see tempRQFixes
         save(fullfile(resPath, 'iWBMcontrol_male.mat'),'-struct', 'iWBMcontrol_male');
     else
         disp(' > Male WBM control creation skipped')
@@ -324,7 +394,13 @@ if sexType == "female" || sexType == "mixed"
         iWBMcontrol_female = femaleWBM;
     elseif ischar(femaleWBM) || isstring(femaleWBM)
         femaleWBM = load(femaleWBM);
-    else 
+        % Unwrap a model saved as a variable (not with -struct)
+        if ~isfield(femaleWBM, 'rxns')
+            f = fieldnames(femaleWBM);
+            femaleWBM = femaleWBM.(f{1});
+        end
+        iWBMcontrol_female = femaleWBM;
+    else
         error("Cannot read input femaleWBM")
     end
     if femaleControlCreated == 0
@@ -340,6 +416,8 @@ if sexType == "female" || sexType == "mixed"
             cParam = table();
             [~, iWBMcontrol_female] = persWBMmetabolomics(sex, cParam, 'iWBMcontrol', iWBMcontrol_female);
         end
+        % Open brain CO2 export (BBB_CO2[CSF]exp is capped at 0.015 mmol/day in the model files; see setBrainCO2Export)
+        iWBMcontrol_female = tempRQFixes(setBrainCO2Export(iWBMcontrol_female));   % TEMPORARY: see tempRQFixes
         save(fullfile(resPath, 'iWBMcontrol_female.mat'),'-struct', 'iWBMcontrol_female');
     else
         disp(' > Female WBM control creation skipped')
@@ -419,7 +497,9 @@ else
 end
 
 
+conflictingBoundsAll = table();
 for s = 1:numModels
+    clear conflictingBounds
     if personalisingPhys == 1
         if ~metadataStruct
             % extract relevant data
@@ -427,14 +507,14 @@ for s = 1:numModels
             warning('off', 'all')
             % delete empty rows need to get working or just use paramsPhysiology
             dataCurrent = [units; dataCurrent];
-            keepIndices = find(ismember(lower(dataCurrent.Properties.VariableNames), lower(persPhysiology)));
+            keepIndices = find(ismember(normName(dataCurrent.Properties.VariableNames), normName(persPhysiology)));
             dataCurrent = dataCurrent(:, unique([1, keepIndices, sexCol], 'stable'));
             warning('on', 'all')
-            
+
             % Update based on the subject
             % SEX
             sexID = find(strcmp(lower(dataCurrent.Properties.VariableNames),'sex'));
-            sex = string(dataCurrent{2, sexID});
+            sex = lower(strtrim(string(dataCurrent{2, sexID})));
             
             % Load the default parameters
             standardPhysiolDefaultParameters;
@@ -464,152 +544,108 @@ for s = 1:numModels
                 WBMcurrent.ID = ID;
             end
             
+            % Each parameter keeps its default when its column is absent or its
+            % value is missing or not numeric (source 'Default (missing)')
             % BODY WEIGHT
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'body weight')) || any(strcmp(lower(dataCurrent.Properties.VariableNames),'weight')) || any(strcmp(lower(dataCurrent.Properties.VariableNames),'bodyweight'))
-                idxWt = find(strcmp(lower(dataCurrent.Properties.VariableNames),'body weight') | strcmp(lower(dataCurrent.Properties.VariableNames),'weight')| strcmp(lower(dataCurrent.Properties.VariableNames),'bodyweight'));
-                if size(idxWt, 2)>1
-                    error('More than one column header in the metadata contains the paramter weight!')
+            [Wt, currentUnit, src] = readParam(dataCurrent, {'body weight', 'weight'});
+            if ~isnan(Wt) && any(currentUnit == ["kg", "kgs", "lb", "lbs"])
+                if any(currentUnit == ["lb", "lbs"])
+                    Wt = Wt * 0.453592; % lb to kg
                 end
-                if isempty(idxWt)
-                    idxWt = find(strcmp(lower(dataCurrent.Properties.VariableNames),'weight'));
-                end
-                Wt = cell2mat(dataCurrent{2, idxWt});
-                currentUnit = dataCurrent{1, idxWt};
-                % Convert lbs to kg
-                if ~isempty(currentUnit) && (strcmp(currentUnit, "kgs") || strcmp(currentUnit, "kg"))
-                    IndividualParameters.bodyWeight = Wt;
-                elseif strcmp(currentUnit, "lb") || strcmp(currentUnit, "lbs")
-                    Wt = Wt * 0.453592;
-                else
-                    warning("Unable to read weight for patient %s, default weight will be applied", ID)
-                end
-                paramSource.bodyWeight = 'User defined';
-            else
-                paramSource.bodyWeight = 'Default';
+                IndividualParameters.bodyWeight = Wt;
+                src = 'User defined';
+            elseif ~isnan(Wt)
+                warning("Unable to read weight for patient %s, default weight will be applied", ID)
+                src = 'Default';
             end
-            
+            paramSource.bodyWeight = src;
+
             % AGE
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'age'))
-                idxAge = find(strcmp(lower(dataCurrent.Properties.VariableNames),'age'));
-                if size(idxAge, 2)>1
-                    error('More than one column header in the metadata contains the paramter age!')
-                end
-                Age = cell2mat(dataCurrent{2, idxAge});
-                currentUnit = dataCurrent{1, idxAge};
-                if strcmp(currentUnit, "days")
+            [Age, currentUnit, src] = readParam(dataCurrent, {'age'});
+            if ~isnan(Age)
+                if currentUnit == "days"
                     Age = Age / 365;
-                elseif strcmp(currentUnit, "months")
+                elseif currentUnit == "months"
                     Age = Age / 12;
-                elseif strcmp(currentUnit, "years")|| strcmp(currentUnit, "yrs")
-                    
-                else
+                elseif ~any(currentUnit == ["years", "yrs"])
                     error('Age not provided in a valid unit');
                 end
                 IndividualParameters.Age = Age;
-                paramSource.Age = 'User defined';
-            else
-                paramSource.Age = 'Default';
+                src = 'User defined (stored, not used)';
             end
-            
+            paramSource.Age = src;
+
             % HEIGHT
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'height'))
-                idxHt = find(strcmp(lower(dataCurrent.Properties.VariableNames),'height'));
-                if size(idxHt, 2)>1
-                    error('More than one column header in the metadata contains the paramter height!')
-                end
-                Ht = cell2mat(dataCurrent{2, idxHt});
-                currentUnit = dataCurrent{1, idxHt};
-                if ~isempty(currentUnit) && strcmp(currentUnit, "cm")
-                    IndividualParameters.Height = Ht;
-                elseif strcmp(currentUnit, "ft")
+            [Ht, currentUnit, src] = readParam(dataCurrent, {'height'});
+            if ~isnan(Ht) && any(currentUnit == ["cm", "ft", "in"])
+                if currentUnit == "ft"
                     Ht = Ht * 30.48;
-                elseif strcmp(currentUnit, "in")
+                elseif currentUnit == "in"
                     Ht = Ht * 2.54;
-                else
-                    warning("Unable to read height for patient %s, default height will be applied", ID)
                 end
-                paramSource.Height = 'User defined';
-            else
-                paramSource.Height = 'Default';
+                IndividualParameters.Height = Ht;
+                src = 'User defined (used only to convert GFR per 1.73 m2)';
+            elseif ~isnan(Ht)
+                warning("Unable to read height for patient %s, default height will be applied", ID)
+                src = 'Default';
             end
-            
-            
+            paramSource.Height = src;
+
             % HEART RATE
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'heart rate'))|| any(strcmp(lower(dataCurrent.Properties.VariableNames),'heartrate'))|| any(strcmp(lower(dataCurrent.Properties.VariableNames),'bpm'))
-                idxHR = find(strcmp(lower(dataCurrent.Properties.VariableNames),'heart rate')| strcmp(lower(dataCurrent.Properties.VariableNames),'heartrate')| strcmp(lower(dataCurrent.Properties.VariableNames),'bpm'));
-                if size(idxHR, 2)>1
-                    error('More than one column header in the metadata contains the paramter heart rate!')
-                end
-                HR = cell2mat(dataCurrent{2, idxHR});
-                currentUnit = dataCurrent{1, idxHR};
-                if ~strcmp(currentUnit, "bpm")
+            [HR, currentUnit, src] = readParam(dataCurrent, {'heart rate', 'bpm'});
+            if ~isnan(HR)
+                if currentUnit ~= "bpm"
                     error('Heart rate must be provided in bpm');
                 end
                 IndividualParameters.HeartRate = HR;
-                paramSource.HeartRate = 'User defined';
-            else
-                paramSource.HeartRate = 'Default';
+                src = 'User defined';
             end
-            
+            paramSource.HeartRate = src;
+
             % STROKE VOLUME
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'stroke volume')) || any(strcmp(lower(dataCurrent.Properties.VariableNames),'SV'))|| any(strcmp(lower(dataCurrent.Properties.VariableNames),'strokevolume'))
-                idxSV = find(strcmp(lower(dataCurrent.Properties.VariableNames),'stroke volume') | strcmp(lower(dataCurrent.Properties.VariableNames),'SV')| strcmp(lower(dataCurrent.Properties.VariableNames),'strokevolume'));
-                if size(idxSV, 2)>1
-                    error('More than one column header in the metadata contains the paramter stroke volume!')
-                end
-                SV = cell2mat(dataCurrent{2, idxSV});
-                currentUnit = dataCurrent{1, idxSV};
-                if ~strcmp(currentUnit, "mL") && ~strcmp(currentUnit, "ml")
+            [SV, currentUnit, src] = readParam(dataCurrent, {'stroke volume'});
+            if ~isnan(SV)
+                if currentUnit ~= "ml"
                     error('Stroke volume must be provided in ml');
                 end
                 IndividualParameters.StrokeVolume = SV;
-                paramSource.StrokeVolume = 'User defined';
-            else
-                paramSource.StrokeVolume = 'Default';
+                src = 'User defined';
             end
-            
+            paramSource.StrokeVolume = src;
+
             % HEMATOCRIT
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'hematocrit'))
-                idxHmt = find(strcmp(lower(dataCurrent.Properties.VariableNames),'hematocrit'));
-                if size(idxHmt, 2)>1
-                    error('More than one column header in the metadata contains the paramter hematocrit!')
-                end
-                Hmt = cell2mat(dataCurrent{2, idxHmt});
-                currentUnit = dataCurrent{1, idxHmt};
+            [Hmt, ~, src] = readParam(dataCurrent, {'hematocrit'});
+            if ~isnan(Hmt)
                 % convert % to decimal
                 if Hmt > 1
-                    try
-                        Hmt = Hmt / 100;
-                    catch
-                        Hmt = str2double(Hmt) / 100;
-                    end
+                    Hmt = Hmt / 100;
                 end
                 IndividualParameters.Hematocrit = Hmt;
-                paramSource.Hematocrit = 'User defined';
-            else
-                paramSource.Hematocrit = 'Default';
+                src = 'User defined';
             end
-            
-            % CREATININE
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'creatinine'))
-                idxCn = find(strcmp(lower(dataCurrent.Properties.VariableNames),'creatinine'));
-                if size(idxCn, 2)>1
-                    error('More than one column header in the metadata contains the paramter creatinine!')
-                end
-                Cn = cell2mat(dataCurrent{2, idxCn});
-                currentUnit = dataCurrent{1, idxCn};
-                % Validate the unit
-                if ~strcmp(currentUnit, "mg/dL")
-                    error('Creatinine must be provided in mg/dL');
+            paramSource.Hematocrit = src;
+
+            % URINE CREATININE (a column named only 'creatinine' is used if
+            % there is no urine creatinine column)
+            [Cn, currentUnit, src] = readParam(dataCurrent, {'urine creatinine', 'urinary creatinine'});
+            if strcmp(src, 'Default')
+                [Cn, currentUnit, src] = readParam(dataCurrent, {'creatinine'});
+            end
+            if ~isnan(Cn)
+                if currentUnit == "mmol/l"
+                    Cn = Cn * 11.312; % to mg/dL
+                elseif currentUnit == "umol/l"
+                    Cn = Cn / 88.42; % to mg/dL
+                elseif currentUnit ~= "mg/dl"
+                    error('Urine creatinine must be provided in mg/dL, mmol/L or umol/L');
                 end
                 IndividualParameters.MConUrCreatinineMin = Cn*0.9;
                 IndividualParameters.MConUrCreatinineMax = Cn*1.1;
-                paramSource.MConUrCreatinineMin = 'User defined';
-                paramSource.MConUrCreatinineMax = 'User defined';
-            else
-                paramSource.MConUrCreatinineMin = 'Default';
-                paramSource.MConUrCreatinineMax = 'Default';
+                src = 'User defined';
             end
+            paramSource.MConUrCreatinineMin = src;
+            paramSource.MConUrCreatinineMax = src;
+
             
             
 %             % LEAN BODY MASS
@@ -656,142 +692,45 @@ for s = 1:numModels
             
             clear idxAge idxBF idxBFR idxCn idxCO idxGFR idxHmt idxHR idxHt idxID idxLBM idxSex idxSV idxWt Age Col Cols cParam currentUnit Hmt Ht Numbers Wt
            
-            % For now, 1 is hardcoded. Should update to check available
-            % parameters and then accoordingly use the most accurate
-            % calculation
             % CARDIAC OUTPUT
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'cardiac output')) || any(strcmp(lower(dataCurrent.Properties.VariableNames),'CO'))|| any(strcmp(lower(dataCurrent.Properties.VariableNames),'cardiacoutput'))
-                idxCO = find(strcmp(lower(dataCurrent.Properties.VariableNames),'cardiac output') | strcmp(lower(dataCurrent.Properties.VariableNames),'CO')| strcmp(lower(dataCurrent.Properties.VariableNames),'cardiacoutput'));
-                if size(idxCO, 2)>1
-                    error('More than one column header in the metadata contains the paramter cardiac output!')
-                end
-                CO = cell2mat(dataCurrent{2, idxCO});
-                currentUnit = dataCurrent{1, idxCO};
-                if strcmp(currentUnit, "L/min")
+            [CO, currentUnit] = readParam(dataCurrent, {'cardiac output'});
+            if ~isnan(CO)
+                if currentUnit == "l/min"
                     CO = CO*1000;
-                elseif strcmp(currentUnit, "ml/min")
-                    % no change needed
-                else
+                elseif currentUnit ~= "ml/min"
                     error("Cardiac Output Unit not valid")
                 end
                 IndividualParameters.CardiacOutput = CO;
                 paramSource.CardiacOutput = 'User defined';
             else
-                paramSource.CardiacOutput = 'Default';
-                optionCardiacOutput =1;
-                
-                % 2. Estimate (resting) cardiac output from blood volume in case that no stroke volume is provided
-                if optionCardiacOutput ~=-1 % skip adjustment of CO
-                    IndividualParameters.CardiacOutput = IndividualParameters.HeartRate * IndividualParameters.StrokeVolume; % in ml/min = beats/min * ml/beat
-                    paramSource.CardiacOutput = 'Calculated from personalized StrokeVolume and heart rate';
-                elseif optionCardiacOutput == 1
-                    % actually I think that it makes more sense to keep the cardiac output to
-                    % be calculated based on default strokevolume and heart rate
-                    IndividualParameters.CardiacOutput = IndividualParameters.HeartRate * IndividualParameters.StrokeVolume; % in ml/min = beats/min * ml/beat
-                    paramSource.CardiacOutput = 'Calculated from default StrokeVolume and heart rate';
-                elseif optionCardiacOutput == 2
-                    IndividualParameters.StrokeVolume ='NaN';
-                    IndividualParameters.CardiacOutput = IndividualParameters.BloodVolume;
-                    paramSource.CardiacOutput = 'Estimated from BloodVolume'; % in ml/min = beats/min * ml/beat
-                elseif optionCardiacOutput == 0
-                    % With the blood volume estimate the CO gets too low.
-                    % hence I used the equation given here:
-                    % http://www.ams.sunysb.edu/~hahn/psfile/pap_obesity.pdf
-                    % note that the weight here is given in kg rather than g
-                    
-                    Wt = IndividualParameters.bodyWeight;
-                    IndividualParameters.CardiacOutput = 9119-exp(9.164-2.91e-2*Wt+3.91e-4*Wt^2-1.91e-6*Wt^3);
-                    paramSource.CardiacOutput = 'Estimated from CO equation'; % in ml/min = beats/min * ml/beat
-                elseif optionCardiacOutput == 3
-                    % from wikipedia: https://en.wikipedia.org/wiki/Fick_principle
-                    %     VO_2 = (CO \times\ C_a) - (CO \times\ C_v)
-                    % where CO = Cardiac Output, Ca = Oxygen concentration of arterial blood and Cv = Oxygen concentration of mixed venous blood.
-                    % Note that (Ca ? Cv) is also known as the arteriovenous oxygen difference.
-                    % Cardiac Output = (125 ml O2/minute x 1.9) / (200 ml O2/L - 150 ml O2/L) = 4.75 L/minute
-                    % can be refined to account for haemoglobin content
-                    IndividualParameters.CardiacOutput = ((IndividualParameters.VO2*1000)*60*24/(200 - 150));
-                    paramSource.CardiacOutput = 'Estimated from VO2 (Fick principle)';
-                elseif optionCardiacOutput == 4 %
-                    %Cardiac Output = (125 ml O2/minute x 1.9) / (200 ml O2/L - 150 ml O2/L) = 4.75 L/minute
-                    % Various calculations have been published to arrive at the BSA without direct measurement. In the following formulae, BSA is in m2, W is mass in kg, and H is height in cm.
-                    % The most widely used is the Du Bois, Du Bois formula,[4][5] which has been shown to be equally as effective in estimating body fat in obese and non-obese patients, something the Body mass index fails to do.[6]
-                    % BSA=0.007184 * W^{0.425}* H^{0.725}}
-                    W = IndividualParameters.bodyWeight;
-                    H = IndividualParameters.Height;
-                    BSA=0.007184 * W^0.425* H^0.725 ;
-                    IndividualParameters.CardiacOutput = ((0.125*1000*BSA)*60*24/(200 - 150));
-                    paramSource.CardiacOutput = 'Estimated from surface area';
-                elseif optionCardiacOutput == 5 %
-                    % estimation of vO2max
-                    % file:///Users/ines.thiele/Dropbox/work/Papers/SystemsPhysiology/schneider2013.pdf
-                    % for males: VO2max/kg = -0.42 A + 58, where A is age
-                    % for females: VO2max/kg = -0.35 A + 46, where A is age
-                    % assuming that at low activity the vo2 is 25% of vo2max
-                    % "At low exercise intensities (25% of maximal oxygen uptake (VO2max)), which in an average
-                    % healthy untrained young adult (VO2max per kg body mass = 42 ml kg?1min?1)
-                    % corresponds with level walking at 4?5 km h?1
-                    W = IndividualParameters.bodyWeight;
-                    A = IndividualParameters.age;
-                    if strcmp(IndividualParameters.sex,'male')
-                        VO2max = (-0.42* A + 58)*W; %ml/min
-                    elseif strcmp(IndividualParameters.sex,'female')
-                        VO2max = (-0.35* A + 46)*W;
-                    end
-                    VO2 = 0.07*VO2max;
-                    IndividualParameters.CardiacOutput = ((VO2)*60*24/(200 - 150));
-                    paramSource.CardiacOutput = 'Estimated based on VO2 max (Schneider, 2013)';
-                elseif  optionCardiacOutput == 6 %
-                    %estimation of stroke volume based on Frick
-                    % http://circ.ahajournals.org/content/circulationaha/14/2/250.full.pdf
-                    PP = 40; % pulse pressure
-                    DP = 80; % diatstolic blood pressure
-                    IndividualParameters.StrokeVolume = 91.0 + 0.54 * PP - 0.57*DP-0.61 *IndividualParameters.age ;
-                    IndividualParameters.CardiacOutput = IndividualParameters.HeartRate * IndividualParameters.StrokeVolume; % in ml/min = beats/min * ml/beat
-                    paramSource.CardiacOutput = 'Calculated based on HR and SV (stroke volume estimated based on Frick';
-                elseif  optionCardiacOutput == 7 %
-                    %estimation of stroke volume based on Bridwell
-                    % http://circ.ahajournals.org/content/circulationaha/14/2/250.full.pdf
-                    PP = 40; % pulse pressure
-                    DP = 80; % diatstolic blood pressure
-                    IndividualParameters.StrokeVolume = 66.0 + 0.34 * PP - 0.11*DP-0.36 *IndividualParameters.age ;
-                    IndividualParameters.CardiacOutput = IndividualParameters.HeartRate * IndividualParameters.StrokeVolume; % in ml/min = beats/min * ml/beat
-                    paramSource.CardiacOutput = 'Calculated based on HR and SV (stroke volume estimated based on Bridwell';
-                end
+                % Calculate from heart rate and stroke volume (given or default)
+                IndividualParameters.CardiacOutput = IndividualParameters.HeartRate * IndividualParameters.StrokeVolume; % in ml/min = beats/min * ml/beat
+                paramSource.CardiacOutput = 'Calculated from heart rate and stroke volume';
             end
-            
-            % GLOMERULAR FILTRATION RATE
-            if any(strcmp(lower(dataCurrent.Properties.VariableNames),'glomerular filtration rate')) || any(strcmp(lower(dataCurrent.Properties.VariableNames),'gfr'))
-                idxGFR = find(strcmp(lower(dataCurrent.Properties.VariableNames), 'glomerular filtration rate') | strcmp(lower(dataCurrent.Properties.VariableNames), 'gfr'));
-                if size(idxGFR, 2)>1
-                    error('More than one column header in the metadata contains the paramter glomerular filtration rate!')
-                end
-                GFR = cell2mat(dataCurrent{2, idxGFR});
-                currentUnit = dataCurrent{1, idxGFR};
-                if strcmp(currentUnit, "mL/min/1.73m^2") || strcmp(currentUnit, "mL/min")
-                    IndividualParameters.GlomerularFiltrationRate = GFR;
-                    paramSource.GlomerularFiltrationRate = 'User defined';
+
+            % GLOMERULAR FILTRATION RATE (the default is kept if not given)
+            [GFR, currentUnit, src] = readParam(dataCurrent, {'glomerular filtration rate', 'GFR'});
+            if ~isnan(GFR)
+                if any(currentUnit == ["ml/min/1.73m^2", "ml/min/1.73m2"])
+                    if strcmp(paramSource.bodyWeight, 'User defined') && startsWith(paramSource.Height, 'User defined')
+                        % Absolute GFR = GFR x BSA/1.73, with the Du Bois body
+                        % surface area (m2; weight in kg, height in cm)
+                        % (Du Bois and Du Bois, 1916, https://doi.org/10.1001/archinte.1916.00080130010002)
+                        BSA = 0.007184 * IndividualParameters.bodyWeight^0.425 * IndividualParameters.Height^0.725;
+                        GFR = GFR * BSA / 1.73;
+                        src = 'User defined, x BSA/1.73 (Du Bois)';
+                    else
+                        warning('GFR for patient %s is per 1.73 m2 but weight or height is not given; it is used without conversion', ID)
+                        src = 'User defined (per 1.73 m2, not converted)';
+                    end
+                elseif currentUnit == "ml/min"
+                    src = 'User defined';
                 else
                     error('Glomerular Filtration rate must be provided in mL/min/1.73m^2 or mL/min');
                 end
-            else
-                % Calculate GFR
-                % the filtration fraction should be 20% of the renal plasma flow
-                RenalFiltrationFraction  = 0.2; %20%
-                % blood flow percentage that Kidney gets
-                if strcmp(sex,'male')
-                    BK = IndividualParameters.bloodFlowData{strmatch('Kidney',IndividualParameters.bloodFlowData(:,1),'exact'),IndividualParameters.bloodFlowPercCol(1)};
-                elseif strcmp(sex,'female')
-                    BK = IndividualParameters.bloodFlowData{strmatch('Kidney',IndividualParameters.bloodFlowData(:,1),'exact'),IndividualParameters.bloodFlowPercCol(2)};
-                end
-                try
-                    BK = str2num(BK(2:end-1));
-                catch
-                    BK = (BK);
-                end
-                RenalFlowRate=BK*IndividualParameters.CardiacOutput*(1-IndividualParameters.Hematocrit); % k_plasma_organ in ml/min
-                IndividualParameters.GlomerularFiltrationRate = RenalFlowRate*RenalFiltrationFraction;% in ml/min
-                paramSource.GlomerularFiltrationRate = 'Calculated based sex, cardiac output and hematocrit';
-            end % end of adding user provided inputs
+                IndividualParameters.GlomerularFiltrationRate = GFR;
+            end
+            paramSource.GlomerularFiltrationRate = src; % end of adding user provided inputs
         
         else  % If using a structure, check sex and load the correct model
             if IndividualParametersP.sex  == "male"
@@ -852,7 +791,7 @@ for s = 1:numModels
         % Add on units from table properties
         dataCurrentM = [units; dataCurrentM];
         % delete empty rows need to get working or just use paramsPhysiology
-        keepIndices = find(ismember(dataCurrentM.Properties.VariableNames, persMetabolites));
+        keepIndices = find(ismember(lower(dataCurrentM.Properties.VariableNames), lower(persMetabolites)));
         dataCurrentM = dataCurrentM(:, unique([1, keepIndices], 'stable'));
         dataCurrentM{3, 1} = "compartment";
         warning('on', 'all')
@@ -860,7 +799,7 @@ for s = 1:numModels
         % If persPhysiology was skipped, sex must be assigned and model
         % loaded
         if personalisingPhys == 0
-            sex = string(Data{s, sexCol});
+            sex = lower(strtrim(string(Data{s, sexCol})));
             % Load the default parameters
             standardPhysiolDefaultParameters;
             IndividualParameters.sex = sex;
@@ -884,15 +823,9 @@ for s = 1:numModels
             met = persMetabolites{m, 1};
             comp = persMetabolites(m, 2);
             idxMet = find(strcmp(lower(dataCurrentM.Properties.VariableNames), lower(met)));
-            if m == 1
-                col1 = idxMet;
-            end
             dataCurrentM(3, idxMet) = comp;
         end
-        if idxMet > 2
-            dataCurrentM = dataCurrentM(:, [1, col1:end]);
-        end
-        
+
         % Apply changes
         [iWBM, ~, persParamMcurrent] = persWBMmetabolomics(sex, dataCurrentM, 'iWBM', iWBM);
         fprintf(" > Metabolomic data incorporated in model for subject %d of %d\n", s, numModels);
@@ -939,12 +872,14 @@ for s = 1:numModels
     end
     
     filename = fullfile(resPath, strcat('iWBM_', num2str(ID), '.mat'));
+    % Open brain CO2 export (BBB_CO2[CSF]exp is capped at 0.015 mmol/day in the model files; see setBrainCO2Export)
+    iWBM = tempRQFixes(setBrainCO2Export(iWBM));   % TEMPORARY: see tempRQFixes
     save(filename ,'-struct', 'iWBM');
     % Join physiological personalisation details together where personalising
     % for more than one model
     if personalisingPhys == 1
         fieldsToDelete = {'bloodFlowData', 'OrgansWeightsRefMan', 'OrgansWeights', 'bloodFlowPercCol', 'bloodFlowOrganCol'};
-        IndividualParametersN = rmfield(IndividualParametersN, fieldsToDelete);
+        IndividualParametersN = rmfield(IndividualParametersN, intersect(fieldsToDelete, fieldnames(IndividualParametersN)));
         persParamCurrent = struct2table(IndividualParametersN);
         if s == 1 && persParamsCheck == 0
             persParams = persParamCurrent;
@@ -973,16 +908,12 @@ for s = 1:numModels
 
     
     if exist('conflictingBounds', 'var')
-        if s == 1 && persParamsMCheck == 0
-            conflictingBoundsAll = conflictingBounds;
-        else
-            conflictingBoundsAll = [conflictingBoundsAll; conflictingBounds];
-        end
-    end 
-  
+        conflictingBoundsAll = [conflictingBoundsAll; conflictingBounds];
+    end
+
 end % end of forloop for each model
  % If necessary, save
- if exist('conflictingBoundsAll', 'var')
+ if ~isempty(conflictingBoundsAll)
      writetable(conflictingBoundsAll, fullfile(resPath, 'conflictingBounds.xlsx'));
  end
 
@@ -1056,5 +987,59 @@ elseif exist('persParamsM', 'var')
     persParams = persParamsM;
 else
     persParams = {};
+end
+end
+
+function n = normName(n)
+% Lower case without spaces and underscores, to match parameter names
+n = lower(erase(string(n), {' ', '_'}));
+end
+
+function [v, unit, source] = readParam(dataCurrent, aliases)
+% Value (row 2) and unit (row 1) of one parameter for the current subject.
+% v is NaN if no column matches the aliases or if the value is missing or
+% not numeric; source is then 'Default' or 'Default (missing)'.
+idx = find(ismember(normName(dataCurrent.Properties.VariableNames), normName(aliases)));
+if numel(idx) > 1
+    error('More than one column header in the metadata contains the parameter %s!', aliases{1})
+end
+v = NaN;
+unit = "";
+source = 'Default';
+if ~isempty(idx)
+    x = dataCurrent{2, idx};
+    if iscell(x)
+        x = x{1};
+    end
+    if ischar(x) || isstring(x)
+        x = str2double(x);
+    end
+    if isnumeric(x) && isscalar(x)
+        v = double(x);
+    end
+    unit = lower(erase(string(dataCurrent{1, idx}), ' '));
+    source = 'Default (missing)';
+end
+end
+
+function model = tempRQFixes(model)
+% TEMPORARY (December 2026): corrections tested for the low respiratory quotient (RQ).
+% To be evaluated, then moved into the model files or removed.
+%
+% 1. Faecal bicarbonate: stool contains almost no bicarbonate; total stool alkali is about
+%    30-40 mmol/day, mostly organic anions (Rosner 2009, Practical Gastroenterology).
+model = changeRxnBounds(model, 'Excretion_EX_hco3[fe]', 5, 'u');
+% 2. Organ uptake of bicarbonate from blood is closed, except in organs that take it up in
+%    the body: liver (urea synthesis), kidney (reabsorption), pancreas and stomach
+%    (secretion into the gut). CO2 uptake from blood is already closed for most organs.
+hco3 = ~cellfun(@isempty, regexp(model.rxns, '^\w+_EX_hco3\(e\)_\[bc\]$', 'once')) & ...
+    ~startsWith(model.rxns, {'Liver_', 'Kidney_', 'Pancreas_', 'Stomach_'});
+model.lb(hco3) = max(model.lb(hco3), 0);
+% 3. Whole-body RQ of at least 0.7, the RQ of fat oxidation, the lowest of fuel oxidation;
+%    measured RQ is 0.80-0.90 after an overnight fast (Miles-Chan et al. 2015, Int J Obes,
+%    https://doi.org/10.1038/ijo.2015.29). CO2 out >= 0.7 x O2 in, with EX_o2[a] < 0 for uptake.
+if ~isfield(model, 'ctrs') || ~any(strcmp(model.ctrs, 'wholeBodyRQmin'))
+    model = addCOBRAConstraints(model, {'EX_co2[a]', 'EX_o2[a]'}, 0, 'c', [1 0.7], 'dsense', 'G', ...
+        'ConstraintID', 'wholeBodyRQmin');
 end
 end

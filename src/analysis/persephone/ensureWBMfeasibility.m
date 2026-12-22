@@ -52,13 +52,12 @@ numWorkers = parser.Results.numWorkers;
 global CBT_LP_SOLVER
 if isempty(CBT_LP_SOLVER)
     initCobraToolbox()
-elseif isempty(CBT_LP_SOLVER)&& isempty(solver) 
-    solver = glpk;
-else 
-    solver = CBT_LP_SOLVER;
 end
 
-% Set solver
+% Set solver; if none is given, the current LP solver is used
+if isempty(solver)
+    solver = CBT_LP_SOLVER;
+end
 changeCobraSolver(solver,'LP');
 
 % % Set parellel pool - Commented out to remove parfor functionality in the
@@ -133,7 +132,7 @@ if isempty(infeasibleModelPaths)
 end
 
 %% STEP 2: Test if all models are feasible when opening all diet reactions.
-disp('EnsureGrowthOnDiet -- STEP 2: Test if all models are feasible when opening all diet reactions.')
+if ~allModelsFeasible, disp('EnsureGrowthOnDiet -- STEP 2: Test if all models are feasible when opening all diet reactions.'); end
 modelsInfeasibleOnAnyDiet = false;
 
 % Test if the infeasible models would be feasible with all dietary inputs given
@@ -178,7 +177,7 @@ if allModelsFeasible == false
 end
 
 %% Step 3: Check if only opening existing dietary reactions makes the model feasible
-disp('EnsureGrowthOnDiet -- STEP 3: Test if models are feasible when opening only dietary reactions that are already consumed and find updated diet reactions if possible')
+if ~allModelsFeasible, disp('EnsureGrowthOnDiet -- STEP 3: Test if models are feasible when opening only dietary reactions that are already consumed and find updated diet reactions if possible'); end
 
 % Preallocate variable for missing diet components
 updatedDietComponents = {};
@@ -289,7 +288,7 @@ end
 
 %% STEP 4: Find missing diet components for models infeasible on the original diet,
 %% but feasible on any diet.
-disp('EnsureGrowthOnDiet -- STEP 4: Find missing diet components for models infeasible on the original diet, but feasible on any diet.')
+if ~allModelsFeasible, disp('EnsureGrowthOnDiet -- STEP 4: Find missing diet components for models infeasible on the original diet, but feasible on any diet.'); end
 allModelsFeasibleOnUpdatedDiet = false;
 if allModelsFeasible == false && modelsInfeasibleOnAnyDiet == false
 
@@ -313,15 +312,11 @@ if allModelsFeasible == false && modelsInfeasibleOnAnyDiet == false
                 if isempty(missingDietComponents)
                     % Do not check first for feasibility if no
                     % missingDietComponents have been found.
-                    tic
                     missingDietComponents = getMissingDietPersephone(infeasModelDiet,missingDietComponents,0);
-                    toc
                 else
                     % Check for feasibility first if
                     % missingDietComponents have been found before.
-                    tic
                     missingDietComponents = getMissingDietPersephone(infeasModelDiet,missingDietComponents,1);
-                    toc
                 end
 
                 % Add diet components and check if the model is feasible
@@ -363,7 +358,7 @@ if all(feasibleOnUpdatedDiet==1)
 end
 %% STEP 5: If a new diet is found for which all models are feasible, propagate
 %% the updated diet to all models.
-disp('EnsureGrowthOnDiet -- STEP 5: If a new diet is found for which all models are feasible, propagate the updated diet to all models.')
+if ~allModelsFeasible, disp('EnsureGrowthOnDiet -- STEP 5: If a new diet is found for which all models are feasible, propagate the updated diet to all models.'); end
 
 % If all previously infeasible models can grow on the updated diet,
 % propagate the updated diet to all models.
@@ -419,12 +414,12 @@ if allModelsFeasible == false && modelsInfeasibleOnAnyDiet == false && allModels
         lb = model.lb;
         save(paths(i),'ub','lb','SetupInfo','-append')
     end
-else
+elseif ~allModelsFeasible
     disp('No diet could be found for which all WBMs can grow')
 end
 
-%% STEP 5: Collect summary statistics
-disp('EnsureGrowthOnDiet -- STEP 5: Collect statistics on WBM growth on diets and dietary changes.')
+%% STEP 6: Collect summary statistics
+disp('EnsureGrowthOnDiet -- STEP 6: Collect statistics on WBM growth on diets and dietary changes.')
 
 % Set empty variables that might not have been set
 if allModelsFeasible == true || modelsInfeasibleOnAnyDiet == true || allModelsFeasibleOnUpdatedDiet == false
@@ -555,7 +550,9 @@ if ~isfield(model_in.SetupInfo, 'dietName')
 end
 
 % enforce microbial growth (i.e., microbal fecal excretion)
-model_in = changeRxnBounds(model_in, 'Excretion_EX_microbiota_LI_biomass[fe]', 1, 'b');
+if ismember('Excretion_EX_microbiota_LI_biomass[fe]', model_in.rxns)
+    model_in = changeRxnBounds(model_in, 'Excretion_EX_microbiota_LI_biomass[fe]', 1, 'b');
+end
 
 % Enforce body weight maintenance
 model_in = changeRxnBounds(model_in, 'Whole_body_objective_rxn', 1, 'b');

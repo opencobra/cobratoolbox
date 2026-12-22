@@ -29,9 +29,16 @@ IndividualParameters.StrokeVolume = 80; %ml/beat
 %IndividualParameters.StrokeVolume.unit = 'ml/beat';
 IndividualParameters.CardiacOutput = IndividualParameters.HeartRate * IndividualParameters.StrokeVolume; % in ml/min = beats/min * ml/beat
 IndividualParameters.Hematocrit = 0.4; % 'packed cell volume; normally men: 46%, women: 41%
-% creatinine concentration in urine
-IndividualParameters.MConUrCreatinineMax = 1.2; % mg/dL Adult males: 0.5�1.2 mg/dL; Adult females: 0.4 � 1.1 mg/dL; http://emedicine.medscape.com/article/2054342-overview
-IndividualParameters.MConUrCreatinineMin = 0.5; % mg/dL
+% creatinine concentration in urine (mg/dL): lowest 10th and highest 90th
+% percentiles of the 20-29 and 30-39 year groups, NHANES III (Barr et al. 2005,
+% Environ Health Perspect, Table 2, https://doi.org/10.1289/ehp.7337)
+if strcmp(sex,'male')
+    IndividualParameters.MConUrCreatinineMax = 297.2; % mg/dL
+    IndividualParameters.MConUrCreatinineMin = 44.77; % mg/dL
+elseif strcmp(sex,'female')
+    IndividualParameters.MConUrCreatinineMax = 246.6; % mg/dL
+    IndividualParameters.MConUrCreatinineMin = 27.36; % mg/dL
+end
 
 % default maximum concetration of a metabolite in blood plasma
 IndividualParameters.MConDefaultBc = 20; % uM abretary chosen
