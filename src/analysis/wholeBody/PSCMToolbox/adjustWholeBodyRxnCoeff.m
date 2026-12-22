@@ -18,8 +18,8 @@ function [model] = adjustWholeBodyRxnCoeff(model, listOrgan, listCoeff)
 %
 %                     * .rxns - reaction identifiers
 %                     * .S - stoichiometric matrix
-%                     * .A - constraint matrix (stoichiometry plus coupling
-%                       constraints); created from `.S` if absent
+%                     * .A - (optional) constraint matrix; if present, updated
+%                       in the same way as `.S`
 %                     * .mets - metabolite identifiers
 %    listOrgan:     List of organs whose stoichiometric coefficient should be
 %                   updated
@@ -35,12 +35,14 @@ function [model] = adjustWholeBodyRxnCoeff(model, listOrgan, listCoeff)
 
 wholeBodyRxn = 'Whole_body_objective_rxn';
 wholeBodyRxnID = find(ismember( model.rxns, wholeBodyRxn));
-if ~isfield(model,'A')
-    model.A = model.S;
-    removeA = 1;
-else 
-    removeA = 0;
+if isempty(wholeBodyRxnID)
+    error('adjustWholeBodyRxnCoeff:noWholeBodyRxn', 'The model has no reaction %s.', wholeBodyRxn);
 end
+bad = ~(listCoeff >= 0);
+if any(bad)
+    error('adjustWholeBodyRxnCoeff:negativeCoeff', 'Negative or NaN coefficient for:%s', sprintf(' %s', listOrgan{bad}));
+end
+notFound = {};
 for i = 1 :length(listOrgan)
     % find dummy reaction for organ
     organID = strmatch(strcat(listOrgan{i},'_biomass'),model.mets); 
@@ -48,11 +50,15 @@ for i = 1 :length(listOrgan)
     organID = intersect(organID,organID2);
     if ~isempty(organID)
         % set stoichiometric coefficient to new value
-        model.A(organID, wholeBodyRxnID) = -listCoeff(i)*100; % as the organ fractions are given in fraction but should be incorporated as percentage in whole body objective
+        model.S(organID, wholeBodyRxnID) = -listCoeff(i)*100; % as the organ fractions are given in fraction but should be incorporated as percentage in whole body objective
+        if isfield(model,'A')
+            model.A(organID, wholeBodyRxnID) = -listCoeff(i)*100;
+        end
+    elseif ~ismember(listOrgan{i}, {'Lungs', 'Thymus', 'Blood'}) % rows of calcOrganFract that are not in the model
+        notFound{end+1} = listOrgan{i};
     end
 end
-model.S = model.A;
-if removeA == 1
-    model = rmfield(model,'A');
+if ~isempty(notFound)
+    warning('adjustWholeBodyRxnCoeff:organNotFound', 'No organ biomass metabolite in the model for: %s', strjoin(notFound, ', '));
 end
 end

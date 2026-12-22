@@ -27,10 +27,11 @@ function modelConstraint = physiologicalConstraintsHMDBbased(model, IndividualPa
 %                              * .CSFBloodFlowRate - cerebrospinal fluid to blood flow rate
 %                              * .UrFlowRate - urine flow rate
 %                              * .bodyWeight - body weight in kg
+%                              * .OrgansWeights - cell array with organ names (first column) and organ weights in g (second column); the muscle and brain weights are used
 %                              * .MConDefaultBc - default maximum metabolite concentration in blood (uM)
 %                              * .MConDefaultCSF - default maximum metabolite concentration in CSF (uM)
-%                              * .MConDefaultUrMax - default maximum metabolite concentration in urine (uM)
-%                              * .MConDefaultUrMin - default minimum metabolite concentration in urine (uM)
+%                              * .MConDefaultUrMax - default maximum metabolite concentration in urine (umol/mmol creatinine)
+%                              * .MConDefaultUrMin - default minimum metabolite concentration in urine (umol/mmol creatinine)
 %                              * .MConUrCreatinineMax - maximum urinary creatinine concentration (mg/dL)
 %                              * .MConUrCreatinineMin - minimum urinary creatinine concentration (mg/dL)
 %                              * .bloodFlowData - cell array of organ-specific blood-flow percentages
@@ -50,15 +51,21 @@ function modelConstraint = physiologicalConstraintsHMDBbased(model, IndividualPa
 %    InputData:              for Type 'direct', a cell array whose first column
 %                            holds VMH metabolite identifiers, second column the
 %                            minimum concentrations and third column the maximum
-%                            concentrations
+%                            concentrations (uM; for urine, umol/mmol creatinine)
 %    Biofluid:               biofluid to constrain: 'all' (default for HMDB) or,
 %                            for direct input, one of 'bc', 'u' or 'csf'
-%    setDefault:             if true (default 1) apply default concentration
-%                            ranges to metabolites without input data
-%    ExclMet:                if 1, exclude the metabolites listed in ExclMetAbbr
-%                            from constraint application (default 0)
-%    ExclMetAbbr:            list of metabolite identifiers to exclude when
-%                            ExclMet is 1
+%    setDefault:             only used for blood uptake by organs other than the
+%                            kidney with Type 'HMDB': if true (default 1), apply
+%                            MConDefaultBc to metabolites without HMDB data; if 0,
+%                            leave their bounds unchanged. With Type 'HMDB',
+%                            kidney, CSF and urine exchanges always receive
+%                            default values.
+%    ExclMet:                if 1, blood exchange reactions (including kidney and
+%                            BBB uptake) whose identifier contains a string in
+%                            ExclMetAbbr are not constrained (default 0). CSF
+%                            and urine exchanges are not affected.
+%    ExclMetAbbr:            cell array of strings (e.g., metabolite identifiers)
+%                            to search for in reaction identifiers when ExclMet is 1
 %
 % OUTPUT:
 %    modelConstraint:        whole-body metabolic model with the physiological
@@ -213,7 +220,7 @@ if strcmp(Type,'HMDB')
     for j = 1 : size(MetConMin,1)
         MetConMin{j,1} = (MetConMin(j,1));
     end
-    
+
     MetConMax = (Data.data(:,2));% min = 1st col, max = 2nd col
     MetConMax = cellstr(num2str(MetConMax));
     MetConMax = regexprep(MetConMax,' ','');
@@ -234,6 +241,14 @@ if strcmp(Type,'HMDB')
     Start= (find(~cellfun(@isempty,strfind(Data.textdata(:,1),'####'))))+1;
     % find rxn abbr
     VMHIDCol= (find(~cellfun(@isempty,strfind(Data.textdata(Start,:),'VMH'))));
+    % read the unit of each row: nmol/mmol creatinine is converted into
+    % umol/mmol creatinine, rows in uM are not scaled by urine creatinine
+    UnitUr = Data.textdata(Start+1:end,strcmp(Data.textdata(Start,:),'unit'));
+    if ~all(ismember(UnitUr,{'umol/mmolcreatinine','nmol/mmolcreatinine','uM'}))
+        error('Unknown unit in %s.',fileName);
+    end
+    Data.data(strcmp(UnitUr,'nmol/mmolcreatinine'),:) = Data.data(strcmp(UnitUr,'nmol/mmolcreatinine'),:)/1000;
+    UrConcInuM = strcmp(UnitUr,'uM');
     MetConMin = (Data.data(:,1));% min = 1st col, max = 2nd col
     MetConMin = cellstr(num2str(MetConMin));
     MetConMin = regexprep(MetConMin,' ','');
@@ -253,6 +268,9 @@ if strcmp(Type,'HMDB')
     VMHIDCol = 1;
     
 elseif strcmp(Type,'direct')%direct data input
+    if ~exist('Biofluid','var') || ~any(strcmp(Biofluid,{'bc','u','csf'}))
+        error('For Type ''direct'', Biofluid must be ''bc'', ''u'' or ''csf''.');
+    end
     VMHIDCol = 1; % first column corresponds to vmh id's, 2nd to data points (min), 3rd to data points (max)
     setLB = 1;
     if strcmp(Biofluid,'bc')%blood data
@@ -267,6 +285,7 @@ elseif strcmp(Type,'direct')%direct data input
         minConcColUr = 2;
         maxConcColUr = 3;
         metConcDataUr = InputData;
+        UrConcInuM = false(size(InputData,1),1); % direct urine input is in umol/mmol creatinine
     end
 end
 %% compute constraints
@@ -402,8 +421,8 @@ if strcmp( Biofluid, 'bc') || strcmp( Biofluid, 'all')
                                     MConMin1 = metConcDataBc{X,minConcColBc};
                                     MConMax1 = metConcDataBc{X,maxConcColBc};
                                     if ischar(MConMin1)
-                                        MConMin = str2num(MConMin1(2:end-1));
-                                        MConMax = str2num(MConMax1(2:end-1));
+                                        MConMin = str2double(erase(MConMin1,{'''','"','[',']'}));
+                                        MConMax = str2double(erase(MConMax1,{'''','"','[',']'}));
                                     elseif iscell(MConMin1)
                                         MConMin = MConMin1{1};
                                         MConMin = str2num(MConMin);
@@ -414,6 +433,9 @@ if strcmp( Biofluid, 'bc') || strcmp( Biofluid, 'all')
                                         MConMax = MConMax1;
                                     end
                                 else
+                                    continue;
+                                end
+                                if isempty(MConMin) || isempty(MConMax) || isnan(MConMin) || isnan(MConMax) % no valid concentration
                                     continue;
                                 end
                                 % MCon is in (umol/L) --> : 1000 to be in mmol/L
@@ -468,7 +490,7 @@ if strcmp( Biofluid, 'bc') || strcmp( Biofluid, 'all')
                                 elseif ~isempty(X)
                                     MCon1 = metConcDataBc{X,maxConcColBc};
                                     if ischar(MCon1)
-                                        MCon = str2num(MCon1(2:end-1));
+                                        MCon = str2double(erase(MCon1,{'''','"','[',']'}));
                                     elseif iscell(MCon1)
                                         MCon = MCon1{1};
                                         MCon = str2num(MCon);
@@ -503,8 +525,8 @@ if strcmp( Biofluid, 'bc') || strcmp( Biofluid, 'all')
                                     % measured in general experiments. ca is assumed to be
                                     % 30% higher than cv, allowing the tissue to take up
                                     % maximally 30% of the maximally reported cv value
-                                    if ~isempty(MCon)
-                                   
+                                    if ~isempty(MCon) && ~isnan(MCon)
+
                                         
                                         MUptakeRateBc = ((MCon)/1000)*PlasmaFlowRate(i,1)*60*24/1000; % in mmol/day/person
                                         if  modelConstraint.lb(ExR(j)) < 0
@@ -580,8 +602,8 @@ if strcmp( Biofluid, 'csf') || strcmp( Biofluid, 'all')
                             MConMin1 = metConcDataCSF{X,minConcColCSF};
                             MConMax1 = metConcDataCSF{X,maxConcColCSF};
                             if ischar(MConMin1)
-                                MConMin = str2num(MConMin1(2:end-1));
-                                MConMax = str2num(MConMax1(2:end-1));
+                                MConMin = str2double(erase(MConMin1,{'''','"','[',']'}));
+                                MConMax = str2double(erase(MConMax1,{'''','"','[',']'}));
                             elseif iscell(MConMin1)
                                 MConMin = MConMin1{1};
                                 MConMin = str2num(MConMin);
@@ -594,7 +616,7 @@ if strcmp( Biofluid, 'csf') || strcmp( Biofluid, 'all')
                         else
                             continue;
                         end
-                        if ~isempty(MConMin)
+                        if ~isempty(MConMin) && ~isempty(MConMax) && ~isnan(MConMin) && ~isnan(MConMax)
                             % MCon is in (umol/L) --> : 1000 to be in mmol/L
                             % PlasmaFlowRate is in (ml/min)
                             % PlasmaFlowRate*60*24/1000 (L/day)
@@ -668,8 +690,8 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
                         MConMin1 = metConcDataUr{X,minConcColUr};
                         MConMax1 = metConcDataUr{X,maxConcColUr};
                         if ischar(MConMin1)
-                            MConMin = str2num(MConMin1(2:end-1));
-                            MConMax = str2num(MConMax1(2:end-1));
+                            MConMin = str2double(erase(MConMin1,{'''','"','[',']'}));
+                            MConMax = str2double(erase(MConMax1,{'''','"','[',']'}));
                         elseif iscell(MConMin1)
                             MConMin = MConMin1{1};
                             MConMin = str2num(MConMin);
@@ -684,10 +706,14 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
                     end
                     % Urine excretion
                     % lower bound based on min concentration
-                    if ~isempty(MConMin) && ~isempty(MConMax)
+                    if ~isempty(MConMin) && ~isempty(MConMax) && ~isnan(MConMin) && ~isnan(MConMax)
                         MSecrRateUrLB = (MConMin/1000)*MConDefaultUrCreatinineMin*UrFlowRate/1000; % in mmol/day/person
                         % upper bound based on max concentration
                         MSecrRateUrUB = (MConMax/1000)*MConDefaultUrCreatinineMax*UrFlowRate/1000; % in mmol/day/person
+                        if ~isempty(X) && UrConcInuM(X) % concentration given in uM: not scaled by urine creatinine
+                            MSecrRateUrLB = (MConMin/1000)*UrFlowRate/1000; % in mmol/day/person
+                            MSecrRateUrUB = (MConMax/1000)*UrFlowRate/1000; % in mmol/day/person
+                        end
                         R = { 'EX_na1[u]';
                             'EX_cl[u]';
                             'EX_k[u]';
@@ -745,7 +771,7 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
                             'EX_mma[u]';%Methylamine occurs endogenously from amine catabolism and its tissue levels increase in some pathological conditions, including diabetes.
                             'EX_tsul[u]';%Thiosulfate occurs naturally in hot springs and geysers, and is produced by certain biochemical processes. In the body, thiosulfate converts small amounts of cyanide ion into harmless products and plays a role in the biosynthesis of cysteine, a sulfur-containing amino acid that locks proteins into their correct three-dimensional shapes. Thiosulfate is not found in large quantities in nature.
                             'EX_5htrp[u]';
-                            'EX_7dhchsterol';
+                            'EX_7dhchsterol[u]';
                             'EX_etoh[u]';
                             'EX_gsn[u]';
                             'EX_5aop[u]';
@@ -772,7 +798,7 @@ if strcmp( Biofluid, 'u') || strcmp( Biofluid, 'all')
                         
                         if  modelConstraint.ub(ExR(j)) > 0;
                             if    setLB == 1
-                                if ~ismember(R,modelConstraint.rxns(ExR(j)))
+                                if ~ismember(modelConstraint.rxns(ExR(j)),R)
                                     modelConstraint.lb(ExR(j)) = MSecrRateUrLB; % maximal possible uptake rate
                                     %        modelConstraint.lb(ExR(j)) = 0;
                                 else
@@ -870,6 +896,19 @@ if ~strcmp(Type,'direct')
         
         modelConstraint = changeRxnBounds(modelConstraint,'EX_h2o[sw]',36080*0.8,'l');%
         modelConstraint = changeRxnBounds(modelConstraint,'EX_h2o[sw]',36080*1.2,'u');
+
+        % % % other metabolites in sweat
+        % upper bound = maximal sweat concentration x daily sweat volume (650 ml/day, see above)
+        % maximal concentrations (mmol/L) from Baker and Wolfe 2020, Table 1:
+        % https://doi.org/10.1007/s00421-020-04323-7
+        SweatVolume = 0.65; % L/day
+        SweatConc = {'EX_na1[sw]',90; 'EX_cl[sw]',90; 'EX_lac_L[sw]',40; 'EX_urea[sw]',12; 'EX_k[sw]',8; 'EX_nh4[sw]',8
+            'EX_etoh[sw]',7; 'EX_hco3[sw]',5; 'EX_ca2[sw]',2; 'EX_mg2[sw]',0.4; 'EX_glc_D[sw]',0.2};
+        SwR = find(strncmp(modelConstraint.rxns,'EX_',3) & contains(modelConstraint.rxns,'[sw]') & ~strcmp(modelConstraint.rxns,'EX_h2o[sw]'));
+        SwConc = 0.02*ones(size(SwR)); % all other metabolites: default maximal concentration of 20 uM (arbitrary number)
+        [isLit,idx] = ismember(modelConstraint.rxns(SwR),SweatConc(:,1));
+        SwConc(isLit) = [SweatConc{idx(isLit),2}];
+        modelConstraint.ub(SwR) = min(modelConstraint.ub(SwR),SwConc*SweatVolume); % in mmol/day/person
         
         % % % water in urine
         modelConstraint = changeRxnBounds(modelConstraint,'EX_h2o[u]',77711*0.8,'l');%should be much higher
@@ -1083,8 +1122,8 @@ if ~strcmp(Type,'direct')
         %% heart energy requirement - minimum
         % https://heartmdinstitute.com/heart-health/metabolic-cardiology-basics/
         % reports a minimum of 6000g of ATP per day per person, MW_ATP =
-        % 507.18g/mol
-        % hence lb = 11830 mmol/day/person
+        % 507.18g/mol, i.e., 11830 mmol/day/person
+        % the lower bound used here is 6000 mmol/day/person
         modelConstraint = changeRxnBounds(modelConstraint,'Heart_DM_atp_c_',6000,'l');
     end
     % Also check this for future efforts: http://hypertextbook.com/facts/2003/IradaMuslumova.shtml
@@ -1114,3 +1153,4 @@ if ~isempty(ExclList)
     modelConstraint.ub(excluded) = model.ub(excluded);
 end
 end
+

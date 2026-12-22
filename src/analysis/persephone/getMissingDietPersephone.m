@@ -78,13 +78,11 @@ end
 % check that model is infeasible
 inputModel.osenseStr = 'max';
 if testInitialFeasibility == 1
-    toc
     if host
         fba = optimizeWBModel(inputModel);
     else
         fba = optimizeCbModel(inputModel);    
     end
-    toc
 else
     fba.f = NaN; % will be set to infeasible
 end
@@ -98,13 +96,11 @@ if isnan(fba.f)
     dietlb = intersect(diet, lb);
     model.lb(ismember(model.rxns, dietlb))=-10;
     model.ub(ismember(model.rxns, dietlb))=0;
-    tic;
     if host
         fba = optimizeWBModel(model);
     else
         fba = optimizeCbModel(model);
     end
-    toc
     if ~isnan(fba.f) % model is feasible like this
         
         % remove previously identified missing diet components from search list

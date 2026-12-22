@@ -17,12 +17,12 @@ function [organs, OrganWeight, OrganWeightFract, IndividualParameters] = calcOrg
 %                              * .rxns - reaction identifiers
 %    IndividualParameters:    Structure of individual parameters with fields:
 %
-%                              * .sex - 'male' or 'female'
+%                              * .sex - 'male' or 'female' (not case-sensitive)
 %                              * .bodyWeight - individual body weight (kg)
-%                              * .CardiacOutput - cardiac output (ml), used here as the blood volume
 %                              * .BloodVolume - blood volume (ml)
-%                              * .OrgansWeights - per-organ weights (working field)
+%                              * .OrgansWeights - (optional) per-organ weights (working field)
 %                              * .OrgansWeightsRefMan - per-organ weights of the reference man/woman
+%                                (copied from .OrgansWeights only if not already present)
 %
 % OUTPUTS:
 %    organs:                 List of organs
@@ -34,7 +34,10 @@ function [organs, OrganWeight, OrganWeightFract, IndividualParameters] = calcOrg
 %
 
 % get sex from individual parameters
-sex = IndividualParameters.sex;
+sex = lower(strtrim(IndividualParameters.sex));
+if ~any(strcmp(sex, {'male', 'female'}))
+    error('calcOrganFract:unknownSex', 'IndividualParameters.sex must be ''male'' or ''female''.');
+end
 
 % load reference organ weights/fractions from Ref man and Ref woman
 getOrganWeightFraction;
@@ -46,12 +49,6 @@ RefOrganNames = OrganNames;
 % get individual parameters
 Wt = IndividualParameters.bodyWeight*1000;
 
-% IT - 27.02.2018 - I changed this default statement
-% see line 100 onwards - important for calc of platelets and red blood
-% cells
-BloodVolume = IndividualParameters.CardiacOutput; % given in ml
-%
-
 % pre-define variables
 OrganWeight = [];
 OrganWeightFract = [];
@@ -62,6 +59,7 @@ organs = [];
 % http://www.ams.sunysb.edu/~hahn/psfile/pap_obesity.pdf, Table 3
 %
 if strcmp(sex,'male')
+    maxFitWeight = 107; % kg, largest body weight in the muscle data
     OF={
         'Brain', '1.41e-01', '-5.54e-06', '9.30e-11', '-6.83e-16', '1.80e-21', '0.0';
         'Heart', '6.32e-03', '-1.67e-08', '0.0', '0.0', '0.0', '0.0';
@@ -80,6 +78,7 @@ if strcmp(sex,'male')
         };
     
 elseif strcmp(sex,'female')
+    maxFitWeight = 92; % kg, largest body weight in the muscle data
     OF={
         'Brain', '1.12e-01', '-3.33e-06', '4.30e-11', '-2.45e-16', '5.03e-22', '0.0';
         'Heart', '5.40e-03', '-1.07e-08', '0.0', '0.0', '0.0', '0.0';
@@ -99,6 +98,14 @@ elseif strcmp(sex,'female')
         % Postnatal Growth Considerations for PBPK Modeling
         'Breast', '0.01', '0.0', '0.0', '0.0', '0.0', '0.0'
         };
+end
+
+% Young et al. (2009) fitted the muscle polynomial to data up to 107 kg
+% (men) and 92 kg (women); above these weights the organ weights are
+% extrapolated (https://doi.org/10.1080/15287390802647203, p. 528)
+if IndividualParameters.bodyWeight > maxFitWeight
+    warning('calcOrganFract:outsideFitRange', ['Body weight (%g kg) is above %g kg, the largest weight in the ' ...
+        'muscle data of Young et al. (2009). Organ weights are extrapolated.'], IndividualParameters.bodyWeight, maxFitWeight);
 end
 
 for i =1 : size(OF,1)
@@ -122,9 +129,8 @@ BloodWeight = OrganWeight(BloodRow,1);
 
 % IT 27.02.2018 - after HH submission I changed the calculation of the
 % blood volume
-% density of plasma: 1.0506 kg/m3 at 37 degrees: http://clinchem.aaccjnls.org/content/20/5/615
-% => 1 l of blood = 1.0506 kg
-% 
+% density of whole blood at 37 degrees C: 1.0506 g/ml (kg/l)
+% (Trudnowski and Rico, 1974, Clin Chem, https://doi.org/10.1093/clinchem/20.5.615)
 BloodVolume = BloodWeight/1.0506; % in ml
 IndividualParameters.BloodVolume = BloodVolume;
 
@@ -155,7 +161,7 @@ OrganWeightFract(r,1) = OrganWeight(r,1)/Wt;
 r = r+1;
 % Platelet	150,000 to 400,000/mm3; 1mm3 = 1e-6 l; 10 pg per platelet (wet weight); assumed 400k/mm3; --> 4g/l; --> 20g/5l
 organs{r} = 'Platelet';
-OrganWeight(r,1) = 4*BloodVolume/1000;%495g/l
+OrganWeight(r,1) = 4*BloodVolume/1000; % 4 g/l
 OrganWeightFract(r,1) = OrganWeight(r,1)/Wt;
 r = r+1;
 % RBC	The normal range in men is approximately 4.7 to 6.1 million cells/ul (microliter). The normal range in women range from 4.2 to 5.4 million cells/ul, according to NIH (National Institutes of Health) data. 27 pg dry weight of one RBC. Assumed 70% water in RBC --> 90 pg/RBC; --> 495g/l --> 2475 g/5l for male (assumed 5.5M) and 2050 g/l for female (assumed 4.5M)
@@ -182,13 +188,26 @@ MissingOrgans = setdiff(unique(OrgansInModel), organs);
 for i = 1 : length(MissingOrgans)
     organs{r} = MissingOrgans{i};
     X = find(ismember(RefOrganNames,MissingOrgans{i}));
+    if isempty(X)
+        error('calcOrganFract:missingReferenceOrgan', 'Organ ''%s'' of the model is not in the reference organ weight list.', MissingOrgans{i});
+    end
     OrganWeight(r,1) = RefOrganWeights(X);
     OrganWeightFract(r,1) =  RefOrganWeights(X)/Wt;
     r = r+1;
 end
 
-IndividualParameters.OrgansWeightsRefMan = IndividualParameters.OrgansWeights;
-IndividualParameters = rmfield(IndividualParameters,'OrgansWeights');
+% the polynomials give non-positive fractions outside their valid range
+bad = ~(OrganWeightFract > 0);
+if any(bad)
+    error('calcOrganFract:nonPositiveFraction', ['Organ weight fraction is not positive for:%s (body weight %g kg).'], sprintf(' %s', organs{bad}), IndividualParameters.bodyWeight);
+end
+
+if isfield(IndividualParameters, 'OrgansWeights')
+    if ~isfield(IndividualParameters, 'OrgansWeightsRefMan')
+        IndividualParameters.OrgansWeightsRefMan = IndividualParameters.OrgansWeights;
+    end
+    IndividualParameters = rmfield(IndividualParameters,'OrgansWeights');
+end
 for i = 1 : length(organs)
     IndividualParameters.OrgansWeights(i,:) = {organs{i}, num2str(OrganWeight(i)), num2str(OrganWeightFract(i)*100)};
 end
