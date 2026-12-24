@@ -76,12 +76,12 @@ function filterNonFluxReactions(phenotype)
     end
     
     % Save results
-    folderName = fullfile('resultsPostOptimization', 'nonFluxReactions');
+    folderName = fullfile(pwd, 'resultsPostOptimization', 'nonFluxReactions');
     if ~exist(folderName, 'dir')
        mkdir(folderName)
     end
 
-    excelFileName = string(strcat(folderName,'nonFluxReactions', phenotype, '.xls'));
+    excelFileName = fullfile(folderName,strcat('nonFluxReactions', phenotype, '.xls'));
     for n=1:1:length(resultAll)
         sheet1Name = strrep(S(n).name,'.xls','');
         writecell(resultAll{n},excelFileName,'Sheet',sheet1Name,'AutoFitWidth',false);

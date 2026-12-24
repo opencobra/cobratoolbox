@@ -81,12 +81,12 @@ function filterRateLimittingReactions(phenotype)
     end
     
     % Save results
-    folderName = fullfile('resultsPostOptimization', 'rateLimittingReactions');
+    folderName = fullfile(pwd, 'resultsPostOptimization', 'rateLimittingReactions');
     if ~exist(folderName, 'dir')
        mkdir(folderName)
     end
 
-    excelFileName = string(strcat(folderName, filesep, '_rate_limitting_reactions', phenotype, '.xls'));
+    excelFileName = fullfile(folderName, strcat('_rate_limitting_reactions', phenotype, '.xls'));
     for n=1:1:length(resultAll)
         sheet1Name = strrep(S(n).name,'.xls','');
         writecell(resultAll{n},excelFileName,'Sheet',sheet1Name,'AutoFitWidth',false);
