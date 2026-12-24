@@ -109,7 +109,7 @@ function calculateFluxShifts(source, target)
             end
             
             % Save results
-            folderName = 'resultsPostOptimization/fluxShifts/';
+            folderName = fullfile(pwd, 'resultsPostOptimization', 'fluxShifts');
             if ~exist(folderName, 'dir')
                mkdir(folderName)
             end
@@ -120,7 +120,7 @@ function calculateFluxShifts(source, target)
             
             temp = split(xlsFilesInfo(i).name,".");
             resultFileName = strcat(temp(1),'_flux_shifts.xls');
-            fullResultFilePath = strcat(folderName, resultFileName);
+            fullResultFilePath = fullfile(folderName, resultFileName);
             writetable(newData,fullResultFilePath{1},'AutoFitWidth',false);
             catch e
                 disp(e);

@@ -17,7 +17,7 @@
 %     None. Every executable line is reached below.
 %
 % Known defects documented (NOT tested, NOT fixed here):
-%     None found.
+%     None.
 %
 % Authors:
 %     - Kristina Grausa 05/16/2022 - created 
@@ -25,95 +25,32 @@
 %     - Farid Zare      02/12/2024 - Repository address corrected
 %     - Coverage completed by feature 20261104-115314-test-coverage-100, 2026-11-04.
 %
+%     - 2026-12-25: CSV fixture and scoped cleanup regression update.
+%
 
-global CBTDIR
+executeCsvTest(fileparts(mfilename('fullpath')));
 
-% define the required solvers
-requiredSolvers = {'needsLP', 'matlab'};
-
-% check if the specified requirements are fullfilled
-solvers = prepareTest('needsLP',true);
-
-% save the current path and initialize the test
-currentDir = cd(fileparts(which(mfilename)));
-
-% determine the test path for references
-testPath = pwd;
-
-% set the tolerance
-tol = 1e-8;
-
-% set function params
-source = {'SRR8994357_WT';};
-target = {'SRR8994378_S47D';};
-
-% Load Reference Data
-load('refData_flux_shifts.mat');
-
-% the result folder is created by the function, also when an earlier run was interrupted
-resultFolder = fullfile('resultsPostOptimization', 'fluxShifts');
-if isfolder(resultFolder)
-    rmdir(resultFolder, 's');
+function executeCsvTest(testDir)
+originalCallerDir = pwd;
+callerGuard = onCleanup(@()cd(originalCallerDir));
+cd(testDir);
+prepareTest();
+fixtureDir=fullfile(testDir,'..','igemRNAFixtures');
+oldPath=path; guard=onCleanup(@()path(oldPath));
+addpath(fixtureDir,'-begin');
+originalDir=pwd;
+workDir=tempname;
+runIgemRNACsvRegression('flux',fixtureDir,workDir);
+assert(~isfolder(workDir),'Test leaked its working directory.');
+assert(strcmp(pwd,originalDir),'Test changed the current directory.');
+failDir=tempname;
+try
+    runIgemRNACsvRegression('flux',fixtureDir,failDir,true);
+    error('IgemRNA:ProbeDidNotFail','Cleanup probe did not fail as expected.');
+catch e
+    assert(strcmp(e.identifier,'IgemRNA:CleanupProbe'),e.message);
 end
-
-for k = 1:length(solvers.LP)
-    solverLPOK = changeCobraSolver(solvers.LP{k}, 'LP', 0);
-
-    if solverLPOK
-       calculateFluxShifts(source, target);
-       
-       fprintf(' -- Running testFluxShifts.m using the solver interface: %s ... ', solvers.LP{k});
-
-       % load the result
-       resultPath = ['resultsPostOptimization', filesep, 'fluxShifts', filesep, 'SRR8994378_S47D_flux_shifts.xls'];
-       resultData = readtable(resultPath);
-       
-       % Compare the result with reference data
-       assert(isequaln(refData, resultData));
-       
-       % output a success message
-       fprintf('Done.\n');
-    end
+assert(~isfolder(failDir),'Failure leaked its working directory.');
+assert(strcmp(pwd,originalDir),'Failure changed the current directory.');
+fprintf('Cleanup verified after successful and failing runs.\n');
 end
-
-% remove the results written in this folder
-rmdir(resultFolder, 's');
-
-%% target "All": every other model file is compared with the source
-
-% small result files in a temporary folder: the source, one target and a file without flux columns
-workDir = tempname;
-mkdir(fullfile(workDir, 'resultsPostOptimization', 'contextSpecificModels'));
-cd(workDir);
-modelFolder = fullfile('resultsPostOptimization', 'contextSpecificModels');
-columns = {'Reaction', 'MinFlux', 'MaxFlux'};
-writetable(cell2table({'R1', '1', '2'; 'R2', '0', '0'; 'R3', '2', '4'; 'R4', '0', '0'}, 'VariableNames', columns), ...
-           fullfile(modelFolder, 'toySource.xls'), 'Sheet', 'Reaction List');
-writetable(cell2table({'R1', '2', '1'; 'R2', '3', '5'; 'R3', '0', '0'; 'R4', '0', '0'}, 'VariableNames', columns), ...
-           fullfile(modelFolder, 'toyTarget.xls'), 'Sheet', 'Reaction List');
-writetable(cell2table({'R1'; 'R2'}, 'VariableNames', {'Reaction'}), ...
-           fullfile(modelFolder, 'toyBroken.xls'), 'Sheet', 'Reaction List');
-
-printed = evalc('calculateFluxShifts({''toySource''}, ''All'');');
-
-% only the target gets a result: not the source, and not the file without flux columns, whose error
-% is displayed and does not stop the comparison
-results = dir(fullfile('resultsPostOptimization', 'fluxShifts', '*.xls'));
-assert(isequal({results.name}, {'toyTarget_flux_shifts.xls'}));
-assert(contains(printed, 'MinFlux'));
-
-% the ratios of the target to the source: a number, 'up' for a source of 0, 'down' for a target of 0
-% and 1 when both are 0; the source fluxes are added as columns
-shifts = readcell(fullfile(results(1).folder, results(1).name));
-assert(isequal(shifts(1, :), {'Reaction', 'MinFlux', 'MaxFlux', 'MinFlux_toySource', 'MaxFlux_toySource', ...
-                              'MinFluxRatio', 'MaxFluxRatio'}));
-assert(isequal(shifts(2:end, 1), {'R1'; 'R2'; 'R3'; 'R4'}));
-assert(isequal(shifts(2:end, 6), {2; 'up'; 'down'; 1}));
-assert(isequal(shifts(2:end, 7), {0.5; 'up'; 'down'; 1}));
-assert(isequal(shifts(2:end, 4:5), {1, 2; 0, 0; 2, 4; 0, 0}));
-
-cd(testPath);
-rmdir(workDir, 's');
-
-% change the directory
-cd(currentDir);
