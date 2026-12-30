@@ -25,7 +25,7 @@ function [fluxConsistentMetBool, fluxConsistentRxnBool, fluxInConsistentMetBool,
 %                                  * param.epsilon -  minimum nonzero flux, default feasTol*10
 %                                                     Note that fastcc is very sensitive to the value of parm.epsilon
 %                                  * param.modeFlag - {(0),1} 1 = return flux modes
-%                                  * param.method - {'swiftcc', ('fastcc'), 'dc','fastB'}
+%                                  * param.method - {'swiftcc', ('fastcc'), 'spectraCC', 'null_fastcc', 'null_spectraCC', 'dc', 'fastB'}
 %                                  * param.reduce - {(0),1} 1 = return fluxConsistModel
 %                                  * param.signedCyclicFluxConsistency -
 %                                  {(0),1} 1 = identify reactions that are
@@ -92,8 +92,8 @@ end
 
 %only some methods support additional constraints
 if isfield(model,'C') || isfield(model,'E')
-    if ~any(ismember({'fastcc'},param.method))
-        error('model contains additional constraints, switch to: param.method = ''fastcc''')
+    if ~any(ismember({'fastcc', 'spectraCC'},param.method))
+        error('model contains additional constraints, switch to: param.method = ''fastcc'' or ''spectraCC''')
     end
 end
 
@@ -111,9 +111,9 @@ switch sol.stat
             model.b=zeros(size(model.S,1),1);
         end
         
-        %speeds up fast cc if one can remove the reactions that have no support in
+        %speeds up consistency check if one can remove the reactions that have no support in
         %the right nullspace of S, if b = 0
-        if strcmp(param.method,'null_fastcc') && all(model.b==0)
+        if any(strcmp(param.method, {'null_fastcc', 'null_spectraCC'})) && all(model.b==0)
             %Find the reactions that are flux inconsistent (upto orientation, without bounds)
             %compute the nullspace of the stoichiometric matrix and identify the
             %reactions without support in the nullspace basis
@@ -162,6 +162,38 @@ switch sol.stat
                 % epsilon
                 % printLevel    0 = silent, 1 = summary, 2 = debug
                 [indFluxConsist,~,V0]=fastcc(model,epsilon,printLevel-1,modeFlag,'original');
+                fluxConsistentRxnBoolTemp(indFluxConsist)=1;
+            case {'spectraCC','null_spectraCC'}
+                if isfield(param,'consistencyType')
+                    consistencyType = param.consistencyType;
+                else
+                    consistencyType = 'stoichiometry';
+                end
+                if isfield(param,'seed')
+                    seed = param.seed;
+                else
+                    seed = [];
+                end
+                if isfield(param,'detectionCutoff')
+                    detectionCutoff = param.detectionCutoff;
+                else
+                    detectionCutoff = [];
+                end
+                if isfield(param,'useCoupling')
+                    useCoupling = param.useCoupling;
+                else
+                    useCoupling = true;
+                end
+                if isfield(param,'solverTol')
+                    solverTol = param.solverTol;
+                else
+                    solverTol = [];
+                end
+                if modeFlag
+                    [indFluxConsist,~,V0] = spectraCC(model,epsilon,consistencyType,seed,detectionCutoff,useCoupling,solverTol,max(0,printLevel-1));
+                else
+                    indFluxConsist = spectraCC(model,epsilon,consistencyType,seed,detectionCutoff,useCoupling,solverTol,max(0,printLevel-1));
+                end
                 fluxConsistentRxnBoolTemp(indFluxConsist)=1;
             case 'nonconvex'
                 [indFluxConsist,V0] = fastcc(model,epsilon,printLevel-1,modeFlag,'nonconvex');
@@ -258,7 +290,7 @@ end
 
 
 %pad out to the original model if it had been reduced
-if strcmp(param.method,'null_fastcc') && any(nullFluxInConsistentRxnBool)
+if any(strcmp(param.method, {'null_fastcc', 'null_spectraCC'})) && any(nullFluxInConsistentRxnBool)
     model=modelOrig;
     fluxConsistentRxnBool=false(nRxn,1);
     fluxConsistentRxnBool(~nullFluxInConsistentRxnBool)=fluxConsistentRxnBoolTemp;
